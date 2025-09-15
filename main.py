@@ -2,6 +2,7 @@ import pygame
 from sheetModifier import SpriteSheetModifier
 from characters import Character
 from characters import build_anim_surfs
+from pokemon import pokemon
 pygame.init()
 
 SCREEN_W, SCREEN_H = 400, 376
@@ -54,9 +55,9 @@ Animations = {
 class Player(Character):
     def get_velocity(self, keys, dt, now_ms):
         vx = vy =0
-        if keys[pygame.K_LEFT]: vx = -1
+        if keys[pygame.K_LEFT]: vx = -0.5
         if keys[pygame.K_RIGHT]: vx = 1
-        if keys[pygame.K_UP]: vy = -1
+        if keys[pygame.K_UP]: vy = -0.5
         if keys[pygame.K_DOWN]: vy = 1
         return pygame.Vector2(vx, vy)
 
@@ -65,6 +66,9 @@ class NPC1(Character):
         super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
+
+class Charmander(pokemon):
+    #dn
 
 
 # --- setup ---
@@ -77,7 +81,7 @@ npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(
 Entities = [player, npc1]
 
 camera = pygame.Vector2(0,0)
-zoom = 1
+zoom = 2
 def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
     vw = int(screen_w / zoom)
     vh = int(screen_h / zoom)
