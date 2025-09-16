@@ -1,12 +1,140 @@
-class pokemon:
-    def __init__(self,name, type: list[str], HP, Attack, SpAttack, Defense, SpDefense, Speed, Total):
-        self.name = name
-        self.type = type
-        self.HP = HP
-        self.Attack = Attack
-        self.SpAttack = SpAttack
-        self.Defense = Defense
-        self.SpDefense = SpDefense
-        self.Speed = Speed
-        self.Total = HP + Attack + Defense + SpDefense + Speed + Speed
+from dataclasses import dataclass
+from typing import Dict, List, Optional
+import math
+import random
 
+# minimal chart stub — expand as needed
+type_chart = {
+    "Normal":  {"Rock": 0.5, "Ghost": 0.0, "Steel": 0.5},
+    "Fire":    {"Fire": 0.5, "Water": 0.5, "Grass": 2.0, "Ice": 2.0, "Bug": 2.0, "Rock": 0.5, "Dragon": 0.5, "Steel": 2.0},
+    "Water":   {"Fire": 2.0, "Water": 0.5, "Grass": 0.5, "Ground": 2.0, "Rock": 2.0, "Dragon": 0.5},
+    "Electric":{"Water": 2.0, "Electric": 0.5, "Grass": 0.5, "Ground": 0.0, "Flying": 2.0, "Dragon": 0.5},
+    "Grass":   {"Fire": 0.5, "Water": 2.0, "Grass": 0.5, "Poison": 0.5, "Ground": 2.0, "Flying": 0.5,
+                "Bug": 0.5, "Rock": 2.0, "Dragon": 0.5, "Steel": 0.5},
+    "Ice":     {"Fire": 0.5, "Water": 0.5, "Grass": 2.0, "Ice": 0.5, "Ground": 2.0, "Flying": 2.0,
+                "Dragon": 2.0, "Steel": 0.5},
+    "Fighting":{"Normal": 2.0, "Ice": 2.0, "Poison": 0.5, "Flying": 0.5, "Psychic": 0.5,
+                "Bug": 0.5, "Rock": 2.0, "Ghost": 0.0, "Dark": 2.0, "Steel": 2.0, "Fairy": 0.5},
+    "Poison":  {"Grass": 2.0, "Poison": 0.5, "Ground": 0.5, "Rock": 0.5, "Ghost": 0.5, "Steel": 0.0, "Fairy": 2.0},
+    "Ground":  {"Fire": 2.0, "Electric": 2.0, "Grass": 0.5, "Poison": 2.0, "Flying": 0.0, "Bug": 0.5, "Rock": 2.0, "Steel": 2.0},
+    "Flying":  {"Electric": 0.5, "Grass": 2.0, "Fighting": 2.0, "Bug": 2.0, "Rock": 0.5, "Steel": 0.5},
+    "Psychic": {"Fighting": 2.0, "Poison": 2.0, "Psychic": 0.5, "Dark": 0.0, "Steel": 0.5},
+    "Bug":     {"Fire": 0.5, "Fighting": 0.5, "Poison": 0.5, "Flying": 0.5, "Psychic": 2.0,
+                "Ghost": 0.5, "Dark": 2.0, "Steel": 0.5, "Fairy": 0.5, "Grass": 2.0},
+    "Rock":    {"Fire": 2.0, "Ice": 2.0, "Fighting": 0.5, "Ground": 0.5, "Flying": 2.0, "Bug": 2.0, "Steel": 0.5},
+    "Ghost":   {"Normal": 0.0, "Psychic": 2.0, "Ghost": 2.0, "Dark": 0.5},
+    "Dragon":  {"Dragon": 2.0, "Steel": 0.5, "Fairy": 0.0},
+    "Dark":    {"Fighting": 0.5, "Psychic": 2.0, "Ghost": 2.0, "Dark": 0.5, "Fairy": 0.5},
+    "Steel":   {"Fire": 0.5, "Water": 0.5, "Electric": 0.5, "Ice": 2.0, "Rock": 2.0, "Steel": 0.5, "Fairy": 2.0},
+    "Fairy":   {"Fire": 0.5, "Fighting": 2.0, "Poison": 0.5, "Dragon": 2.0, "Dark": 2.0, "Steel": 0.5},
+}
+
+
+@dataclass(slots=True)
+class PokemonMove:
+    name: str
+    type: str                     # single type
+    category: str                 # "Physical" | "Special" | "Status"
+    base_power: int               # 0 for "Status" moves
+    accuracy: int                 # percent (0–100)
+    power_points: int
+    effect: Optional[str] = None
+
+    def __post_init__(self):
+        self.type = self.type.capitalize()
+        for stat in ("base_power", "accuracy", "power_points"):
+            value = getattr(self, stat)
+            if not isinstance(value, int):
+                raise TypeError(f"{stat} must be int, got {type(value).__name__}")
+            if value < 0:
+                raise ValueError(f"{stat} must be non-negative")
+
+
+    def stab_power(self, attacker = "Pokemon") -> float:
+        if self.type in attacker.types:
+            return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
+        return 1.0
+
+# noinspection PyDefaultArgument
+def effectiveness(move: PokemonMove, target: "Pokemon",
+                  chart: Dict[str, Dict[str, float]] = type_chart) -> float:
+    if not isinstance(target, Pokemon):
+        raise TypeError(f"target must be Pokemon, got {type(target).__name__}")
+    row = chart.get(move.type, {})
+    mult = 1.0
+    for def_type in target.types:
+        mult *= row.get(def_type, 1.0)
+    return mult
+
+
+@dataclass(slots=True)
+class Pokemon:
+    name: str
+    level: int
+    types: List[str]
+    HP: int
+    Attack: int
+    SpAttack: int
+    Defense: int
+    SpDefense: int
+    Speed: int
+    burned: bool
+    ability: Optional[str] = None
+
+    def __post_init__(self):
+        # normalize types (e.g., "fire" -> "Fire") and validate stats
+        if not self.types or not all(isinstance(t, str) for t in self.types):
+            raise TypeError("types must be a non-empty list of strings")
+        self.types = [t.capitalize() for t in self.types]
+
+        for stat_name in ("HP", "Attack", "SpAttack", "Defense", "SpDefense", "Speed"):
+            value = getattr(self, stat_name)
+            if not isinstance(value, int):
+                raise TypeError(f"{stat_name} must be int, got {type(value).__name__}")
+            if value < 0:
+                raise ValueError(f"{stat_name} must be non-negative")
+
+    @property
+    def Total(self) -> int:
+        # derived each time so it never goes out of sync
+        return self.HP + self.Attack + self.SpAttack + self.Defense + self.SpDefense + self.Speed
+
+
+def damageCalcs(level: int, power: int, A: int, D: int) -> int:
+    s1 = math.floor((2 * level) / 5) + 2
+    s2 = math.floor(s1 * power * A / D)
+    s3 = math.floor(s2 / 50)
+    return s3 + 2
+
+
+def finalDamage(move: "PokemonMove", target: "Pokemon", attacker: "Pokemon", crit: float = 1.0) -> int:
+    is_physical =(move.category == "Physical")
+    A = attacker.Attack if is_physical else attacker.SpAttack
+    D = target.Defense if is_physical else target.SpDefense
+
+    level = attacker.level
+    power = move.base_power
+
+    dmg = damageCalcs(level, power, A, D)
+
+    rand = random.randint(85, 100) / 100.0
+    burn_mult = 0.5 if (is_physical and getattr(attacker, "burned", False)) else 1.0
+    stab = move.stab_power(attacker)  # 1.0/1.5/2.0
+    type_mult = effectiveness(move, target)
+    crit = random.choices([1.0, 1.5], weights=[0.66, 0.33], k=1)[0]
+    # noinspection PyTypeChecker
+    modifier = rand * burn_mult * crit * stab * type_mult
+    return max(1, math.floor(dmg * modifier))
+
+
+# noinspection PyTypeChecker
+def main():
+    charmander = Pokemon("Charmander", 10, ["Fire"], 39, 52, 60, 43, 50, 65, False)
+    bulbasaur = Pokemon("Bulbasaur",10, ["Grass", "Poision" ], 39, 52, 60, 43, 50, 65, False)
+    ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
+
+    final = finalDamage(ember, bulbasaur, charmander)
+    print(final)
+
+if __name__ == "__main__":
+    main()

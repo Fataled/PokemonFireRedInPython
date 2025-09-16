@@ -67,8 +67,11 @@ class NPC1(Character):
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
 
-class Charmander(pokemon):
-    #dn
+
+
+
+
+
 
 
 # --- setup ---
