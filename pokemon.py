@@ -69,6 +69,9 @@ def effectiveness(move: PokemonMove, target: "Pokemon",
 
 @dataclass(slots=True)
 class Pokemon:
+    """
+    Wants : name level types Hp Atck SAtck Def SDef Speed Burned maybe ability
+    """
     name: str
     level: int
     types: List[str]

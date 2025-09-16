@@ -1,27 +1,27 @@
+import time
+from pathlib import Path
+
 import pygame
 from sheetModifier import SpriteSheetModifier
-from characters import Character
-from characters import build_anim_surfs
-from pokemon import pokemon
+from Helpers import Character
+from Helpers import build_anim_surfs
 pygame.init()
 
 SCREEN_W, SCREEN_H = 400, 376
 screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
-
-
-BG = pygame.image.load('palletTown.png').convert()
+Maps = ['PalletTownAlone.png', "PewterCityAlone.png"]
+CSV_Maps = [Path("walkable_int.csv"),Path("walkable_PewterCity_int.csv")]
+Control_Value = 0
+spawn_points = [pygame.Vector2(102, 130), pygame.Vector2(365, 620)]
+print(spawn_points)
+BG = pygame.image.load(Maps[Control_Value]).convert()
 WORLD_W, WORLD_H = BG.get_size()
 
 # --- load spritesheet + flat list of frames (0..9) ---
 sheet_img = pygame.image.load("newSpriteSheet.png").convert_alpha()
 
 # --- TUNE THESE THREE FIRST ---
-Row_Gaps = {0:0, 1:20, 2:6}
-
-def cumulative_bump(row: int) -> int:
-    # sum of all extra pixels before this row
-    return sum(px for r, px in Row_Gaps.items() if r < row)
 
 MARGIN_X = 9  # left border before the first 16x16 cell
 MARGIN_Y = 34  # top header height before the first 16x16 cell (guess; bump until it lines up)
@@ -53,13 +53,64 @@ Animations = {
 }
 # --- characters ---
 class Player(Character):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self._last_axis = "h"  # "h" or "v"
+
+    def on_keydown(self, key):
+        if key in (pygame.K_LEFT, pygame.K_RIGHT):
+            self._last_axis = "h"
+        elif key in (pygame.K_UP, pygame.K_DOWN):
+            self._last_axis = "v"
+
     def get_velocity(self, keys, dt, now_ms):
-        vx = vy =0
-        if keys[pygame.K_LEFT]: vx = -0.5
-        if keys[pygame.K_RIGHT]: vx = 1
-        if keys[pygame.K_UP]: vy = -0.5
-        if keys[pygame.K_DOWN]: vy = 1
+        vx = (1 if keys[pygame.K_RIGHT] else 0) - (1 if keys[pygame.K_LEFT] else 0)
+        vy = (1 if keys[pygame.K_DOWN] else 0) - (1 if keys[pygame.K_UP] else 0)
+        if vx and vy:  # kill diagonals
+            if self._last_axis == "h":
+                vy = 0
+            else:
+                vx = 0
         return pygame.Vector2(vx, vy)
+
+    def update(self, keys, dt, now_ms):
+        vel = self.get_velocity(keys, dt, now_ms)
+        moved = False
+
+        # X axis
+        if vel.x:
+            new = self.rect.copy()
+            new.x = int(self.rect.x + vel.x * self.speed * dt)
+            if feet_tiles_ok(new):
+                self.rect.x = new.x
+                self.pos.x = float(self.rect.x)
+                moved = True
+
+        # Y axis
+        if vel.y:
+            new = self.rect.copy()
+            new.y = int(self.rect.y + vel.y * self.speed * dt)
+            if feet_tiles_ok(new):
+                self.rect.y = new.y
+                self.pos.y = float(self.rect.y)
+                moved = True
+
+        # animate/state like the base class would
+        self._moving = moved
+        if moved:
+            self.   _state_from_vel(vel)  # choose left/right/up/down
+            self._step_anim_if_due(now_ms)  # advance frame on cooldown
+        else:
+            self.frame_i = 0  # idle = first frame
+
+        if self.world_rect:
+            self.rect.clamp_ip(self.world_rect)
+            self.pos.update(self.rect.topleft)
+
+        # IMPORTANT: refresh image + mask for collide_mask
+        self.image = self.anims[self.state][self.frame_i]
+        self.mask = pygame.mask.from_surface(self.image)
+
 
 class NPC1(Character):
     def __init__(self, anim_surfs, waypoints, pos=None, **kw):
@@ -67,20 +118,21 @@ class NPC1(Character):
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
 
-
-
-
-
-
-
+    def get_velocity(self, keys, dt, now_ms):
+        target = self.waypoints[self.target_i]
+        to = target - self.pos
+        if to.length() < 1.0:
+            self.target_i = (self.target_i + 1) % len(self.waypoints)
+            return pygame.Vector2(0, 0)
+        return to.normalize()
 
 # --- setup ---
 clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-player = Player(anim_surfs, pos=(180,170), anim_ms=100, speed=90, world_rect=world_Rect )
-npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(100, 100), (120, 190)], anim_ms=100, speed=180, world_rect=world_Rect)
+player = Player(anim_surfs, pos=(spawn_points[Control_Value]), anim_ms=100, speed=90, world_rect=world_Rect )
+npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect)
 Entities = [player, npc1]
 
 camera = pygame.Vector2(0,0)
@@ -102,22 +154,101 @@ def collision():
     if collide:
         print("you collided with the npc")
 
+import csv
+
+TILE = 16  # change if your tiles differ
+
+def load_collision_csv(path):
+    with open(path) as f:
+        grid = [[int(x) for x in row] for row in csv.reader(f)]
+    rows, cols = len(grid), len(grid[0])
+    world_w, world_h = cols * TILE, rows * TILE
+    return grid, world_w, world_h
+
+walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[Control_Value])
+
+def feet_tiles_ok(rect):
+    foot_y = rect.bottom - 2
+    xs = (rect.left + 3, rect.centerx, rect.right - 3)
+    rows, cols = len(walkable), len(walkable[0])
+
+    for x in xs:
+        tx, ty = x // TILE, foot_y // TILE
+        if not (0 <= tx < cols and 0 <= ty < rows):
+            return False
+        if walkable[ty][tx] not in (1, 2):   # allow path(1) AND portal(2)
+            return False
+    return True
+
+
+# --- Map Changes ---
+last_portal_time = 0
+PORTAL_COOLDOWN_MS = 500
+
+def teleport(entity, xy):
+    x, y = map(int, xy)
+    entity.pos.update((x, y))
+    entity.rect.topleft = (x, y)
+
+def switch_map(index, spawn_xy, now_ms):
+    """Swap BG and collision grid safely."""
+    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time
+
+    # 1) load new collision grid (ASSIGN the return!)
+    walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[index])
+
+    # 2) load new background
+    BG = pygame.image.load(Maps[index]).convert()
+
+    # 3) update world rects
+    world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
+    for e in Entities:
+        e.world_rect = world_Rect
+
+    # 4) move player to spawn
+    teleport(player, spawn_xy)
+
+    # 5) debounce so we don't instantly re-trigger
+    last_portal_time = now_ms
+
+def check_portal_under_feet(rect, now_ms):
+    """Call this ONCE per frame, after movement."""
+    global last_portal_time
+    if now_ms - last_portal_time < PORTAL_COOLDOWN_MS:
+        return
+    foot_y = rect.bottom - 2
+    xs = (rect.centerx,)  # center is enough; use 3 samples if you want
+    rows, cols = len(walkable), len(walkable[0])
+    for x in xs:
+        tx, ty = x // TILE, foot_y // TILE
+        if 0 <= tx < cols and 0 <= ty < rows:
+            v = walkable[ty][tx]
+            if v == 2:  # your portal/door marker
+                print("Touching 2 → switching map")
+                switch_map(index=1, spawn_xy=(365, 620), now_ms=now_ms)
+                return
+
+
 # --- main loop ---
 if __name__ == '__main__':
-
+    print(spawn_points[Control_Value])
     run = True
     while run:
         dt = clock.tick(60) / 1000.0
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 run = False
+            elif event.type == pygame.KEYDOWN:
+                player.on_keydown(event.key)
 
-        collision()
         keys = pygame.key.get_pressed()
         now = pygame.time.get_ticks()
 
         for ent in Entities:
             ent.update(keys,dt, now)
+
+        check_portal_under_feet(player.rect, now)
+        collision()
 
         cam = camera_rect_centered_on(player.rect.center, pygame.Rect(0, 0, WORLD_W, WORLD_H),
                                       SCREEN_W, SCREEN_H, zoom)
@@ -134,3 +265,9 @@ if __name__ == '__main__':
         pygame.display.flip()
 
     pygame.quit()
+
+#Spawns
+#Pallet Town: pos=(102,130)
+#Pewter City: pos=(365, 620)
+#
+#
