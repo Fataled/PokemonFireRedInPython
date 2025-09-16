@@ -1,10 +1,11 @@
-import time
 from pathlib import Path
 
 import pygame
+
+from characterCreator import Character
+from characterCreator import build_anim_surfs
 from sheetModifier import SpriteSheetModifier
-from Helpers import Character
-from Helpers import build_anim_surfs
+
 pygame.init()
 
 SCREEN_W, SCREEN_H = 400, 376
