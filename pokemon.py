@@ -110,7 +110,7 @@ def damageCalcs(level: int, power: int, A: int, D: int) -> int:
     return s3 + 2
 
 
-def finalDamage(move: "PokemonMove", target: "Pokemon", attacker: "Pokemon", crit: float = 1.0) -> int:
+def finalDamage(move: "PokemonMove", target: "Pokemon", attacker: "Pokemon") -> int:
     is_physical =(move.category == "Physical")
     A = attacker.Attack if is_physical else attacker.SpAttack
     D = target.Defense if is_physical else target.SpDefense
