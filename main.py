@@ -13,10 +13,7 @@ screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
 Maps = ['PalletTownAlone.png', "PewterCityAlone.png"]
 CSV_Maps = [Path("walkable_int.csv"),Path("walkable_PewterCity_int.csv")]
-Control_Value = 0
-spawn_points = [pygame.Vector2(102, 130), pygame.Vector2(365, 620)]
-print(spawn_points)
-BG = pygame.image.load(Maps[Control_Value]).convert()
+BG = pygame.image.load(Maps[0]).convert()
 WORLD_W, WORLD_H = BG.get_size()
 
 # --- load spritesheet + flat list of frames (0..9) ---
@@ -132,7 +129,7 @@ clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-player = Player(anim_surfs, pos=(spawn_points[Control_Value]), anim_ms=100, speed=90, world_rect=world_Rect )
+player = Player(anim_surfs, pos=(102,130), anim_ms=100, speed=90, world_rect=world_Rect )
 npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect)
 Entities = [player, npc1]
 
@@ -166,7 +163,7 @@ def load_collision_csv(path):
     world_w, world_h = cols * TILE, rows * TILE
     return grid, world_w, world_h
 
-walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[Control_Value])
+walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[0])
 
 def feet_tiles_ok(rect):
     foot_y = rect.bottom - 2
@@ -232,7 +229,6 @@ def check_portal_under_feet(rect, now_ms):
 
 # --- main loop ---
 if __name__ == '__main__':
-    print(spawn_points[Control_Value])
     run = True
     while run:
         dt = clock.tick(60) / 1000.0
