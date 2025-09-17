@@ -167,7 +167,7 @@ class Trainer:
         return self.party[0] if self.party else None
 
 @dataclass(slots=True)
-class pokemonBattle:
+class trainerBattle:
     user: Trainer
     opponent: Trainer
 
@@ -176,6 +176,21 @@ class pokemonBattle:
                 raise TypeError(f"{self.user} must be a Trainer, got {type(self.user).__name__}")
             elif not isinstance(self.opponent, Trainer):
                 raise TypeError(f'{self.opponent} must be a Trainer, got {type(self.opponent).__name__}')
+            if len(self.user.party) <= 0:
+                raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
+
+
+
+@dataclass(slots=True)
+class pokemonBattle:
+    user: Trainer
+    opponent: Pokemon
+
+    def __post_init__(self):
+            if not isinstance(self.user, Trainer):
+                raise TypeError(f"{self.user} must be a Trainer, got {type(self.user).__name__}")
+            elif not isinstance(self.opponent, Pokemon):
+                raise TypeError(f'{self.opponent} must be a Pokemon, got {type(self.opponent).__name__}')
             if len(self.user.party) <= 0:
                 raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
@@ -190,9 +205,9 @@ def main():
     blue_bulbasaur = createPokemon("Bulbasaur", 15)
     ash = Trainer([ash_bulbasaur, ash_charmander])
     blue = Trainer([blue_charmander, blue_bulbasaur])
-    battle = pokemonBattle(ash,blue)
+    battle = pokemonBattle(ash, blue_charmander)
     print(battle.user.party)
-    print(battle.opponent.party)
+    print(battle.opponent)
 
 
 if __name__ == "__main__":

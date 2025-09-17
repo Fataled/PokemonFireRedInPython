@@ -15,18 +15,19 @@ class Species():
     base_speed: int
     evolves_at: int | None = None
     evolves_to: str | None = None
+    ability: str | None = None
 
 POKEDEX: Dict[str, Species] = {
-    "Bulbasaur": Species("Bulbasaur", ("Grass","Poison"), 45, 49, 65, 49, 65, 45, 16, "Ivysaur"),
-    "Ivysaur":   Species("Ivysaur",   ("Grass","Poison"), 60, 62, 80, 63, 65, 60, 32, "Venusaur"),
-    "Venusaur":  Species("Venusaur",  ("Grass","Poison"), 80, 82, 100, 83, 100, 80, None, None),
+    "Bulbasaur": Species("Bulbasaur", ("Grass","Poison"), 45, 49, 65, 49, 65, 45, 16, "Ivysaur", None),
+    "Ivysaur":   Species("Ivysaur",   ("Grass","Poison"), 60, 62, 80, 63, 65, 60, 32, "Venusaur", None),
+    "Venusaur":  Species("Venusaur",  ("Grass","Poison"), 80, 82, 100, 83, 100, 80, None, None, None),
 
-    "Charmander": Species("Charmander", ("Fire",), 39, 52, 60, 43, 50, 65, 16, "Charmeleon"),
-    "Charmeleon": Species("Charmeleon", ("Fire",), 58, 64, 80, 58, 65, 80, 36, "Charizard"),
-    "Charizard":  Species("Charizard",  ("Fire","Flying"), 78, 84, 109, 78, 85, 100),
+    "Charmander": Species("Charmander", ("Fire",), 39, 52, 60, 43, 50, 65, 16, "Charmeleon", None),
+    "Charmeleon": Species("Charmeleon", ("Fire",), 58, 64, 80, 58, 65, 80, 36, "Charizard", None),
+    "Charizard":  Species("Charizard",  ("Fire","Flying"), 78, 84, 109, 78, 85, 100, None),
 
-    "Squirtle":  Species("Squirtle",  ("Water",), 44, 48, 50, 65, 64, 43, 16, "Wartortle"),
-    "Wartortle": Species("Wartortle", ("Water",), 59, 63, 65, 80, 80, 58, 36, "Blastoise"),
-    "Blastoise": Species("Blastoise", ("Water",), 79, 83, 85, 100, 105, 78),
+    "Squirtle":  Species("Squirtle",  ("Water",), 44, 48, 50, 65, 64, 43, 16, "Wartortle", None),
+    "Wartortle": Species("Wartortle", ("Water",), 59, 63, 65, 80, 80, 58, 36, "Blastoise", None),
+    "Blastoise": Species("Blastoise", ("Water",), 79, 83, 85, 100, 105, 78, None),
 }
 
