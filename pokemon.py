@@ -145,7 +145,7 @@ def finalDamage(target: "Pokemon", attacker: "Pokemon") -> int:
     return max(1, math.floor(dmg * modifier))
 
 class Trainer:
-    def __init__(self, party: Sequence[Pokemon], box: list[Pokemon]):
+    def __init__(self, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None):
         self.party = party
         self.box = box
 
@@ -233,7 +233,7 @@ def main():
     blue_bulbasaur = createPokemon("Bulbasaur", 15, [tackle])
     print(finalDamage(blue_bulbasaur, blue_charmander))
     ash = Trainer([ash_bulbasaur, ash_charmander], [])
-    blue = Trainer([blue_charmander, blue_bulbasaur], [])
+    blue = Trainer([blue_charmander, blue_bulbasaur])
     battle = pokemonBattle(ash, blue_charmander)
     print(battle.user.party)
     print(battle.opponent)
