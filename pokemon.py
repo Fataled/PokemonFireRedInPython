@@ -189,6 +189,7 @@ class Trainer:
             raise IndexError(f"pokemon[{pokemon}] not in your party")
         self.box.append(pokemon)
         self.party.remove(pokemon)
+        print(f"move_to_box({pokemon.nickname if hasattr(pokemon, 'nickname') else pokemon})")
 
 
     def first_healthy(self) -> Pokemon | None:
@@ -227,7 +228,7 @@ class pokemonBattle:
 # noinspection PyTypeChecker
 def main():
     ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
-    ash_charmander = createPokemon("Charmander", 5, [tackle, ember])
+    ash_charmander = createPokemon("Charmander", 5, [tackle, ember], nickname="Pookie")
     ash_bulbasaur = createPokemon("Bulbasaur", 5, [tackle])
     blue_charmander = createPokemon("Charmander", 15, [tackle, ember])
     blue_bulbasaur = createPokemon("Bulbasaur", 15, [tackle])
@@ -237,7 +238,7 @@ def main():
     battle = pokemonBattle(ash, blue_charmander)
     print(battle.user.party)
     print(battle.opponent)
-    ash.move_to_box(ash_bulbasaur)
+    ash.move_to_box(ash_charmander)
     print(f"{ash.box} is in your box")
 
 if __name__ == "__main__":
