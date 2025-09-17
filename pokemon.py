@@ -171,6 +171,33 @@ class Trainer:
                 raise TypeError(f"party[{i}] missing required Pokemon attributes")
         self._party = seq
 
+    def pick_starting_pokemon(self):
+        if not self.party:
+            print("Your party is empty.")
+            return None
+        if len(self.party) == 1:
+            print(f"Only one Pokémon: {self.party[0].name}")
+            return self.party[0]
+
+        print("\nPick a starting Pokémon:")
+        for idx, p in enumerate(self.party, start=0):
+            print(f"{idx}. {p.name}")
+
+        while True:
+            try:
+                choice = int(input(f"Enter a number 1-{len(self.party)}: "))
+                if 1 <= choice <= len(self.party):
+                    swap_idx = choice - 1  # convert to 0-based
+                    # swap chosen with position 0 (the starter slot)
+                    self.party[0], self.party[swap_idx] = self.party[swap_idx], self.party[0]
+                    print(f"Starting Pokémon set to: {self.party[0].name}")
+                    return self.party[0]
+                else:
+                    print(f"Please enter a number between 1 and {len(self.party)}.")
+            except ValueError:
+                print("Please enter a valid number.")
+
+
 
     def add_pokemon(self, pokemon: Pokemon):
         if not isinstance(pokemon, Pokemon):
@@ -190,10 +217,6 @@ class Trainer:
         self.box.append(pokemon)
         self.party.remove(pokemon)
         print(f"move_to_box({pokemon.nickname if hasattr(pokemon, 'nickname') else pokemon})")
-
-
-    def first_healthy(self) -> Pokemon | None:
-        return self.party[0] if self.party else None
 
 @dataclass(slots=True)
 class trainerBattle:
@@ -221,25 +244,41 @@ class pokemonBattle:
             elif not isinstance(self.opponent, Pokemon):
                 raise TypeError(f'{self.opponent} must be a Pokemon, got {type(self.opponent).__name__}')
             if len(self.user.party) <= 0:
-                raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
+              raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
+
+    def startBattle(self):
+        turn = 0
+        Trainer.pick_starting_pokemon(self.user)
+        currenPokemon = self.user.party[0]
+        while True:
+            if turn % 2 == 0:
+                finalDamage(self.opponent, currenPokemon)
+                turn += 2
+            elif turn % 2 != 0:
+                finalDamage(currenPokemon, self.opponent)
+                turn += 1
 
 
 
 # noinspection PyTypeChecker
 def main():
     ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
-    ash_charmander = createPokemon("Charmander", 5, [tackle, ember], nickname="Pookie")
+    ultraPower = PokemonMove("ULTRA POWER", "Fire", "Special", 60, 100, 25)
+    ultraPowerP = PokemonMove("ULTRA POWER P", "Fire", "Physical", 60, 100, 25)
+    ash_charmander = createPokemon("Charmander", 5, [tackle, ember, ultraPower, ultraPowerP], nickname="Pookie")
     ash_bulbasaur = createPokemon("Bulbasaur", 5, [tackle])
     blue_charmander = createPokemon("Charmander", 15, [tackle, ember])
     blue_bulbasaur = createPokemon("Bulbasaur", 15, [tackle])
-    print(finalDamage(blue_bulbasaur, blue_charmander))
+    #print(finalDamage(ash_bulbasaur, ash_charmander))
     ash = Trainer([ash_bulbasaur, ash_charmander], [])
     blue = Trainer([blue_charmander, blue_bulbasaur])
-    battle = pokemonBattle(ash, blue_charmander)
-    print(battle.user.party)
-    print(battle.opponent)
-    ash.move_to_box(ash_charmander)
-    print(f"{ash.box} is in your box")
+    #battle = pokemonBattle(ash, blue_charmander)
+    #print(battle.user.party)
+    #print(battle.opponent)
+    #ash.move_to_box(ash_charmander)
+    #print(f"{ash.box} is in your box")
+
+    pokemonBattle.startBattle(pokemonBattle(ash, blue_charmander))
 
 if __name__ == "__main__":
     main()
