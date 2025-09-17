@@ -11,8 +11,8 @@ pygame.init()
 SCREEN_W, SCREEN_H = 400, 376
 screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
-Maps = ['PalletTownAlone.png', "PewterCityAlone.png"]
-CSV_Maps = [Path("walkable_int.csv"),Path("walkable_PewterCity_int.csv")]
+Maps = ['PalletTownAlone.png', "Route01Alone.png","PewterCityAlone.png"]
+CSV_Maps = [Path("walkable_int.csv"),Path("walkable_Route01_int.csv"), Path("walkable_PewterCity_int.csv")]
 BG = pygame.image.load(Maps[0]).convert()
 WORLD_W, WORLD_H = BG.get_size()
 
@@ -174,7 +174,7 @@ def feet_tiles_ok(rect):
         tx, ty = x // TILE, foot_y // TILE
         if not (0 <= tx < cols and 0 <= ty < rows):
             return False
-        if walkable[ty][tx] not in (1, 2):   # allow path(1) AND portal(2)
+        if walkable[ty][tx] not in (1, 2, 3, 4, 5):   # allow path(1) AND portal(2)
             return False
     return True
 
@@ -223,9 +223,11 @@ def check_portal_under_feet(rect, now_ms):
             v = walkable[ty][tx]
             if v == 2:  # your portal/door marker
                 print("Touching 2 → switching map")
-                switch_map(index=1, spawn_xy=(365, 620), now_ms=now_ms)
+                switch_map(index=1, spawn_xy=(174, 562), now_ms=now_ms)
                 return
-
+            elif v == 5:
+                print("Touching 5 → switching map")
+                switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
 
 # --- main loop ---
 if __name__ == '__main__':

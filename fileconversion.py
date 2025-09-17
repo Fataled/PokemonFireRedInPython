@@ -8,15 +8,16 @@ import numpy as np
 from PIL import Image
 
 # --- config ---
-MAP_PATH   = ""
-map_name = "PewterCity"# your map image
+MAP_PATH   = "Route01Alone.png"
+map_name = "Route01"# your map image
 TILE       = 16             # tile size in px
 OUT_BASENAME = f"walkable_{map_name}"   # outputs: walkable.csv/.tmx/.tsx/.png
 
 # Path detector (tweak these two thresholds if needed)
-H_MIN, H_MAX = 0.0, 1.0   # ignore hue for greys
-SAT_MAX      = 0.16       # very low saturation
-VAL_MIN      = 0.82       # bright but not white
+H_MIN, H_MAX = 0.0, 1.0  # ignore hue
+SAT_MAX = 0.18
+VAL_MIN = 0.89
+
 
 # Pallet : H_MIN, H_MAX = 0.38, 0.46; SAT_MAX = 0.35; VAL_MIN = 0.88
 # Pewter : HMIN, H_MAX = 0.0, 1.0 SAT_MAX = 0.16 VAL_MIN = 0.82
