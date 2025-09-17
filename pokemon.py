@@ -228,11 +228,13 @@ def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
 
 def did_party_die(trainer: Trainer) -> bool:
     dead_pokemon = 0
-    for p in range(len(trainer.party)):
-        if trainer.party[p].HP == 0:
-            dead_pokemon += 1
-            if dead_pokemon == len(trainer.party):
-                return True
+    if not len(trainer.party) == 1:
+        for p in range(len(trainer.party)):
+            if trainer.party[p].HP == 0:
+                dead_pokemon += 1
+                if dead_pokemon == len(trainer.party):
+                    return True
+        check_if_pokemon_ded(trainer.party[0], trainer)
     return False
 
 @dataclass(slots=True)
@@ -285,6 +287,14 @@ class pokemonBattle:
                     turn += 1
                     print(f"Your HP: {currentPokemon.HP}")
 
+            if (self.opponent.HP <= 0) and (not did_party_die(self.user)):
+                # here we put xp given
+                print("You won congrats")
+                break
+            elif(self.opponent.HP > 0) and (did_party_die(self.user)):
+                # tp to pokecenter
+                print("You lose L")
+                break
 
 
 
@@ -301,7 +311,7 @@ def main():
     blue_charmander = createPokemon("Charmander", 15, [tackle, ember])
     blue_bulbasaur = createPokemon("Bulbasaur", 15, [tackle])
     #print(finalDamage(ash_bulbasaur, ash_charmander))
-    ash = Trainer([ash_bulbasaur, ash_charmander], [])
+    ash = Trainer([ash_bulbasaur], [])
     blue = Trainer([blue_charmander, blue_bulbasaur])
     #battle = pokemonBattle(ash, blue_charmander)
     #print(battle.user.party)
