@@ -4,6 +4,7 @@ from typing import Optional, Sequence, get_origin
 import math
 import random
 from PokeDex import *
+from pokemonMoves import *
 
 # minimal chart stub — expand as needed
 type_chart = {
@@ -45,8 +46,9 @@ class Pokemon:
     SpD: int
     Speed: int
     burned: bool
+    moves: list[PokemonMove]
     ability: Optional[str] = None
-
+    nickname: Optional[str] = None
 
 
     def __post_init__(self):
@@ -62,34 +64,15 @@ class Pokemon:
     def name(self):
         return self.species.name
 
-def createPokemon(name:str, level: int) -> Pokemon:
+def createPokemon(name:str, level: int,moveset: list[PokemonMove], nickname: Optional[str] = None) -> Pokemon:
     sp = POKEDEX[name]
-    return Pokemon(species=sp, level=level, HP=sp.base_hp, Atk=sp.base_atk, SpA=sp.base_spa, SpD=sp.base_spd, Def=sp.base_def, Speed=sp.base_speed, burned=False)
-
-@dataclass(slots=True)
-class PokemonMove:
-    name: str
-    type: str                     # single type
-    category: str                 # "Physical" | "Special" | "Status"
-    base_power: int               # 0 for "Status" moves
-    accuracy: int                 # percent (0–100)
-    power_points: int
-    effect: Optional[str] = None
-
-    def __post_init__(self):
-        self.type = self.type.capitalize()
-        for stat in ("base_power", "accuracy", "power_points"):
-            value = getattr(self, stat)
-            if not isinstance(value, int):
-                raise TypeError(f"{stat} must be int, got {type(value).__name__}")
-            if value < 0:
-                raise ValueError(f"{stat} must be non-negative")
+    return Pokemon(species=sp, level=level, HP=sp.base_hp, Atk=sp.base_atk, SpA=sp.base_spa, SpD=sp.base_spd, Def=sp.base_def, Speed=sp.base_speed, burned=False, moves=moveset, nickname=nickname)
 
 
-    def stab_power(self, attacker = Pokemon) -> float:
-        if self.type in attacker.species.types:
-            return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
-        return 1.0
+def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
+    if move.type in attacker.species.types:
+        return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
+    return 1.0
 
 # noinspection PyDefaultArgument
 def effectiveness(move: PokemonMove, target: "Pokemon",
@@ -112,28 +95,59 @@ def damageCalcs(level: int, power: int, A: int, D: int) -> int:
     return s3 + 2
 
 
-def finalDamage(move: "PokemonMove", target: "Pokemon", attacker: "Pokemon") -> int:
-    is_physical =(move.category == "Physical")
+def finalDamage(target: "Pokemon", attacker: "Pokemon") -> int:
+    # --- ensure moves is a non-empty sequence ---
+    if not isinstance(attacker.moves, Sequence) or not attacker.moves:
+        raise ValueError("attacker.moves must be a non-empty list/tuple of PokemonMove")
+
+    # --- show choices and get a valid index (1-based input) ---
+    while True:
+        try:
+            # print numbered menu once per prompt
+            print("\nChoose a move:")
+            for i, m in enumerate(attacker.moves, 1):
+                # adjust attribute names if yours differ
+                n = getattr(m, "name", f"Move {i}")
+                p = getattr(m, "base_power", getattr(m, "power", "?"))
+                c = getattr(m, "category", "?")  # "Physical"/"Special"
+                print(f" {i}. {n}  (Pow {p}, {c})")
+
+            choice = int(input("What move do you want to do? ")) - 1
+            if 0 <= choice < len(attacker.moves):
+                break
+            print("Invalid choice. Try again.")
+        except ValueError:
+            print("Please enter a number.")
+
+    move = attacker.moves[choice]
+
+    # --- category & stats ---
+    is_physical = (getattr(move, "category", "") == "Physical")
     A = attacker.Atk if is_physical else attacker.SpA
-    D = target.Def if is_physical else target.SpD
+    D = target.Def   if is_physical else target.SpD
+
+    # optional: burn weakens physical unless Guts
+    if is_physical and getattr(attacker, "burned", False) and getattr(attacker, "ability", None) != "Guts":
+        A = max(1, A // 2)
 
     level = attacker.level
-    power = move.base_power
+    power = getattr(move, "base_power", getattr(move, "power", 0))
 
     dmg = damageCalcs(level, power, A, D)
 
+    # --- modifiers ---
     rand = random.randint(85, 100) / 100.0
-    burn_mult = 0.5 if (is_physical and getattr(attacker, "burned", False)) else 1.0
-    stab = move.stab_power(attacker)  # 1.0/1.5/2.0
-    type_mult = effectiveness(move, target)
-    crit = random.choices([1.0, 1.5], weights=[0.66, 0.33], k=1)[0]
-    # noinspection PyTypeChecker
-    modifier = rand * burn_mult * crit * stab * type_mult
+    stab = stab_power(move, attacker)          # expects 1.0 / 1.5 / 2.0
+    type_mult = effectiveness(move, target)    # your function
+    crit = random.choices([1.0, 1.5], weights=[0.66, 0.33], k=1)[0]  # use choices(), not choice()
+
+    modifier = rand * stab * type_mult * crit
     return max(1, math.floor(dmg * modifier))
 
 class Trainer:
-    def __init__(self, party: Sequence[Pokemon]):
+    def __init__(self, party: Sequence[Pokemon], box: list[Pokemon]):
         self.party = party
+        self.box = box
 
     @property
     def party(self) -> list[Pokemon]:
@@ -141,7 +155,7 @@ class Trainer:
 
     @party.setter
     def party(self, value: Sequence[Pokemon]) -> None:
-        # 1) reject typing aliases like list[Pokemon] / List[Pokemon]
+        # 1) reject typing aliases like list[Pokémon] / List[Pokemon]
         if get_origin(value) is not None:
             raise TypeError(
                 "Do not pass a type like list[Pokemon]; "
@@ -162,6 +176,20 @@ class Trainer:
         if not isinstance(pokemon, Pokemon):
             raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
         self.party.append(pokemon)
+
+    def remove_pokemon(self, pokemon: Pokemon):
+        if not isinstance(pokemon, Pokemon):
+            raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
+        self.party.remove(pokemon)
+
+    def move_to_box(self, pokemon: Pokemon):
+        if not isinstance(pokemon, Pokemon):
+            raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
+        if pokemon not in self.party:
+            raise IndexError(f"pokemon[{pokemon}] not in your party")
+        self.box.append(pokemon)
+        self.party.remove(pokemon)
+
 
     def first_healthy(self) -> Pokemon | None:
         return self.party[0] if self.party else None
@@ -199,16 +227,18 @@ class pokemonBattle:
 # noinspection PyTypeChecker
 def main():
     ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
-    ash_charmander = createPokemon("Charmander", 5)
-    ash_bulbasaur = createPokemon("Bulbasaur", 5)
-    blue_charmander = createPokemon("Charmander", 15)
-    blue_bulbasaur = createPokemon("Bulbasaur", 15)
-    ash = Trainer([ash_bulbasaur, ash_charmander])
-    blue = Trainer([blue_charmander, blue_bulbasaur])
+    ash_charmander = createPokemon("Charmander", 5, [tackle, ember])
+    ash_bulbasaur = createPokemon("Bulbasaur", 5, [tackle])
+    blue_charmander = createPokemon("Charmander", 15, [tackle, ember])
+    blue_bulbasaur = createPokemon("Bulbasaur", 15, [tackle])
+    print(finalDamage(blue_bulbasaur, blue_charmander))
+    ash = Trainer([ash_bulbasaur, ash_charmander], [])
+    blue = Trainer([blue_charmander, blue_bulbasaur], [])
     battle = pokemonBattle(ash, blue_charmander)
     print(battle.user.party)
     print(battle.opponent)
-
+    ash.move_to_box(ash_bulbasaur)
+    print(f"{ash.box} is in your box")
 
 if __name__ == "__main__":
     main()
