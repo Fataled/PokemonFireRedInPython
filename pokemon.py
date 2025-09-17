@@ -180,7 +180,7 @@ class Trainer:
             return self.party[0]
 
         print("\nPick a starting Pokémon:")
-        for idx, p in enumerate(self.party, start=0):
+        for idx, p in enumerate(self.party, start=1):
             print(f"{idx}. {p.name}")
 
         while True:
@@ -196,8 +196,6 @@ class Trainer:
                     print(f"Please enter a number between 1 and {len(self.party)}.")
             except ValueError:
                 print("Please enter a valid number.")
-
-
 
     def add_pokemon(self, pokemon: Pokemon):
         if not isinstance(pokemon, Pokemon):
@@ -217,6 +215,25 @@ class Trainer:
         self.box.append(pokemon)
         self.party.remove(pokemon)
         print(f"move_to_box({pokemon.nickname if hasattr(pokemon, 'nickname') else pokemon})")
+
+def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
+    if pokemon.HP <= 0:
+        print(f"{pokemon.name} has no more HP.")
+        if not did_party_die(trainer):
+            pokemon = Trainer.pick_starting_pokemon(trainer)
+            check_if_pokemon_ded(pokemon, trainer)
+    return pokemon
+
+
+
+def did_party_die(trainer: Trainer) -> bool:
+    dead_pokemon = 0
+    for p in range(len(trainer.party)):
+        if trainer.party[p].HP == 0:
+            dead_pokemon += 1
+            if dead_pokemon == len(trainer.party):
+                return True
+    return False
 
 @dataclass(slots=True)
 class trainerBattle:
@@ -246,17 +263,31 @@ class pokemonBattle:
             if len(self.user.party) <= 0:
               raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
+
+
     def startBattle(self):
         turn = 0
         Trainer.pick_starting_pokemon(self.user)
-        currenPokemon = self.user.party[0]
+        currentPokemon = self.user.party[0]
         while True:
-            if turn % 2 == 0:
-                finalDamage(self.opponent, currenPokemon)
-                turn += 2
-            elif turn % 2 != 0:
-                finalDamage(currenPokemon, self.opponent)
-                turn += 1
+            check_if_pokemon_ded(currentPokemon, self.user)
+            currentPokemon = self.user.party[0]
+
+            if (self.opponent.HP > 0) and (not did_party_die(self.user)):
+                if turn % 2 == 0:
+                    dmg = finalDamage(self.opponent, currentPokemon)
+                    self.opponent.HP = self.opponent.HP - dmg
+                    turn += 1
+                    print(f"opponent's HP: {self.opponent.HP}")
+                elif turn % 2 != 0:
+                    opp_dmg = random.randint(4,10)
+                    currentPokemon.HP = currentPokemon.HP - opp_dmg
+                    turn += 1
+                    print(f"Your HP: {currentPokemon.HP}")
+
+
+
+
 
 
 
