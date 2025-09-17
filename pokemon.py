@@ -1,10 +1,9 @@
 from __future__ import annotations
-
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, get_origin
+from typing import Optional, Sequence, get_origin
 import math
 import random
-
+from PokeDex import *
 
 # minimal chart stub — expand as needed
 type_chart = {
@@ -37,25 +36,22 @@ class Pokemon:
     """
     Wants : name level types Hp Atck SAtck Def SDef Speed Burned maybe ability
     """
-    name: str
+    species: Species
     level: int
-    types: List[str]
     HP: int
-    Attack: int
-    SpAttack: int
-    Defense: int
-    SpDefense: int
+    Atk: int
+    SpA: int
+    Def: int
+    SpD: int
     Speed: int
     burned: bool
     ability: Optional[str] = None
 
+
+
     def __post_init__(self):
         # normalize types (e.g., "fire" -> "Fire") and validate stats
-        if not self.types or not all(isinstance(t, str) for t in self.types):
-            raise TypeError("types must be a non-empty list of strings")
-        self.types = [t.capitalize() for t in self.types]
-
-        for stat_name in ("HP", "Attack", "SpAttack", "Defense", "SpDefense", "Speed"):
+        for stat_name in ("HP", "Atk", "SpA", "Def", "SpD", "Speed"):
             value = getattr(self, stat_name)
             if not isinstance(value, int):
                 raise TypeError(f"{stat_name} must be int, got {type(value).__name__}")
@@ -63,9 +59,12 @@ class Pokemon:
                 raise ValueError(f"{stat_name} must be non-negative")
 
     @property
-    def Total(self) -> int:
-        # derived each time so it never goes out of sync
-        return self.HP + self.Attack + self.SpAttack + self.Defense + self.SpDefense + self.Speed
+    def name(self):
+        return self.species.name
+
+def createPokemon(name:str, level: int) -> Pokemon:
+    sp = POKEDEX[name]
+    return Pokemon(species=sp, level=level, HP=sp.base_hp, Atk=sp.base_atk, SpA=sp.base_spa, SpD=sp.base_spd, Def=sp.base_def, Speed=sp.base_speed, burned=False)
 
 @dataclass(slots=True)
 class PokemonMove:
@@ -88,7 +87,7 @@ class PokemonMove:
 
 
     def stab_power(self, attacker = Pokemon) -> float:
-        if self.type in attacker.types:
+        if self.type in attacker.species.types:
             return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
         return 1.0
 
@@ -99,7 +98,7 @@ def effectiveness(move: PokemonMove, target: "Pokemon",
         raise TypeError(f"target must be Pokemon, got {type(target).__name__}")
     row = chart.get(move.type, {})
     mult = 1.0
-    for def_type in target.types:
+    for def_type in target.species.types:
         mult *= row.get(def_type, 1.0)
     return mult
 
@@ -115,8 +114,8 @@ def damageCalcs(level: int, power: int, A: int, D: int) -> int:
 
 def finalDamage(move: "PokemonMove", target: "Pokemon", attacker: "Pokemon") -> int:
     is_physical =(move.category == "Physical")
-    A = attacker.Attack if is_physical else attacker.SpAttack
-    D = target.Defense if is_physical else target.SpDefense
+    A = attacker.Atk if is_physical else attacker.SpA
+    D = target.Def if is_physical else target.SpD
 
     level = attacker.level
     power = move.base_power
@@ -154,8 +153,8 @@ class Trainer:
         # 3) normalize and validate members
         seq = list(value)
         for i, p in enumerate(seq):
-            if not isinstance(p, Pokemon):
-                raise TypeError(f"party[{i}] is {type(p).__name__}; expected a Pokemon instance")
+            if not hasattr(p, "name") or not hasattr(p, "level"):
+                raise TypeError(f"party[{i}] missing required Pokemon attributes")
         self._party = seq
 
 
@@ -167,16 +166,34 @@ class Trainer:
     def first_healthy(self) -> Pokemon | None:
         return self.party[0] if self.party else None
 
+@dataclass(slots=True)
+class pokemonBattle:
+    user: Trainer
+    opponent: Trainer
+
+    def __post_init__(self):
+            if not isinstance(self.user, Trainer):
+                raise TypeError(f"{self.user} must be a Trainer, got {type(self.user).__name__}")
+            elif not isinstance(self.opponent, Trainer):
+                raise TypeError(f'{self.opponent} must be a Trainer, got {type(self.opponent).__name__}')
+            if len(self.user.party) <= 0:
+                raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
+
 
 
 # noinspection PyTypeChecker
 def main():
-    charmander = Pokemon("Charmander", 10, ["Fire"], 39, 52, 60, 43, 50, 65, False)
-    bulbasaur = Pokemon("Bulbasaur",10, ["Grass", "Poision" ], 39, 52, 60, 43, 50, 65, False)
     ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
+    ash_charmander = createPokemon("Charmander", 5)
+    ash_bulbasaur = createPokemon("Bulbasaur", 5)
+    blue_charmander = createPokemon("Charmander", 15)
+    blue_bulbasaur = createPokemon("Bulbasaur", 15)
+    ash = Trainer([ash_bulbasaur, ash_charmander])
+    blue = Trainer([blue_charmander, blue_bulbasaur])
+    battle = pokemonBattle(ash,blue)
+    print(battle.user.party)
+    print(battle.opponent.party)
 
-    final = finalDamage(ember, bulbasaur, charmander)
-    print(final)
 
 if __name__ == "__main__":
     main()
