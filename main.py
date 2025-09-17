@@ -1,9 +1,9 @@
 from pathlib import Path
-
 import pygame
-
+from PokeDex import *
 from characterCreator import Character
 from characterCreator import build_anim_surfs
+from pokemon import Trainer
 from sheetModifier import SpriteSheetModifier
 
 pygame.init()
@@ -51,9 +51,10 @@ Animations = {
 }
 # --- characters ---
 class Player(Character):
-    def __init__(self, *a, **kw):
+    def __init__(self, trainer: Trainer, *a, **kw):
         super().__init__(*a, **kw)
-        self._last_axis = "h"  # "h" or "v"
+        self._last_axis = "h"
+        self.trainer = trainer
 
     def on_keydown(self, key):
         if key in (pygame.K_LEFT, pygame.K_RIGHT):
@@ -129,7 +130,8 @@ clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-player = Player(anim_surfs, pos=(102,130), anim_ms=100, speed=90, world_rect=world_Rect )
+player_trainer = Trainer([charmander, bulbasaur])
+player = Player(trainer=player_trainer, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=90, world_rect=world_Rect)
 npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect)
 Entities = [player, npc1]
 

@@ -1,4 +1,5 @@
 import pygame
+from pokemon import Trainer
 # build the animation
 def build_anim_surfs(frames, ranges):
     # validates and builds lists per state
@@ -11,6 +12,7 @@ def build_anim_surfs(frames, ranges):
 class Character(pygame.sprite.Sprite):
     def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None):
         super().__init__()
+        self._trainer = None
         self.anims = anim_surfs
         self.state = "down"
         self.frame_i = 0
@@ -24,7 +26,18 @@ class Character(pygame.sprite.Sprite):
         self.mask = pygame.mask.from_surface(self.image)
         self._moving = False
         self._last_dir = "down"
-        self._last_axis = None# used for idle facing
+        self._last_axis = None
+        # used for idle facing
+
+    @property
+    def trainer(self) -> Trainer:
+        return self._trainer
+
+    @trainer.setter
+    def trainer(self, t: Trainer):
+        if not isinstance(t, Trainer):
+            raise TypeError("trainer must be a Trainer")
+        self._trainer = t
 
     def _set_state(self, new_state, now_ms=None):
         """Switch animation safely; reset frame and (optionally) reset cooldown."""

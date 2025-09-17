@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence, get_origin
 import math
 import random
+
 
 # minimal chart stub — expand as needed
 type_chart = {
@@ -28,44 +31,6 @@ type_chart = {
     "Steel":   {"Fire": 0.5, "Water": 0.5, "Electric": 0.5, "Ice": 2.0, "Rock": 2.0, "Steel": 0.5, "Fairy": 2.0},
     "Fairy":   {"Fire": 0.5, "Fighting": 2.0, "Poison": 0.5, "Dragon": 2.0, "Dark": 2.0, "Steel": 0.5},
 }
-
-
-@dataclass(slots=True)
-class PokemonMove:
-    name: str
-    type: str                     # single type
-    category: str                 # "Physical" | "Special" | "Status"
-    base_power: int               # 0 for "Status" moves
-    accuracy: int                 # percent (0–100)
-    power_points: int
-    effect: Optional[str] = None
-
-    def __post_init__(self):
-        self.type = self.type.capitalize()
-        for stat in ("base_power", "accuracy", "power_points"):
-            value = getattr(self, stat)
-            if not isinstance(value, int):
-                raise TypeError(f"{stat} must be int, got {type(value).__name__}")
-            if value < 0:
-                raise ValueError(f"{stat} must be non-negative")
-
-
-    def stab_power(self, attacker = "Pokemon") -> float:
-        if self.type in attacker.types:
-            return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
-        return 1.0
-
-# noinspection PyDefaultArgument
-def effectiveness(move: PokemonMove, target: "Pokemon",
-                  chart: Dict[str, Dict[str, float]] = type_chart) -> float:
-    if not isinstance(target, Pokemon):
-        raise TypeError(f"target must be Pokemon, got {type(target).__name__}")
-    row = chart.get(move.type, {})
-    mult = 1.0
-    for def_type in target.types:
-        mult *= row.get(def_type, 1.0)
-    return mult
-
 
 @dataclass(slots=True)
 class Pokemon:
@@ -102,6 +67,44 @@ class Pokemon:
         # derived each time so it never goes out of sync
         return self.HP + self.Attack + self.SpAttack + self.Defense + self.SpDefense + self.Speed
 
+@dataclass(slots=True)
+class PokemonMove:
+    name: str
+    type: str                     # single type
+    category: str                 # "Physical" | "Special" | "Status"
+    base_power: int               # 0 for "Status" moves
+    accuracy: int                 # percent (0–100)
+    power_points: int
+    effect: Optional[str] = None
+
+    def __post_init__(self):
+        self.type = self.type.capitalize()
+        for stat in ("base_power", "accuracy", "power_points"):
+            value = getattr(self, stat)
+            if not isinstance(value, int):
+                raise TypeError(f"{stat} must be int, got {type(value).__name__}")
+            if value < 0:
+                raise ValueError(f"{stat} must be non-negative")
+
+
+    def stab_power(self, attacker = Pokemon) -> float:
+        if self.type in attacker.types:
+            return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
+        return 1.0
+
+# noinspection PyDefaultArgument
+def effectiveness(move: PokemonMove, target: "Pokemon",
+                  chart: Dict[str, Dict[str, float]] = type_chart) -> float:
+    if not isinstance(target, Pokemon):
+        raise TypeError(f"target must be Pokemon, got {type(target).__name__}")
+    row = chart.get(move.type, {})
+    mult = 1.0
+    for def_type in target.types:
+        mult *= row.get(def_type, 1.0)
+    return mult
+
+
+
 
 def damageCalcs(level: int, power: int, A: int, D: int) -> int:
     s1 = math.floor((2 * level) / 5) + 2
@@ -128,6 +131,42 @@ def finalDamage(move: "PokemonMove", target: "Pokemon", attacker: "Pokemon") -> 
     # noinspection PyTypeChecker
     modifier = rand * burn_mult * crit * stab * type_mult
     return max(1, math.floor(dmg * modifier))
+
+class Trainer:
+    def __init__(self, party: Sequence[Pokemon]):
+        self.party = party
+
+    @property
+    def party(self) -> list[Pokemon]:
+        return self._party
+
+    @party.setter
+    def party(self, value: Sequence[Pokemon]) -> None:
+        # 1) reject typing aliases like list[Pokemon] / List[Pokemon]
+        if get_origin(value) is not None:
+            raise TypeError(
+                "Do not pass a type like list[Pokemon]; "
+                "pass a real list of Pokemon instances, e.g. [Pokemon('Pikachu')]."
+            )
+        # 2) must be a sequence (not a string)
+        if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+            raise TypeError("party must be a sequence of Pokemon instances")
+        # 3) normalize and validate members
+        seq = list(value)
+        for i, p in enumerate(seq):
+            if not isinstance(p, Pokemon):
+                raise TypeError(f"party[{i}] is {type(p).__name__}; expected a Pokemon instance")
+        self._party = seq
+
+
+    def add_pokemon(self, pokemon: Pokemon):
+        if not isinstance(pokemon, Pokemon):
+            raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
+        self.party.append(pokemon)
+
+    def first_healthy(self) -> Pokemon | None:
+        return self.party[0] if self.party else None
+
 
 
 # noinspection PyTypeChecker
