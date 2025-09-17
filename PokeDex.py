@@ -1,10 +1,10 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Tuple, Dict
-from pokemon import Pokemon
+
 
 @dataclass(frozen=True)
-class Species():
+class Species:
     name: str
     types: Tuple[str, ...]
     base_hp: int

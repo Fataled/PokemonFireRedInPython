@@ -8,8 +8,15 @@ from sheetModifier import SpriteSheetModifier
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png"]
 CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01_int.csv"), Path(
     "csv_Files/walkable_PewterCity_int.csv")]
-BG = pygame.image.load(Maps[0]).convert()
-WORLD_W, WORLD_H = BG.get_size()
+
+def init_after_display():
+    global BG, WORLD_W, WORLD_H, world_Rect
+    BG = pygame.image.load(Maps[0]).convert()
+    WORLD_W, WORLD_H = BG.get_size()
+    world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
+    for e in Entities:
+        e.world_rect = world_Rect
+
 
 # Animation ranges (inclusive)
 Animations = {
@@ -48,6 +55,7 @@ def row_frames(i: int):
 # --- Camera System ---
 camera = pygame.Vector2(0,0)
 zoom = 2
+
 def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
     vw = int(screen_w / zoom)
     vh = int(screen_h / zoom)
@@ -113,6 +121,8 @@ def switch_map(index, spawn_xy, now_ms):
 
     # 5) debounce so we don't instantly re-trigger
     last_portal_time = now_ms
+
+    pygame.display.flip()
 
 def check_portal_under_feet(rect, now_ms):
     """Call this ONCE per frame, after movement."""
@@ -218,7 +228,7 @@ world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 blue_charmander = createPokemon("Charmander", 15)
 blue_bulbasaur = createPokemon("Bulbasaur", 15)
-player_trainer = Trainer(blue_charmander, blue_charmander)
+player_trainer = Trainer([blue_charmander, blue_charmander])
 player = Player(trainer=player_trainer, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=90, world_rect=world_Rect)
 npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect)
 Entities = [player, npc1]
