@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import Optional
 
-
 @dataclass(slots=True)
 class PokemonMove:
     name: str
@@ -22,3 +21,4 @@ class PokemonMove:
                 raise ValueError(f"{stat} must be non-negative")
 
 tackle = PokemonMove("Tackle","Normal","Physical",40,100,35)
+protect = PokemonMove("Protect","Normal","status",0,100,5,"protect")

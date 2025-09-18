@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence, get_origin
 import math
 import random
-from PokeDex import *
+from pokeDex import *
 from pokemonMoves import *
 
 # minimal chart stub — expand as needed
@@ -32,13 +32,14 @@ type_chart = {
     "Fairy":   {"Fire": 0.5, "Fighting": 2.0, "Poison": 0.5, "Dragon": 2.0, "Dark": 2.0, "Steel": 0.5},
 }
 
+levelCap = 100
 @dataclass(slots=True)
 class Pokemon:
     """
     Wants : name level types Hp Atck SAtck Def SDef Speed Burned maybe ability
     """
     species: Species
-    level: int
+    xp: int
     HP: int
     Atk: int
     SpA: int
@@ -64,9 +65,21 @@ class Pokemon:
     def name(self):
         return self.species.name
 
-def createPokemon(name:str, level: int,moveset: list[PokemonMove], nickname: Optional[str] = None) -> Pokemon:
+    def level_from_xp(self) -> int:
+        return min(levelCap, self.xp // 100 + 1)
+
+    def add_xp(self, amount: int) -> None:
+        self.xp = max(0, self.xp + amount)
+
+    def xp_to_next_level(self) -> int:
+        lvl = Pokemon.level_from_xp(self)
+        if lvl >= levelCap:
+            return 0
+        return (lvl * 100) - self.xp
+
+def createPokemon(name:str, moveset: list[PokemonMove], nickname: Optional[str] = None) -> Pokemon:
     sp = POKEDEX[name]
-    return Pokemon(species=sp, level=level, HP=sp.base_hp, Atk=sp.base_atk, SpA=sp.base_spa, SpD=sp.base_spd, Def=sp.base_def, Speed=sp.base_speed, burned=False, moves=moveset, nickname=nickname)
+    return Pokemon(species=sp, xp = 0, HP=sp.base_hp, Atk=sp.base_atk, SpA=sp.base_spa, SpD=sp.base_spd, Def=sp.base_def, Speed=sp.base_speed, burned=False, moves=moveset, nickname=nickname)
 
 
 def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
@@ -75,7 +88,7 @@ def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
     return 1.0
 
 # noinspection PyDefaultArgument
-def effectiveness(move: PokemonMove, target: "Pokemon",
+def effectiveness(move: PokemonMove, target: Pokemon,
                   chart: Dict[str, Dict[str, float]] = type_chart) -> float:
     if not isinstance(target, Pokemon):
         raise TypeError(f"target must be Pokemon, got {type(target).__name__}")
@@ -130,7 +143,7 @@ def finalDamage(target: "Pokemon", attacker: "Pokemon") -> int:
     if is_physical and getattr(attacker, "burned", False) and getattr(attacker, "ability", None) != "Guts":
         A = max(1, A // 2)
 
-    level = attacker.level
+    level = attacker.level_from_xp()
     power = getattr(move, "base_power", getattr(move, "power", 0))
 
     dmg = damageCalcs(level, power, A, D)
@@ -167,7 +180,7 @@ class Trainer:
         # 3) normalize and validate members
         seq = list(value)
         for i, p in enumerate(seq):
-            if not hasattr(p, "name") or not hasattr(p, "level"):
+            if not hasattr(p, "name"):
                 raise TypeError(f"party[{i}] missing required Pokemon attributes")
         self._party = seq
 
@@ -215,6 +228,8 @@ class Trainer:
         self.box.append(pokemon)
         self.party.remove(pokemon)
         print(f"move_to_box({pokemon.nickname if hasattr(pokemon, 'nickname') else pokemon})")
+
+
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
     if pokemon.HP <= 0:
@@ -282,42 +297,43 @@ class pokemonBattle:
                     turn += 1
                     print(f"opponent's HP: {self.opponent.HP}")
                 elif turn % 2 != 0:
-                    opp_dmg = random.randint(4,10)
+                    opp_dmg = random.randint(5,7)
                     currentPokemon.HP = currentPokemon.HP - opp_dmg
                     turn += 1
                     print(f"Your HP: {currentPokemon.HP}")
 
             if (self.opponent.HP <= 0) and (not did_party_die(self.user)):
-                # here we put xp given
-                print("You won congrats")
+                xpGained = random.randint(10,20)
+                currentPokemon.add_xp(xpGained)
+                print(f"You won congrats,{currentPokemon.name} has gained {xpGained}")
                 break
             elif(self.opponent.HP > 0) and (did_party_die(self.user)):
                 # tp to pokecenter
                 print("You lose L")
                 break
 
-
-
-
-
-
 # noinspection PyTypeChecker
 def main():
+
+
     ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
     ultraPower = PokemonMove("ULTRA POWER", "Fire", "Special", 60, 100, 25)
     ultraPowerP = PokemonMove("ULTRA POWER P", "Fire", "Physical", 60, 100, 25)
-    ash_charmander = createPokemon("Charmander", 5, [tackle, ember, ultraPower, ultraPowerP], nickname="Pookie")
-    ash_bulbasaur = createPokemon("Bulbasaur", 5, [tackle])
-    blue_charmander = createPokemon("Charmander", 15, [tackle, ember])
-    blue_bulbasaur = createPokemon("Bulbasaur", 15, [tackle])
+    ash_charmander = createPokemon("Charmander",  [tackle, ember, ultraPower, ultraPowerP], nickname="Pookie")
+    ash_bulbasaur = createPokemon("Bulbasaur",  [tackle])
+    blue_charmander = createPokemon("Charmander", [tackle, ember])
+    blue_bulbasaur = createPokemon("Bulbasaur",  [tackle])
     #print(finalDamage(ash_bulbasaur, ash_charmander))
-    ash = Trainer([ash_bulbasaur], [])
+    ash = Trainer([ash_bulbasaur, ash_charmander], [])
     blue = Trainer([blue_charmander, blue_bulbasaur])
     #battle = pokemonBattle(ash, blue_charmander)
     #print(battle.user.party)
     #print(battle.opponent)
     #ash.move_to_box(ash_charmander)
     #print(f"{ash.box} is in your box")
+
+    ash_charmander.add_xp(10000)
+    print(f"charmander level = {ash_charmander.level_from_xp()}")
 
     pokemonBattle.startBattle(pokemonBattle(ash, blue_charmander))
 
