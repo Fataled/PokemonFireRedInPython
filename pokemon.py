@@ -98,7 +98,26 @@ def effectiveness(move: PokemonMove, target: Pokemon,
         mult *= row.get(def_type, 1.0)
     return mult
 
+def pickAtck(pokemon: Pokemon) -> PokemonMove:
+    while True:
+        try:
+            # print numbered menu once per prompt
+            print("\nChoose a move:")
+            for i, m in enumerate(pokemon.moves, 1):
+                # adjust attribute names if yours differ
+                n = getattr(m, "name", f"Move {i}")
+                p = getattr(m, "base_power", getattr(m, "power", "?"))
+                c = getattr(m, "category", "?")  # "Physical"/"Special"
+                print(f" {i}. {n}  (Pow {p}, {c})")
 
+            choice = int(input("What move do you want to do? ")) - 1
+            if 0 <= choice < len(pokemon.moves):
+                break
+            print("Invalid choice. Try again.")
+        except ValueError:
+            print("Please enter a number.")
+
+    return pokemon.moves[choice]
 
 
 def damageCalcs(level: int, power: int, A: int, D: int) -> int:
@@ -107,32 +126,12 @@ def damageCalcs(level: int, power: int, A: int, D: int) -> int:
     s3 = math.floor(s2 / 50)
     return s3 + 2
 
-
-def finalDamage(target: "Pokemon", attacker: "Pokemon") -> int:
+def finalDamage(target: Pokemon, attacker: Pokemon, move: PokemonMove) -> int:
     # --- ensure moves is a non-empty sequence ---
     if not isinstance(attacker.moves, Sequence) or not attacker.moves:
         raise ValueError("attacker.moves must be a non-empty list/tuple of PokemonMove")
 
     # --- show choices and get a valid index (1-based input) ---
-    while True:
-        try:
-            # print numbered menu once per prompt
-            print("\nChoose a move:")
-            for i, m in enumerate(attacker.moves, 1):
-                # adjust attribute names if yours differ
-                n = getattr(m, "name", f"Move {i}")
-                p = getattr(m, "base_power", getattr(m, "power", "?"))
-                c = getattr(m, "category", "?")  # "Physical"/"Special"
-                print(f" {i}. {n}  (Pow {p}, {c})")
-
-            choice = int(input("What move do you want to do? ")) - 1
-            if 0 <= choice < len(attacker.moves):
-                break
-            print("Invalid choice. Try again.")
-        except ValueError:
-            print("Please enter a number.")
-
-    move = attacker.moves[choice]
 
     # --- category & stats ---
     is_physical = (getattr(move, "category", "") == "Physical")
@@ -184,31 +183,58 @@ class Trainer:
                 raise TypeError(f"party[{i}] missing required Pokemon attributes")
         self._party = seq
 
-    def pick_starting_pokemon(self):
-        if not self.party:
-            print("Your party is empty.")
-            return None
-        if len(self.party) == 1:
-            print(f"Only one Pokémon: {self.party[0].name}")
-            return self.party[0]
+    def swap_pokemon(self, idx: int | None = None, interactive: bool = True) -> bool | None:
+        """
+        Swaps the front Pokémon with idx if provided.
+        If interactive=True and idx is None, prompt the user to choose.
+        Returns True if a (possibly no-op) swap occurred, False if canceled/invalid.
+        """
+        # Non-interactive path (AI or programmatic):
+        if idx is not None:
+            if not (0 <= idx < len(self.party)):
+                return False
+            if self.party[idx].HP <= 0:
+                return False  # don't swap to a fainted mon
+            if idx != 0:
+                self.party[0], self.party[idx] = self.party[idx], self.party[0]
+            return True
 
-        print("\nPick a starting Pokémon:")
-        for idx, p in enumerate(self.party, start=1):
-            print(f"{idx}. {p.name}")
+        if not interactive:
+            # pick first alive (including staying if 0 is alive)
+            for i, p in enumerate(self.party):
+                if p.HP > 0:
+                    if i != 0:
+                        self.party[0], self.party[i] = self.party[i], self.party[0]
+                    return True
+            return False
+
+        # Interactive prompt (human only)
+        alive = [(i, p) for i, p in enumerate(self.party) if p.HP > 0]
+        if not alive:
+            print("No Pokémon available!")
+            return False
 
         while True:
+            print("\nPick a starting Pokémon:")
+            for j, (_i, p) in enumerate(alive, start=1):
+                print(f"{j}. {p.name} (HP: {p.HP})")
+
+            raw = input(f"Enter a number 1-{len(alive)} (or q to cancel): ").strip().lower()
+            if raw in {"q", "quit"}:
+                return False
             try:
-                choice = int(input(f"Enter a number 1-{len(self.party)}: "))
-                if 1 <= choice <= len(self.party):
-                    swap_idx = choice - 1  # convert to 0-based
-                    # swap chosen with position 0 (the starter slot)
-                    self.party[0], self.party[swap_idx] = self.party[swap_idx], self.party[0]
-                    print(f"Starting Pokémon set to: {self.party[0].name}")
-                    return self.party[0]
-                else:
-                    print(f"Please enter a number between 1 and {len(self.party)}.")
+                choice = int(raw) - 1  # convert 1-based -> 0-based
             except ValueError:
-                print("Please enter a valid number.")
+                print("Please enter a number.")
+                continue
+            if not (0 <= choice < len(alive)):
+                print("Out of range.")
+                continue
+
+            idx = alive[choice][0]
+            if idx != 0:
+                self.party[0], self.party[idx] = self.party[idx], self.party[0]
+            return True
 
     def add_pokemon(self, pokemon: Pokemon):
         if not isinstance(pokemon, Pokemon):
@@ -229,28 +255,45 @@ class Trainer:
         self.party.remove(pokemon)
         print(f"move_to_box({pokemon.nickname if hasattr(pokemon, 'nickname') else pokemon})")
 
+    # helper: pure party wipe check (no side effects)
+    def party_wiped(self) -> bool:
+        return not any(p.HP > 0 for p in self.party)
 
+    # helper: choose next living mon for AI without prompting
+    def ai_send_next(self):
+        for i, p in enumerate(self.party):
+            if p and p.HP > 0:
+                self.swap_pokemon(i, False)
+                return self.party[0]
+        return None  # nothing alive
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
     if pokemon.HP <= 0:
         print(f"{pokemon.name} has no more HP.")
-        if not did_party_die(trainer):
-            pokemon = Trainer.pick_starting_pokemon(trainer)
-            check_if_pokemon_ded(pokemon, trainer)
+        Trainer.swap_pokemon(trainer)
+        check_if_pokemon_ded(trainer.party[0], trainer)
     return pokemon
 
-
-
 def did_party_die(trainer: Trainer) -> bool:
-    dead_pokemon = 0
-    if not len(trainer.party) == 1:
-        for p in range(len(trainer.party)):
-            if trainer.party[p].HP == 0:
-                dead_pokemon += 1
-                if dead_pokemon == len(trainer.party):
-                    return True
-        check_if_pokemon_ded(trainer.party[0], trainer)
+    """
+    Return True if all Pokémon have fainted.
+    If at least one is alive but the front Pokémon is fainted, call check_if_pokemon_ded
+    to handle switching.
+    """
+    party = [p for p in getattr(trainer, "party", []) if p is not None]
+    if not party:
+        return True
+
+    any_alive = any(p.HP > 0 for p in party)
+    if not any_alive:
+        return True
+
+    # Manage active slot only when someone else is still alive
+    if party[0].HP <= 0:
+        check_if_pokemon_ded(party[0], trainer)
+
     return False
+
 
 @dataclass(slots=True)
 class trainerBattle:
@@ -265,12 +308,108 @@ class trainerBattle:
             if len(self.user.party) <= 0:
                 raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
+    def startBattle(self):
+        turn = 0
+
+        # --- pick starters ---
+        Trainer.swap_pokemon(self.user)  # user picks interactively
+        currentPokemon = self.user.party[0]
+
+        # AI picks silently (0-based!)
+        ai_idx = random.randrange(len(self.opponent.party))
+        Trainer.swap_pokemon(self.opponent, ai_idx)
+        chosen_pokemon = self.opponent.party[0]
+
+        print(f"{currentPokemon.name} and {chosen_pokemon.name} were chosen.")
+
+        while True:
+            # quick terminal checks
+            if Trainer.party_wiped(self.user):
+                print("You blacked out!")
+                break
+            if Trainer.party_wiped(self.opponent):
+                print("You won the battle!")
+                break
+
+            if turn % 2 == 0:
+                # ---- USER TURN ----
+                choice = int(input("Attack: 1, PkMn: 2, Bag: 3, Run: 4 "))
+                if choice == 1:
+                    atckchosen = pickAtck(currentPokemon)
+                    dmg = finalDamage(chosen_pokemon, currentPokemon, atckchosen)
+                    chosen_pokemon.HP -= dmg
+                    if chosen_pokemon.HP < 0:
+                        chosen_pokemon.HP = 0
+                    print(f"Opponent's {chosen_pokemon.name} HP: {chosen_pokemon.HP}")
+
+                    # handle KO immediately
+                    if chosen_pokemon.HP <= 0:
+                        if Trainer.party_wiped(self.opponent):
+                            print("You won the battle!")
+                            break
+                        # AI picks next silently
+                        chosen_pokemon = Trainer.ai_send_next(self.opponent)
+                        print(f"Opponent sent out {chosen_pokemon.name}!")
+
+                    turn += 1
+
+                elif choice == 2:
+                    # user swap (interactive)
+                    Trainer.swap_pokemon(self.user)
+                    currentPokemon = self.user.party[0]
+                    turn += 1
+
+                elif choice == 3:
+                    # bag logic here...
+                    pass
+
+                elif choice == 4:
+                    print("You ran away!")
+                    break
+
+            else:
+                # ---- AI TURN ----
+                # pick a move (include index 0!)
+                num_moves = len(chosen_pokemon.moves)
+                move = chosen_pokemon.moves[0] if num_moves == 1 else chosen_pokemon.moves[
+                    random.randrange(num_moves)]
+
+
+                dmg = finalDamage(chosen_pokemon, currentPokemon, move)
+                print(f"Opponent's move: {move.name}, dmg: {dmg}")
+                currentPokemon.HP -= dmg
+                if currentPokemon.HP < 0:
+                    currentPokemon.HP = 0
+                print(f"Your {currentPokemon.name} HP: {currentPokemon.HP}")
+
+                # handle KO immediately
+                if currentPokemon.HP <= 0:
+                    if Trainer.party_wiped(self.user):
+                        print("You blacked out!")
+                        break
+                    # prompt user to pick next only now
+                    self.user.swap_pokemon(None, True)
+                    currentPokemon = self.user.party[0]
+                    print(f"You sent out {currentPokemon.name}!")
+
+                turn += 1
+
+            if (did_party_die(self.opponent)) and (not did_party_die(self.user)):
+                xpGained = random.randint(10,20)*len(self.opponent.party)
+                currentPokemon.add_xp(xpGained)
+                print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
+                break
+            elif(not did_party_die(self.opponent)) and (did_party_die(self.user)):
+                # tp to pokecenter
+                print("You lose L")
+                break
 
 
 @dataclass(slots=True)
 class pokemonBattle:
     user: Trainer
     opponent: Pokemon
+
 
     def __post_init__(self):
             if not isinstance(self.user, Trainer):
@@ -280,32 +419,41 @@ class pokemonBattle:
             if len(self.user.party) <= 0:
               raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
-
-
     def startBattle(self):
         turn = 0
-        Trainer.pick_starting_pokemon(self.user)
+        Trainer.swap_pokemon(self.user)
         currentPokemon = self.user.party[0]
         while True:
             check_if_pokemon_ded(currentPokemon, self.user)
             currentPokemon = self.user.party[0]
-
             if (self.opponent.HP > 0) and (not did_party_die(self.user)):
                 if turn % 2 == 0:
-                    dmg = finalDamage(self.opponent, currentPokemon)
-                    self.opponent.HP = self.opponent.HP - dmg
-                    turn += 1
-                    print(f"opponent's HP: {self.opponent.HP}")
+                    choice = int(input("Attack: 1, PkMn:2, Bag:3, Run:4"))
+                    if choice == 1:
+                        atckchosen = pickAtck(currentPokemon)
+                        dmg = finalDamage(self.opponent, currentPokemon, atckchosen)
+                        self.opponent.HP = self.opponent.HP - dmg
+                        turn += 1
+                        print(f"opponent's HP: {self.opponent.HP}")
+                    if choice == 2:
+                        Trainer.swap_pokemon(self.user)
+                        currentPokemon = self.user.party[0]
+                        turn += 1
                 elif turn % 2 != 0:
-                    opp_dmg = random.randint(5,7)
-                    currentPokemon.HP = currentPokemon.HP - opp_dmg
+                    numofMoves = len(self.opponent.moves) -1
+                    if numofMoves == 0:
+                        move = self.opponent.moves[0]
+                    else:
+                        move = self.opponent.moves[random.randint(1, numofMoves)]
+                    print(f"opponent's move: {move.name}")
+                    currentPokemon.HP = currentPokemon.HP - finalDamage(self.opponent, currentPokemon, move)
                     turn += 1
                     print(f"Your HP: {currentPokemon.HP}")
 
             if (self.opponent.HP <= 0) and (not did_party_die(self.user)):
                 xpGained = random.randint(10,20)
                 currentPokemon.add_xp(xpGained)
-                print(f"You won congrats,{currentPokemon.name} has gained {xpGained}")
+                print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
                 break
             elif(self.opponent.HP > 0) and (did_party_die(self.user)):
                 # tp to pokecenter
@@ -314,7 +462,6 @@ class pokemonBattle:
 
 # noinspection PyTypeChecker
 def main():
-
 
     ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
     ultraPower = PokemonMove("ULTRA POWER", "Fire", "Special", 60, 100, 25)
@@ -325,17 +472,22 @@ def main():
     blue_bulbasaur = createPokemon("Bulbasaur",  [tackle])
     #print(finalDamage(ash_bulbasaur, ash_charmander))
     ash = Trainer([ash_bulbasaur, ash_charmander], [])
-    blue = Trainer([blue_charmander, blue_bulbasaur])
+    blue = Trainer([blue_charmander, blue_bulbasaur], [])
     #battle = pokemonBattle(ash, blue_charmander)
     #print(battle.user.party)
     #print(battle.opponent)
     #ash.move_to_box(ash_charmander)
     #print(f"{ash.box} is in your box")
-
     ash_charmander.add_xp(10000)
-    print(f"charmander level = {ash_charmander.level_from_xp()}")
-
-    pokemonBattle.startBattle(pokemonBattle(ash, blue_charmander))
+    ash_bulbasaur.add_xp(10000)
+    #trainerBattle.startBattle(trainerBattle(ash, blue))
+    #pokemonBattle.startBattle(pokemonBattle(ash, blue_charmander))
 
 if __name__ == "__main__":
     main()
+
+"""
+    print(f"charmander level = {ash_charmander.level_from_xp()}")
+
+    )
+"""
