@@ -17,6 +17,16 @@ class Species:
     evolves_to: str | None = None
     ability: str | None = None
 
+    def stats(self) -> dict[str, int]:
+        return {
+            'HP': self.base_hp,
+            'Atk': self.base_atk,
+            'SpA': self.base_spa,
+            'Def': self.base_def,
+            'SpD': self.base_spd,
+            'Speed': self.base_speed,
+        }
+
 POKEDEX: Dict[str, Species] = {
     "Bulbasaur": Species("Bulbasaur", ("Grass","Poison"), 45, 49, 65, 49, 65, 45, 16, "Ivysaur", None),
     "Ivysaur":   Species("Ivysaur",   ("Grass","Poison"), 60, 62, 80, 63, 65, 60, 32, "Venusaur", None),

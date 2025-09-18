@@ -1,8 +1,10 @@
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import Optional, Sequence, get_origin
-import math
+
 import random
+from dataclasses import field
+from math import floor
+from typing import Sequence, get_origin
+
 from pokeDex import *
 from pokemonMoves import *
 
@@ -31,6 +33,43 @@ type_chart = {
     "Steel":   {"Fire": 0.5, "Water": 0.5, "Electric": 0.5, "Ice": 2.0, "Rock": 2.0, "Steel": 0.5, "Fairy": 2.0},
     "Fairy":   {"Fire": 0.5, "Fighting": 2.0, "Poison": 0.5, "Dragon": 2.0, "Dark": 2.0, "Steel": 0.5},
 }
+NATURES = {
+    "Hardy":   {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
+    "Lonely":  {"increase": "Atk",  "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Brave":   {"increase": "Atk",  "decrease": "Speed",   "mult": {"up": 1.1, "down": 0.9}},
+    "Adamant": {"increase": "Atk",  "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Naughty": {"increase": "Atk",  "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+
+    "Bold":    {"increase": "Def", "decrease": "Atk",  "mult": {"up": 1.1, "down": 0.9}},
+    "Docile":  {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
+    "Relaxed": {"increase": "Def", "decrease": "Speed",   "mult": {"up": 1.1, "down": 0.9}},
+    "Impish":  {"increase": "Def", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Lax":     {"increase": "Def", "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+
+    "Timid":   {"increase": "Speed",   "decrease": "Atk",  "mult": {"up": 1.1, "down": 0.9}},
+    "Hasty":   {"increase": "Speed",   "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Serious": {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
+    "Jolly":   {"increase": "Speed",   "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Naive":   {"increase": "Speed",   "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+
+    "Modest":  {"increase": "SpA", "decrease": "Atk",  "mult": {"up": 1.1, "down": 0.9}},
+    "Mild":    {"increase": "SpA", "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Quiet":   {"increase": "SpA", "decrease": "Speed",   "mult": {"up": 1.1, "down": 0.9}},
+    "Bashful": {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
+    "Rash":    {"increase": "SpA", "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+
+    "Calm":    {"increase": "SpD", "decrease": "Atk",  "mult": {"up": 1.1, "down": 0.9}},
+    "Gentle":  {"increase": "SpD", "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Sassy":   {"increase": "SpD", "decrease": "Speed",   "mult": {"up": 1.1, "down": 0.9}},
+    "Careful": {"increase": "SpD", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Quirky":  {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
+}
+
+STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Speed")
+
+def default_stats() -> dict[str, int]:
+    # leave empty so __post_init__ can pull from species
+    return {}
 
 levelCap = 100
 @dataclass(slots=True)
@@ -40,26 +79,35 @@ class Pokemon:
     """
     species: Species
     xp: int
-    HP: int
-    Atk: int
-    SpA: int
-    Def: int
-    SpD: int
-    Speed: int
     burned: bool
     moves: list[PokemonMove]
+    stats: dict[str, int] = field(default_factory=default_stats)
     ability: Optional[str] = None
     nickname: Optional[str] = None
-
+    nature: Optional[str] = None
 
     def __post_init__(self):
-        # normalize types (e.g., "fire" -> "Fire") and validate stats
-        for stat_name in ("HP", "Atk", "SpA", "Def", "SpD", "Speed"):
-            value = getattr(self, stat_name)
-            if not isinstance(value, int):
-                raise TypeError(f"{stat_name} must be int, got {type(value).__name__}")
-            if value < 0:
-                raise ValueError(f"{stat_name} must be non-negative")
+        # If no stats provided, initialize from the species' base stats
+        if not self.stats:
+            # Species.stats() returns short keys in your code: HP/Atk/Def/SpA/SpD/Speed
+            self.stats = dict(self.species.stats())
+
+        # Validate & normalize keys/values
+        normalized: dict[str, int] = {}
+        for k, v in self.stats.items():
+            if k not in STAT_KEYS:
+                raise KeyError(f"Unknown stat '{k}'. Use one of {STAT_KEYS}.")
+            if not isinstance(v, int) or v < 0:
+                raise TypeError(f"Stat '{k}' must be a non-negative int")
+            normalized[k] = v
+        # ensure all keys exist (default to 0 if missing)
+        for k in STAT_KEYS:
+            normalized.setdefault(k, 0)
+        self.stats = normalized
+
+        # Fallback ability from species if not set
+        if self.ability is None and getattr(self.species, "ability", None):
+            self.ability = self.species.ability
 
     @property
     def name(self):
@@ -77,9 +125,34 @@ class Pokemon:
             return 0
         return (lvl * 100) - self.xp
 
-def createPokemon(name:str, moveset: list[PokemonMove], nickname: Optional[str] = None) -> Pokemon:
+    # noinspection PyTypeChecker
+    def apply_nature(self) -> dict[str, int]:
+        """
+        Returns a NEW dict with nature multipliers applied (floored, like in-game).
+        Neutral or None nature leaves stats unchanged.
+        """
+        if not self.nature or self.nature not in NATURES:
+            return self.stats.copy()
+
+        data = NATURES[self.nature]
+        up, down = data["increase"], data["decrease"]
+        mult_up, mult_down = data["mult"]["up"], data["mult"]["down"]
+
+        out = self.stats.copy()
+        if up:  # up/down are strings like "Sp. Atk"
+            if up in out:
+                out[up] = floor(out[up] * mult_up)
+        if down:
+            if down in out:
+                # noinspection PyTypeChecker
+                out[down] = floor(out[down] * mult_down)
+        return out
+
+def createPokemon(name:str, moveset: list[PokemonMove], nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
     sp = POKEDEX[name]
-    return Pokemon(species=sp, xp = 0, HP=sp.base_hp, Atk=sp.base_atk, SpA=sp.base_spa, SpD=sp.base_spd, Def=sp.base_def, Speed=sp.base_speed, burned=False, moves=moveset, nickname=nickname)
+    if nature is None:
+        nature = random.choice(list(NATURES.keys()))
+    return Pokemon(species=sp, xp = 0, burned=False, moves=moveset, nickname=nickname, nature=nature)
 
 
 def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
@@ -121,9 +194,9 @@ def pickAtck(pokemon: Pokemon) -> PokemonMove:
 
 
 def damageCalcs(level: int, power: int, A: int, D: int) -> int:
-    s1 = math.floor((2 * level) / 5) + 2
-    s2 = math.floor(s1 * power * A / D)
-    s3 = math.floor(s2 / 50)
+    s1 = floor((2 * level) / 5) + 2
+    s2 = floor(s1 * power * A / D)
+    s3 = floor(s2 / 50)
     return s3 + 2
 
 def finalDamage(target: Pokemon, attacker: Pokemon, move: PokemonMove) -> int:
@@ -135,8 +208,8 @@ def finalDamage(target: Pokemon, attacker: Pokemon, move: PokemonMove) -> int:
 
     # --- category & stats ---
     is_physical = (getattr(move, "category", "") == "Physical")
-    A = attacker.Atk if is_physical else attacker.SpA
-    D = target.Def   if is_physical else target.SpD
+    A = attacker.stats["Atk"] if is_physical else attacker.stats["SpA"]
+    D = target.stats["Def"]   if is_physical else target.stats["SpD"]
 
     # optional: burn weakens physical unless Guts
     if is_physical and getattr(attacker, "burned", False) and getattr(attacker, "ability", None) != "Guts":
@@ -154,7 +227,7 @@ def finalDamage(target: Pokemon, attacker: Pokemon, move: PokemonMove) -> int:
     crit = random.choices([1.0, 1.5], weights=[0.66, 0.33], k=1)[0]  # use choices(), not choice()
 
     modifier = rand * stab * type_mult * crit
-    return max(1, math.floor(dmg * modifier))
+    return max(1, floor(dmg * modifier))
 
 class Trainer:
     def __init__(self, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None):
@@ -193,7 +266,7 @@ class Trainer:
         if idx is not None:
             if not (0 <= idx < len(self.party)):
                 return False
-            if self.party[idx].HP <= 0:
+            if self.party[idx].stats["HP"]<= 0:
                 return False  # don't swap to a fainted mon
             if idx != 0:
                 self.party[0], self.party[idx] = self.party[idx], self.party[0]
@@ -202,14 +275,14 @@ class Trainer:
         if not interactive:
             # pick first alive (including staying if 0 is alive)
             for i, p in enumerate(self.party):
-                if p.HP > 0:
+                if p.stats["HP"] > 0:
                     if i != 0:
                         self.party[0], self.party[i] = self.party[i], self.party[0]
                     return True
             return False
 
         # Interactive prompt (human only)
-        alive = [(i, p) for i, p in enumerate(self.party) if p.HP > 0]
+        alive = [(i, p) for i, p in enumerate(self.party) if p.stats["HP"] > 0]
         if not alive:
             print("No Pokémon available!")
             return False
@@ -217,7 +290,7 @@ class Trainer:
         while True:
             print("\nPick a starting Pokémon:")
             for j, (_i, p) in enumerate(alive, start=1):
-                print(f"{j}. {p.name} (HP: {p.HP})")
+                print(f"{j}. {p.name} (HP: {p.stats["HP"]})")
 
             raw = input(f"Enter a number 1-{len(alive)} (or q to cancel): ").strip().lower()
             if raw in {"q", "quit"}:
@@ -257,18 +330,18 @@ class Trainer:
 
     # helper: pure party wipe check (no side effects)
     def party_wiped(self) -> bool:
-        return not any(p.HP > 0 for p in self.party)
+        return not any(p.stats["HP"] > 0 for p in self.party)
 
     # helper: choose next living mon for AI without prompting
     def ai_send_next(self):
         for i, p in enumerate(self.party):
-            if p and p.HP > 0:
+            if p and p.stats["HP"] > 0:
                 self.swap_pokemon(i, False)
                 return self.party[0]
         return None  # nothing alive
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
-    if pokemon.HP <= 0:
+    if pokemon.stats["HP"] <= 0:
         print(f"{pokemon.name} has no more HP.")
         Trainer.swap_pokemon(trainer)
         check_if_pokemon_ded(trainer.party[0], trainer)
@@ -470,6 +543,9 @@ def main():
     ash_bulbasaur = createPokemon("Bulbasaur",  [tackle])
     blue_charmander = createPokemon("Charmander", [tackle, ember])
     blue_bulbasaur = createPokemon("Bulbasaur",  [tackle])
+    #print(blue_bulbasaur)
+    #print(ash_bulbasaur.stats)
+    #print(f"{ash_bulbasaur.nature}: ", Pokemon.apply_nature(ash_bulbasaur))
     #print(finalDamage(ash_bulbasaur, ash_charmander))
     ash = Trainer([ash_bulbasaur, ash_charmander], [])
     blue = Trainer([blue_charmander, blue_bulbasaur], [])
@@ -489,5 +565,6 @@ if __name__ == "__main__":
 """
     print(f"charmander level = {ash_charmander.level_from_xp()}")
 
-    )
+
 """
+#tmr learn gui, fix up map for battle, make creator robust
