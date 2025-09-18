@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from dataclasses import field
 from math import floor
-from typing import Sequence, get_origin
+from typing import Sequence, get_origin, Iterable, Iterator
 
 from pokeDex import *
 from pokemonMoves import *
@@ -64,6 +64,50 @@ NATURES = {
     "Careful": {"increase": "SpD", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
     "Quirky":  {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
 }
+class MoveSet:
+    __slots__ = ("_data",)
+    MAX = 4
+
+    def __init__(self, moves: Iterable["PokemonMove"] = ()):
+        self._data = list(moves)
+        if len(self._data) > self.MAX:
+            raise ValueError(f"Up to {self.MAX} moves allowed (got {len(self._data)}).")
+
+    # Read-only list-like interface
+    def __iter__(self) -> Iterator["PokemonMove"]:
+        return iter(self._data)
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+    def __getitem__(self, i: int) -> "PokemonMove":
+        return self._data[i]
+
+    def __contains__(self, move: "PokemonMove") -> bool:
+        return move in self._data
+
+    # Mutators (enforce cap)
+    def add(self, move: "PokemonMove") -> None:
+        if len(self._data) >= self.MAX:
+            raise ValueError("Move limit reached. Forget or replace a move first.")
+        self._data.append(move)
+
+    def remove(self, index: int) -> "PokemonMove":
+        return self._data.pop(index)  # raises IndexError if bad index
+
+    def replace(self, index: int, move: "PokemonMove") -> None:
+        self._data[index] = move      # raises IndexError if bad index
+
+    # Helpers
+    def to_list(self) -> list["PokemonMove"]:
+        return list(self._data)
+
+    def to_names(self) -> list[str]:
+        return [m.name for m in self._data]
+
+    @classmethod
+    def from_names(cls, names: Iterable[str], registry: dict[str, "PokemonMove"]) -> "MoveSet":
+        return cls([registry[n] for n in names])
 
 STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Speed")
 
@@ -80,7 +124,7 @@ class Pokemon:
     species: Species
     xp: int
     burned: bool
-    moves: list[PokemonMove]
+    moves: MoveSet = field(default_factory=MoveSet)
     stats: dict[str, int] = field(default_factory=default_stats)
     ability: Optional[str] = None
     nickname: Optional[str] = None
@@ -148,11 +192,18 @@ class Pokemon:
                 out[down] = floor(out[down] * mult_down)
         return out
 
-def createPokemon(name:str, moveset: list[PokemonMove], nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
+def createPokemon(name:str, moveset: list[PokemonMove] | MoveSet, nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
     sp = POKEDEX[name]
     if nature is None:
         nature = random.choice(list(NATURES.keys()))
-    return Pokemon(species=sp, xp = 0, burned=False, moves=moveset, nickname=nickname, nature=nature)
+    ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
+    return Pokemon(species=sp, xp = 0, burned=False, moves=ms, nickname=nickname, nature=nature)
+
+def createWildPokemon(name: str) -> Pokemon:
+    sp = POKEDEX[name]
+    nature = random.choice(list(NATURES.keys()))
+
+
 
 
 def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
@@ -357,12 +408,12 @@ def did_party_die(trainer: Trainer) -> bool:
     if not party:
         return True
 
-    any_alive = any(p.HP > 0 for p in party)
+    any_alive = any(p.stats["HP"] > 0 for p in party)
     if not any_alive:
         return True
 
     # Manage active slot only when someone else is still alive
-    if party[0].HP <= 0:
+    if party[0].stats["HP"] <= 0:
         check_if_pokemon_ded(party[0], trainer)
 
     return False
@@ -391,9 +442,9 @@ class trainerBattle:
         # AI picks silently (0-based!)
         ai_idx = random.randrange(len(self.opponent.party))
         Trainer.swap_pokemon(self.opponent, ai_idx)
-        chosen_pokemon = self.opponent.party[0]
+        opponent_pokemon = self.opponent.party[0]
 
-        print(f"{currentPokemon.name} and {chosen_pokemon.name} were chosen.")
+        print(f"{currentPokemon.name} and {opponent_pokemon.name} were chosen.")
 
         while True:
             # quick terminal checks
@@ -409,20 +460,20 @@ class trainerBattle:
                 choice = int(input("Attack: 1, PkMn: 2, Bag: 3, Run: 4 "))
                 if choice == 1:
                     atckchosen = pickAtck(currentPokemon)
-                    dmg = finalDamage(chosen_pokemon, currentPokemon, atckchosen)
-                    chosen_pokemon.HP -= dmg
-                    if chosen_pokemon.HP < 0:
-                        chosen_pokemon.HP = 0
-                    print(f"Opponent's {chosen_pokemon.name} HP: {chosen_pokemon.HP}")
+                    dmg = finalDamage(opponent_pokemon, currentPokemon, atckchosen)
+                    opponent_pokemon.stats["HP"] -= dmg
+                    if opponent_pokemon.stats["HP"] < 0:
+                        opponent_pokemon.stats["HP"] = 0
+                    print(f"Opponent's {opponent_pokemon.name} HP: {opponent_pokemon.stats["HP"]}")
 
                     # handle KO immediately
-                    if chosen_pokemon.HP <= 0:
+                    if opponent_pokemon.stats["HP"] <= 0:
                         if Trainer.party_wiped(self.opponent):
                             print("You won the battle!")
                             break
                         # AI picks next silently
-                        chosen_pokemon = Trainer.ai_send_next(self.opponent)
-                        print(f"Opponent sent out {chosen_pokemon.name}!")
+                        opponent_pokemon = Trainer.ai_send_next(self.opponent)
+                        print(f"Opponent sent out {opponent_pokemon.name}!")
 
                     turn += 1
 
@@ -443,20 +494,20 @@ class trainerBattle:
             else:
                 # ---- AI TURN ----
                 # pick a move (include index 0!)
-                num_moves = len(chosen_pokemon.moves)
-                move = chosen_pokemon.moves[0] if num_moves == 1 else chosen_pokemon.moves[
+                num_moves = len(opponent_pokemon.moves)
+                move = opponent_pokemon.moves[0] if num_moves == 1 else opponent_pokemon.moves[
                     random.randrange(num_moves)]
 
 
-                dmg = finalDamage(chosen_pokemon, currentPokemon, move)
+                dmg = finalDamage(opponent_pokemon, currentPokemon, move)
                 print(f"Opponent's move: {move.name}, dmg: {dmg}")
-                currentPokemon.HP -= dmg
-                if currentPokemon.HP < 0:
-                    currentPokemon.HP = 0
-                print(f"Your {currentPokemon.name} HP: {currentPokemon.HP}")
+                currentPokemon.stats["HP"] -= dmg
+                if currentPokemon.stats["HP"] < 0:
+                    currentPokemon.stats["HP"] = 0
+                print(f"Your {currentPokemon.name} HP: {currentPokemon.stats["HP"]}")
 
                 # handle KO immediately
-                if currentPokemon.HP <= 0:
+                if currentPokemon.stats["HP"] <= 0:
                     if Trainer.party_wiped(self.user):
                         print("You blacked out!")
                         break
@@ -499,15 +550,15 @@ class pokemonBattle:
         while True:
             check_if_pokemon_ded(currentPokemon, self.user)
             currentPokemon = self.user.party[0]
-            if (self.opponent.HP > 0) and (not did_party_die(self.user)):
+            if (self.opponent.stats["HP"] > 0) and (not did_party_die(self.user)):
                 if turn % 2 == 0:
                     choice = int(input("Attack: 1, PkMn:2, Bag:3, Run:4"))
                     if choice == 1:
                         atckchosen = pickAtck(currentPokemon)
                         dmg = finalDamage(self.opponent, currentPokemon, atckchosen)
-                        self.opponent.HP = self.opponent.HP - dmg
+                        self.opponent.stats["HP"] = self.opponent.stats["HP"] - dmg
                         turn += 1
-                        print(f"opponent's HP: {self.opponent.HP}")
+                        print(f"opponent's HP: {self.opponent.stats["HP"]}")
                     if choice == 2:
                         Trainer.swap_pokemon(self.user)
                         currentPokemon = self.user.party[0]
@@ -519,16 +570,16 @@ class pokemonBattle:
                     else:
                         move = self.opponent.moves[random.randint(1, numofMoves)]
                     print(f"opponent's move: {move.name}")
-                    currentPokemon.HP = currentPokemon.HP - finalDamage(self.opponent, currentPokemon, move)
+                    currentPokemon.stats["HP"] = currentPokemon.stats["HP"] - finalDamage(self.opponent, currentPokemon, move)
                     turn += 1
-                    print(f"Your HP: {currentPokemon.HP}")
+                    print(f"Your HP: {currentPokemon.stats["HP"]}")
 
-            if (self.opponent.HP <= 0) and (not did_party_die(self.user)):
+            if (self.opponent.stats["HP"] <= 0) and (not did_party_die(self.user)):
                 xpGained = random.randint(10,20)
                 currentPokemon.add_xp(xpGained)
                 print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
                 break
-            elif(self.opponent.HP > 0) and (did_party_die(self.user)):
+            elif(self.opponent.stats["HP"] > 0) and (did_party_die(self.user)):
                 # tp to pokecenter
                 print("You lose L")
                 break
@@ -536,17 +587,15 @@ class pokemonBattle:
 # noinspection PyTypeChecker
 def main():
 
-    ember = PokemonMove("Ember", "Fire", "Special", 40, 100, 25)
-    ultraPower = PokemonMove("ULTRA POWER", "Fire", "Special", 60, 100, 25)
-    ultraPowerP = PokemonMove("ULTRA POWER P", "Fire", "Physical", 60, 100, 25)
-    ash_charmander = createPokemon("Charmander",  [tackle, ember, ultraPower, ultraPowerP], nickname="Pookie")
-    ash_bulbasaur = createPokemon("Bulbasaur",  [tackle])
-    blue_charmander = createPokemon("Charmander", [tackle, ember])
-    blue_bulbasaur = createPokemon("Bulbasaur",  [tackle])
+    ash_charmander = createPokemon("Charmander",  [MOVES["Tackle"], MOVES["Ember"]], nickname="Pookie")
+    ash_bulbasaur = createPokemon("Bulbasaur",  [MOVES["Tackle"]])
+    blue_charmander = createPokemon("Charmander", [MOVES["Tackle"]])
+    blue_bulbasaur = createPokemon("Bulbasaur",  [MOVES["Tackle"]])
     #print(blue_bulbasaur)
     #print(ash_bulbasaur.stats)
     #print(f"{ash_bulbasaur.nature}: ", Pokemon.apply_nature(ash_bulbasaur))
     #print(finalDamage(ash_bulbasaur, ash_charmander))
+    ash_charmander.moves.add(MOVES["Earthquake"])
     ash = Trainer([ash_bulbasaur, ash_charmander], [])
     blue = Trainer([blue_charmander, blue_bulbasaur], [])
     #battle = pokemonBattle(ash, blue_charmander)
@@ -556,7 +605,7 @@ def main():
     #print(f"{ash.box} is in your box")
     ash_charmander.add_xp(10000)
     ash_bulbasaur.add_xp(10000)
-    #trainerBattle.startBattle(trainerBattle(ash, blue))
+    trainerBattle.startBattle(trainerBattle(ash, blue))
     #pokemonBattle.startBattle(pokemonBattle(ash, blue_charmander))
 
 if __name__ == "__main__":
