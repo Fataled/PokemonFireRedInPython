@@ -6,8 +6,8 @@ from sheetModifier import SpriteSheetModifier
 
 # --- Base Data ----
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png",
-        "png_Files/_wantsToFight.png","png_Files/_mainBattleScreen.png", "png_Files/_UseItemOrChangePkmn.png",
-        "png_Files/_battleSelect.png"]
+        "png_Files/_wantsToFight.png","png_Files/_mainBattleScreen.png","png_Files/_selectPokemon.png",
+        "png_Files/_UseItemOrChangePkmn.png","png_Files/_battleSelect.png"]
 CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01_int.csv"), Path(
     "csv_Files/walkable_PewterCity_int.csv")]
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
@@ -16,7 +16,7 @@ gameState = "overworld"
 def fit_surface(surf, w, h):
     return pygame.transform.scale(surf, (w, h))
 
-for i in range(3, 7):
+for i in range(3, 8):
     MAPS_SURFACES[i] = fit_surface(MAPS_SURFACES[i], 400, 400)
 
 def init_after_display():
@@ -222,7 +222,7 @@ anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 ash_charmander = pkmn.createPokemon("Charmander",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Ember"]], nickname="Pookie")
-ash_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"]])
+ash_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"], pkmn.MOVES["SolarBeam"], pkmn.MOVES["Ember"], pkmn.MOVES["Bubble"]])
 blue_charmander = pkmn.createPokemon("Charmander", [pkmn.MOVES["Tackle"]])
 blue_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"]])
 ash_charmander.add_xp(10000)
