@@ -1,9 +1,7 @@
 import pygame
 from pathlib import Path
-import pokemon
 from characterCreator import Character, ALL_CHARACTERS
 from characterCreator import build_anim_surfs, first_feet_collision
-from pokemon import Trainer, pokemonBattle, trainerBattle
 from sheetModifier import SpriteSheetModifier
 
 # --- Base Data ----
@@ -21,16 +19,15 @@ def fit_surface(surf, w, h):
 for i in range(3, 7):
     MAPS_SURFACES[i] = fit_surface(MAPS_SURFACES[i], 400, 400)
 
-
-
 def init_after_display():
     global BG, WORLD_W, WORLD_H, world_Rect
     BG = MAPS_SURFACES[0]
     WORLD_W, WORLD_H = BG.get_size()
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
+    """
     for e in Entities:
         e.world_rect = world_Rect
-
+        """
 # Animation ranges (inclusive)
 Animations = {
     "down":  (0, 2),
@@ -105,9 +102,10 @@ def feet_tiles_ok(rect):
             return False
     return True
 
+import pokemon as pkmn
 # --- characters ---
 class Player(Character):
-    def __init__(self, trainer: Trainer, *a, **kw):
+    def __init__(self, trainer: pkmn.Trainer, *a, **kw):
         super().__init__(*a, **kw)
         self._last_axis = "h"
         self.trainer = trainer
@@ -223,8 +221,19 @@ clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-player = Player(trainer=pokemon.ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
-npc1 = NPC1(trainer= pokemon.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
+ash_charmander = pkmn.createPokemon("Charmander",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Ember"]], nickname="Pookie")
+ash_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"]])
+blue_charmander = pkmn.createPokemon("Charmander", [pkmn.MOVES["Tackle"]])
+blue_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"]])
+ash_charmander.add_xp(10000)
+ash_bulbasaur.add_xp(10000)
+
+ash = pkmn.Trainer("Ash",[ash_bulbasaur, ash_charmander], [])
+blue = pkmn.Trainer("Blue",[blue_charmander, blue_bulbasaur], [])
+
+
+player = Player(trainer=ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
+npc1 = NPC1(trainer= blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---
@@ -322,7 +331,7 @@ def battleSceneSwap():
 def challenged(a, b,):
     global gameState, useCamera
     if isinstance(a, Character) and isinstance(b, Character):
-        outcome = trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
+        outcome = pkmn.trainerBattle.startBattle(pkmn.trainerBattle(a.trainer, b.trainer))
         if outcome:
             b.battled = True
         gameState = "overworld"

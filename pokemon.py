@@ -5,6 +5,9 @@ from dataclasses import field
 from math import floor
 from typing import Sequence, get_origin, Iterable, Iterator
 
+import pygame
+
+import gameGUI as GUI
 from pokeDex import *
 from pokemonMoves import *
 
@@ -424,6 +427,24 @@ def did_party_die(trainer: Trainer) -> bool:
 
     return False
 
+def render_frame(ui):
+    import gameLogic as GL
+    # keep window responsive
+    pygame.event.pump()
+
+    # 1) clear / draw background
+    mainGame.screen.blit(GL.BG, (0, 0))  # or screen.fill((0,0,0))
+
+    # 2) sync UI from current models
+    ui.sync_from_models()
+
+    # 3) draw UI
+    ui.draw(mainGame.screen)
+
+    # 4) flip
+    pygame.display.flip()
+
+import mainGame
 
 @dataclass(slots=True)
 class trainerBattle:
@@ -439,6 +460,7 @@ class trainerBattle:
                 raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
     def startBattle(self) -> bool | None:
+
         turn = 0
 
         # --- pick starters ---
@@ -448,11 +470,18 @@ class trainerBattle:
         ai_idx = random.randrange(len(self.opponent.party))
         Trainer.swap_pokemon(self.opponent, ai_idx)
         opponent_pokemon = self.opponent.party[0]
-
+        ui = GUI.BattleUI(self.user, self.opponent)
+        ui.draw(mainGame.screen)
+        pygame.display.flip()
         print(f"{currentPokemon.name} and {opponent_pokemon.name} were chosen.")
 
+        ui = GUI.BattleUI(self.user, self.opponent)
+        render_frame(ui)  # initial frame
+
         while True:
-            # quick terminal checks
+            # keep window responsive each loop
+            render_frame(ui)
+
             if Trainer.party_wiped(self.user):
                 print("You blacked out!")
                 return False
@@ -461,72 +490,62 @@ class trainerBattle:
                 return True
 
             if turn % 2 == 0:
-                # ---- USER TURN ----
                 choice = int(input("Attack: 1, PkMn: 2, Bag: 3, Run: 4 "))
                 if choice == 1:
                     atckchosen = pickAtck(currentPokemon)
                     dmg = finalDamage(opponent_pokemon, currentPokemon, atckchosen)
-                    opponent_pokemon.stats["HP"] -= dmg
-                    if opponent_pokemon.stats["HP"] < 0:
-                        opponent_pokemon.stats["HP"] = 0
-                    print(f"Opponent's {opponent_pokemon.name} HP: {opponent_pokemon.stats["HP"]}")
+                    opponent_pokemon.stats["HP"] = max(0, opponent_pokemon.stats["HP"] - dmg)
+                    print(f"Opponent's {opponent_pokemon.name} HP: {opponent_pokemon.stats['HP']}")
 
-                    # handle KO immediately
+                    # immediately reflect the change on screen
+                    render_frame(ui)
+
                     if opponent_pokemon.stats["HP"] <= 0:
                         if Trainer.party_wiped(self.opponent):
                             xpGained = random.randint(10, 20) * len(self.opponent.party)
                             currentPokemon.add_xp(xpGained)
-                            print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
+                            print(f"You won congrats, {currentPokemon.name} gained {xpGained} xp")
                             return True
-                        # AI picks next silently
                         opponent_pokemon = Trainer.ai_send_next(self.opponent)
                         print(f"Opponent sent out {opponent_pokemon.name}!")
+                        render_frame(ui)  # show the swap
 
                     turn += 1
 
                 elif choice == 2:
-                    # user swap (interactive)
                     Trainer.swap_pokemon(self.user)
                     currentPokemon = self.user.party[0]
+                    render_frame(ui)
                     turn += 1
 
                 elif choice == 3:
-                    # bag logic here...
                     pass
-
                 elif choice == 4:
                     print("You ran away!")
                     break
 
             else:
-                # ---- AI TURN ----
-                # pick a move (include index 0!)
+                # AI turn
                 num_moves = len(opponent_pokemon.moves)
                 move = opponent_pokemon.moves[0] if num_moves == 1 else opponent_pokemon.moves[
                     random.randrange(num_moves)]
-
-
                 dmg = finalDamage(currentPokemon, opponent_pokemon, move)
                 print(f"Opponent's move: {move.name}, dmg: {dmg}")
-                currentPokemon.stats["HP"] -= dmg
-                if currentPokemon.stats["HP"] < 0:
-                    currentPokemon.stats["HP"] = 0
-                print(f"Your {currentPokemon.name} HP: {currentPokemon.stats["HP"]}")
+                currentPokemon.stats["HP"] = max(0, currentPokemon.stats["HP"] - dmg)
+                print(f"Your {currentPokemon.name} HP: {currentPokemon.stats['HP']}")
 
-                # handle KO immediately
+                render_frame(ui)
+
                 if currentPokemon.stats["HP"] <= 0:
                     if Trainer.party_wiped(self.user):
                         print("You blacked out!")
                         return False
-
-                    # prompt user to pick next only now
                     self.user.swap_pokemon(None, True)
                     currentPokemon = self.user.party[0]
                     print(f"You sent out {currentPokemon.name}!")
+                    render_frame(ui)
 
                 turn += 1
-
-
 
 
 @dataclass(slots=True)
@@ -544,6 +563,7 @@ class pokemonBattle:
               raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
     def startBattle(self):
+
         turn = 0
         currentPokemon = self.user.party[0]
         while True:
@@ -610,12 +630,3 @@ def main():
 if __name__ == "__main__":
     main()
 
-ash_charmander = createPokemon("Charmander",  [MOVES["Tackle"], MOVES["Ember"]], nickname="Pookie")
-ash_bulbasaur = createPokemon("Bulbasaur",  [MOVES["Tackle"]])
-blue_charmander = createPokemon("Charmander", [MOVES["Tackle"]])
-blue_bulbasaur = createPokemon("Bulbasaur",  [MOVES["Tackle"]])
-ash_charmander.add_xp(10000)
-ash_bulbasaur.add_xp(10000)
-
-ash = Trainer("Ash",[ash_bulbasaur, ash_charmander], [])
-blue = Trainer("Blue",[blue_charmander, blue_bulbasaur], [])

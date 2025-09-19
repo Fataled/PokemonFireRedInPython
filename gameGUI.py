@@ -1,4 +1,6 @@
 import pygame
+import pokemon as pkmn
+
 
 # ---------- helpers ----------
 def _mkfont(font_path: str | None, size: int) -> pygame.font.Font:
@@ -153,3 +155,41 @@ class Button:
 
         # text
         surf.blit(self.text_surf, self.text_rect)
+
+class BattleUI:
+    def __init__(self, a, b):
+        self.a = a
+        self.b = b
+        #self.opponentName = Label(f'{b.name} wants\n \nto fight', (20, 300),
+                                  #size=24, color=(0,0,0), font_path="fonts/PKMN RBYGSC.ttf")
+        self.opponentPKMNName = Label(f'{b.party[0].name}', (20, 0),
+                                      font_path="fonts/PKMN RBYGSC.ttf", size=24, color=(0,0,0))
+        self.opponentPKMNLV = Label(f':L{pkmn.Pokemon.level_from_xp(b.party[0])}', (85, 27),
+                                    font_path="fonts/PKMN RBYGSC.ttf", size=16)
+        self.PKMNName = Label(f'{a.party[0].name}', (200, 153),
+                              font_path="fonts/PKMN RBYGSC.ttf", size=24, color=(0,0,0))
+        self.PKMNLV = Label(f':L{pkmn.Pokemon.level_from_xp(a.party[0])}', (280, 180),
+                            font_path="fonts/PKMN RBYGSC.ttf", size=16, color=(0,0,0))
+        self.PKMNHP = Label(f'{a.party[0].stats["HP"]}', (240, 220),
+                            font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0,0,0))
+        self.PKMNMAXHP = Label(f'{a.party[0].max_hp}', (320, 220),
+                               font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0,0,0))
+
+        self._widgets = [self.opponentPKMNName, self.opponentPKMNLV,
+                         self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP]
+
+    def sync_from_models(self):
+        # call this whenever levels/HP might have changed
+        p0 = self.a.party[0]
+        e0 = self.b.party[0]
+        self.PKMNHP.set_text(str(p0.stats["HP"]))
+        self.PKMNMAXHP.set_text(str(p0.max_hp))
+        self.PKMNName.set_text(str(p0.name))
+        self.PKMNLV.set_text(f':L{pkmn.Pokemon.level_from_xp(p0)}')
+        self.opponentPKMNName.set_text(e0.name)
+        self.opponentPKMNLV.set_text(f':L{pkmn.Pokemon.level_from_xp(e0)}')
+
+    def draw(self, screen):
+        for w in self._widgets:
+            w.draw(screen)
+

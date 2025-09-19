@@ -1,30 +1,12 @@
 import pygame
-
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
+global screen
 screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
 
-from characterCreator import Character
 import gameLogic as GL
-from gameGUI import Label, Button
-from pokemon import Pokemon
 GL.init_after_display()
-
-def createMainGUI(a: Character, b: Character):
-    opponentName = Label(f'{b.trainer.name} wants' + '\n \nto fight', (20, 300), size=24, color=(0, 0, 0),font_path="fonts/PKMN RBYGSC.ttf")
-    opponentPKMNName = Label(f'{b.trainer.party[0].name}', (20, 0), font_path="fonts/PKMN RBYGSC.ttf", size=24, color=(0, 0, 0))
-    opponentPKMNLV = Label(f':L{Pokemon.level_from_xp(b.trainer.party[0])}', (85, 27), font_path="fonts/PKMN RBYGSC.ttf", size=16)
-    PKMNName = Label(f'{a.trainer.party[0].name}', (200, 153), font_path="fonts/PKMN RBYGSC.ttf", size=24, color=(0, 0, 0))
-    PKMNLV = Label(f':L{Pokemon.level_from_xp(a.trainer.party[0])}', (280, 180), font_path="fonts/PKMN RBYGSC.ttf", size=16, color=(0, 0, 0))
-    PKMNHP = Label(f'{a.trainer.party[0].stats["HP"]}', (240, 220), font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0, 0, 0))
-    PKMNMAXHP = Label(f'{a.trainer.party[0].max_hp}', (320, 220), font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0, 0, 0))
-    opponentPKMNName.draw(screen)
-    opponentPKMNLV.draw(screen)
-    PKMNName.draw(screen)
-    PKMNLV.draw(screen)
-    PKMNHP.draw(screen)
-    PKMNMAXHP.draw(screen)
 
 def screenLogic():
     pair = GL.interactedWithNPC(now, GL.Entities)
@@ -44,10 +26,11 @@ def screenLogic():
             pygame.time.wait(2000)
             GL.BG = GL.MAPS_SURFACES[4]
             screen.blit(GL.BG, (0, 0))
-            createMainGUI(a, b)
             pygame.display.flip()
             #-----------------------------
             GL.challenged(a, b)
+
+
         else:
             print("you already beat me")
 
