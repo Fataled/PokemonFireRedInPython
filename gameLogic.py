@@ -177,7 +177,7 @@ anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=pokemon.ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
-npc1 = NPC1(trainer= pokemon.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=True)
+npc1 = NPC1(trainer= pokemon.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---
@@ -256,7 +256,9 @@ def interactedWithNPC(now_ms, group) -> tuple | None:
 def challenged(a, b,):
     if isinstance(a, Character) and isinstance(b, Character):
         if not b.battled:
-            trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
+           outcome = trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
+           if outcome:
+               b.battled = True
         else:
             print("you already beat me")
 

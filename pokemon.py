@@ -438,7 +438,7 @@ class trainerBattle:
             if len(self.user.party) <= 0:
                 raise ValueError(f"{self.user.party} must have at least 1 alive Pokemon")
 
-    def startBattle(self):
+    def startBattle(self) -> bool | None:
         turn = 0
 
         # --- pick starters ---
@@ -456,10 +456,10 @@ class trainerBattle:
             # quick terminal checks
             if Trainer.party_wiped(self.user):
                 print("You blacked out!")
-                break
+                return False
             if Trainer.party_wiped(self.opponent):
                 print("You won the battle!")
-                break
+                return True
 
             if turn % 2 == 0:
                 # ---- USER TURN ----
@@ -478,7 +478,7 @@ class trainerBattle:
                             xpGained = random.randint(10, 20) * len(self.opponent.party)
                             currentPokemon.add_xp(xpGained)
                             print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
-                            break
+                            return True
                         # AI picks next silently
                         opponent_pokemon = Trainer.ai_send_next(self.opponent)
                         print(f"Opponent sent out {opponent_pokemon.name}!")
@@ -518,13 +518,15 @@ class trainerBattle:
                 if currentPokemon.stats["HP"] <= 0:
                     if Trainer.party_wiped(self.user):
                         print("You blacked out!")
-                        break
+                        return False
+
                     # prompt user to pick next only now
                     self.user.swap_pokemon(None, True)
                     currentPokemon = self.user.party[0]
                     print(f"You sent out {currentPokemon.name}!")
 
                 turn += 1
+
 
 
 
