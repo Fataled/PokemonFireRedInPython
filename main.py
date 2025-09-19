@@ -34,7 +34,8 @@ if __name__ == '__main__':
                 GL.transition_iris_close(screen, duration_ms=500, center=(SCREEN_W/2, SCREEN_H/2))
                 GL.gameState = "battle"
                 GL.useCamera = False
-                GL.BG = GL.MAPS_SURFACES[3]
+                GL.BG = GL.MAPS_SURFACES[6]
+                GL.player.disable()
                 #GL.challenged(a, b)
             else:
                 print("you already beat me")
@@ -46,13 +47,6 @@ if __name__ == '__main__':
             # draw any battle UI here (HP bars, menus, etc.)
             pygame.display.flip()
             continue
-
-        if GL.gameState == "battle":
-            GL.player.disable()
-            pass
-        else:
-            GL.player.enable()
-            pass
 
         cam = GL.camera_rect_centered_on(GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
                                       SCREEN_W, SCREEN_H, GL.zoom)

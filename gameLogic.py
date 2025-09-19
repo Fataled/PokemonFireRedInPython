@@ -6,6 +6,7 @@ from characterCreator import Character, ALL_CHARACTERS
 from characterCreator import build_anim_surfs, first_feet_collision
 from pokemon import Trainer, pokemonBattle, trainerBattle
 from sheetModifier import SpriteSheetModifier
+
 # --- Base Data ----
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png",
         "png_Files/_wantsToFight.png","png_Files/_mainBattleScreen.png", "png_Files/_UseItemOrChangePkmn.png",
@@ -15,12 +16,10 @@ CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
 gameState = "overworld"
 
-def fit_surface(surf, box_w, box_h):
-    w, h = surf.get_size()
-    s = min(box_w / w, box_h / h)
-    return pygame.transform.scale(surf, (int(w*s), int(h*s)))
+def fit_surface(surf, w, h):
+    return pygame.transform.scale(surf, (w, h))
 
-for i in range(3, 6):
+for i in range(3, 7):
     MAPS_SURFACES[i] = fit_surface(MAPS_SURFACES[i], 400, 400)
 
 
@@ -325,11 +324,13 @@ def battleSceneSwap():
 def challenged(a, b,):
     global gameState, useCamera
     if isinstance(a, Character) and isinstance(b, Character):
+        player.disable()
         outcome = trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
         if outcome:
             b.battled = True
         gameState = "overworld"
         useCamera = True
+        player.enable()
 
 
 
