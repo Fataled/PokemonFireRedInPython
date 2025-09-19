@@ -21,8 +21,8 @@ class PokemonMove:
                 raise ValueError(f"{stat} must be non-negative")
 
     # Optional: a small helper if you like shorter lines
-def M(name, typ, cat, pow, acc, pp, eff=None):
-    return PokemonMove(name, typ, cat, pow, acc, pp, eff)
+def M(name, typ, cat, bp, acc, pp, eff=None):
+    return PokemonMove(name, typ, cat, bp, acc, pp, eff)
 
 
 MOVES = {

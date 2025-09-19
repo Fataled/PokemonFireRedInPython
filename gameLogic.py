@@ -1,6 +1,6 @@
 import pygame
 from pathlib import Path
-from characterCreator import Character
+from characterCreator import Character, ALL_CHARACTERS
 from characterCreator import build_anim_surfs
 from pokemon import Trainer, createPokemon
 from sheetModifier import SpriteSheetModifier
@@ -64,7 +64,7 @@ def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
     cam.clamp_ip(world_rect)
     return cam
 
-# --- Detectors ---
+#--- Detectors ---
 import csv
 
 TILE = 16  # change if your tiles differ
@@ -90,60 +90,6 @@ def feet_tiles_ok(rect):
         if walkable[ty][tx] not in (1, 2, 3, 4, 5):   # allow path(1) AND portal(2)
             return False
     return True
-
-
-# --- Map Changes ---
-last_portal_time = 0
-PORTAL_COOLDOWN_MS = 500
-
-def teleport(entity, xy):
-    x, y = map(int, xy)
-    entity.pos.update((x, y))
-    entity.rect.topleft = (x, y)
-
-def switch_map(index, spawn_xy, now_ms):
-    """Swap BG and collision grid safely."""
-    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time
-
-    # 1) load new collision grid (ASSIGN the return!)
-    walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[index])
-
-    # 2) load new background
-    BG = pygame.image.load(Maps[index]).convert()
-
-    # 3) update world rects
-    world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
-    for e in Entities:
-        e.world_rect = world_Rect
-
-    # 4) move player to spawn
-    teleport(player, spawn_xy)
-
-    # 5) debounce so we don't instantly re-trigger
-    last_portal_time = now_ms
-
-    pygame.display.flip()
-
-def check_portal_under_feet(rect, now_ms):
-    """Call this ONCE per frame, after movement."""
-    global last_portal_time
-    if now_ms - last_portal_time < PORTAL_COOLDOWN_MS:
-        return
-    foot_y = rect.bottom - 2
-    xs = (rect.centerx,)  # center is enough; use 3 samples if you want
-    rows, cols = len(walkable), len(walkable[0])
-    for x in xs:
-        tx, ty = x // TILE, foot_y // TILE
-        if 0 <= tx < cols and 0 <= ty < rows:
-            v = walkable[ty][tx]
-            if v == 2:  # your portal/door marker
-                print("Touching 2 → switching map")
-                switch_map(index=1, spawn_xy=(174, 562), now_ms=now_ms)
-                return
-            elif v == 5:
-                print("Touching 5 → switching map")
-                switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
-
 
 # --- characters ---
 class Player(Character):
@@ -193,7 +139,7 @@ class Player(Character):
         # animate/state like the base class would
         self._moving = moved
         if moved:
-            self.   _state_from_vel(vel)  # choose left/right/up/down
+            self._state_from_vel(vel)  # choose left/right/up/down
             self._step_anim_if_due(now_ms)  # advance frame on cooldown
         else:
             self.frame_i = 0  # idle = first frame
@@ -220,6 +166,7 @@ class NPC1(Character):
             self.target_i = (self.target_i + 1) % len(self.waypoints)
             return pygame.Vector2(0, 0)
         return to.normalize()
+# --- Collision ---
 # --- setup ---
 clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
@@ -228,10 +175,75 @@ world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 blue_charmander = createPokemon("Charmander", [])
 blue_bulbasaur = createPokemon("Bulbasaur", [])
 player_trainer = Trainer([blue_charmander, blue_charmander])
-player = Player(trainer=player_trainer, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=90, world_rect=world_Rect)
+player = Player(trainer=player_trainer, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=60, world_rect=world_Rect)
 npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect)
 Entities = [player, npc1]
-# --- Collision ---
+ALL_CHARACTERS.add(player, npc1)
+# --- Map Changes ---
+last_portal_time = 0
+PORTAL_COOLDOWN_MS = 500
+BATTLE_COOLDOWN_MS = 500
+
+def teleport(entity, xy):
+    x, y = map(int, xy)
+    entity.pos.update((x, y))
+    entity.rect.topleft = (x, y)
+
+def switch_map(index, spawn_xy, now_ms):
+    """Swap BG and collision grid safely."""
+    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time
+
+    # 1) load new collision grid (ASSIGN the return!)
+    walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[index])
+
+    # 2) load new background
+    BG = pygame.image.load(Maps[index]).convert()
+
+    # 3) update world rects
+    world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
+    for e in Entities:
+        e.world_rect = world_Rect
+
+    # 4) move player to spawn
+    teleport(player, spawn_xy)
+
+    # 5) debounce so we don't instantly re-trigger
+    last_portal_time = now_ms
+
+    pygame.display.flip()
+
+def check_what_your_interacting(rect, now_ms):
+    """Call this ONCE per frame, after movement."""
+    global last_portal_time
+    if now_ms - last_portal_time < PORTAL_COOLDOWN_MS:
+        return
+    foot_y = rect.bottom - 2
+    xs = (rect.centerx,)  # center is enough; use 3 samples if you want
+    rows, cols = len(walkable), len(walkable[0])
+    for x in xs:
+        tx, ty = x // TILE, foot_y // TILE
+        if 0 <= tx < cols and 0 <= ty < rows:
+            v = walkable[ty][tx]
+            if v == 2:  # your portal/door marker
+                print("Touching 2 → switching map")
+                switch_map(index=1, spawn_xy=(174, 562), now_ms=now_ms)
+                return
+            elif v == 5:
+                print("Touching 5 → switching map")
+                switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
+
+def challenged(keys, dt, now_ms):
+    """Call this ONCE per frame, after movement."""
+    global BATTLE_COOLDOWN_MS
+
+    for ch in ALL_CHARACTERS:
+        ch.update(keys, dt, now_ms)
+        overlaps = ch.mask_hits()
+        for other in overlaps:
+            print("good job")
+            pass
+
+
 
 
 

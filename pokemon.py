@@ -122,6 +122,7 @@ class Pokemon:
     Wants : name level types Hp Atck SAtck Def SDef Speed Burned maybe ability
     """
     species: Species
+    max_hp: int
     xp: int
     burned: bool
     moves: MoveSet = field(default_factory=MoveSet)
@@ -197,11 +198,15 @@ def createPokemon(name:str, moveset: list[PokemonMove] | MoveSet, nickname: Opti
     if nature is None:
         nature = random.choice(list(NATURES.keys()))
     ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
-    return Pokemon(species=sp, xp = 0, burned=False, moves=ms, nickname=nickname, nature=nature)
+    return Pokemon(species=sp, max_hp= sp.base_hp, xp = 0, burned=False, moves=ms, nickname=nickname, nature=nature,)
 
 def createWildPokemon(name: str) -> Pokemon:
     sp = POKEDEX[name]
     nature = random.choice(list(NATURES.keys()))
+    moveset = random.sample(sp.moves_level, 4)
+    ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
+    xp = random.randint(0, 700)
+    return Pokemon(species=sp, max_hp=sp.base_hp, xp=xp, burned=False, moves=ms, nature=nature)
 
 
 
