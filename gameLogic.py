@@ -1,6 +1,5 @@
 import pygame
 from pathlib import Path
-
 import pokemon
 from characterCreator import Character, ALL_CHARACTERS
 from characterCreator import build_anim_surfs, first_feet_collision
@@ -31,7 +30,6 @@ def init_after_display():
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
     for e in Entities:
         e.world_rect = world_Rect
-
 
 # Animation ranges (inclusive)
 Animations = {
@@ -324,7 +322,6 @@ def battleSceneSwap():
 def challenged(a, b,):
     global gameState, useCamera
     if isinstance(a, Character) and isinstance(b, Character):
-        player.disable()
         outcome = trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
         if outcome:
             b.battled = True

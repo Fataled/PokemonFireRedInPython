@@ -442,7 +442,6 @@ class trainerBattle:
         turn = 0
 
         # --- pick starters ---
-        Trainer.swap_pokemon(self.user)  # user picks interactively
         currentPokemon = self.user.party[0]
 
         # AI picks silently (0-based!)
@@ -546,7 +545,6 @@ class pokemonBattle:
 
     def startBattle(self):
         turn = 0
-        Trainer.swap_pokemon(self.user)
         currentPokemon = self.user.party[0]
         while True:
             check_if_pokemon_ded(currentPokemon, self.user)
