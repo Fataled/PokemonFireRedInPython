@@ -4,13 +4,13 @@ import pygame_gui
 pygame.init()
 
 pygame.display.set_caption('Quick Start')
-window_surface = pygame.display.set_mode((800, 800))
+window_surface = pygame.display.set_mode((400, 400))
 img = pygame.image.load('png_Files/_mainBattleScreen.png')
-scaled = pygame.transform.scale(img, (800, 800))
+scaled = pygame.transform.scale(img, (400, 400))
 background = scaled
 
-manager = pygame_gui.UIManager((800, 800), theme_path="themes/theme.json")
-rect = pygame.Rect(0, 0, 800, 800)
+manager = pygame_gui.UIManager((400, 400), theme_path="themes/theme.json")
+rect = pygame.Rect(0, 0, 400, 400)
 # draw it
 pygame.draw.rect(window_surface, (255,255,255), rect, 2)
 

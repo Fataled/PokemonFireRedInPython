@@ -29,8 +29,30 @@ if __name__ == '__main__':
         if pair:
             a, b = pair
             print(f"A was {a}, B was {b}")
-            GL.challenged(a, b)
+            px,py = GL.player.rect.center
+            if not b.battled:
+                GL.transition_iris_close(screen, duration_ms=500, center=(SCREEN_W/2, SCREEN_H/2))
+                GL.gameState = "battle"
+                GL.useCamera = False
+                GL.BG = GL.MAPS_SURFACES[3]
+                #GL.challenged(a, b)
+            else:
+                print("you already beat me")
 
+        # --- DRAW ---
+        if not GL.useCamera or GL.gameState == "battle":
+            # no camera: draw battle background full screen
+            screen.blit(GL.BG, (0, 0))  # assume pre-scaled; otherwise scale here once
+            # draw any battle UI here (HP bars, menus, etc.)
+            pygame.display.flip()
+            continue
+
+        if GL.gameState == "battle":
+            GL.player.disable()
+            pass
+        else:
+            GL.player.enable()
+            pass
 
         cam = GL.camera_rect_centered_on(GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
                                       SCREEN_W, SCREEN_H, GL.zoom)

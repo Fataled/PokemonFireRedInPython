@@ -7,13 +7,27 @@ from characterCreator import build_anim_surfs, first_feet_collision
 from pokemon import Trainer, pokemonBattle, trainerBattle
 from sheetModifier import SpriteSheetModifier
 # --- Base Data ----
-Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png"]
+Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png",
+        "png_Files/_wantsToFight.png","png_Files/_mainBattleScreen.png", "png_Files/_UseItemOrChangePkmn.png",
+        "png_Files/_battleSelect.png"]
 CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01_int.csv"), Path(
     "csv_Files/walkable_PewterCity_int.csv")]
+MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
+gameState = "overworld"
+
+def fit_surface(surf, box_w, box_h):
+    w, h = surf.get_size()
+    s = min(box_w / w, box_h / h)
+    return pygame.transform.scale(surf, (int(w*s), int(h*s)))
+
+for i in range(3, 6):
+    MAPS_SURFACES[i] = fit_surface(MAPS_SURFACES[i], 400, 400)
+
+
 
 def init_after_display():
     global BG, WORLD_W, WORLD_H, world_Rect
-    BG = pygame.image.load(Maps[0]).convert()
+    BG = MAPS_SURFACES[0]
     WORLD_W, WORLD_H = BG.get_size()
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
     for e in Entities:
@@ -55,6 +69,7 @@ def row_frames(i: int):
     )
     return sheet.slice_row(row=i,start_col=0, count=None, scale=SCALE)
 # --- Camera System ---
+useCamera = True
 camera = pygame.Vector2(0,0)
 zoom = 2
 
@@ -170,7 +185,42 @@ class NPC1(Character):
             self.target_i = (self.target_i + 1) % len(self.waypoints)
             return pygame.Vector2(0, 0)
         return to.normalize()
-# --- Collision ---
+# --- Transitions ---
+
+def transition_iris_close(screen: pygame.Surface, duration_ms=700, center=None, to_color=(0,0,0)):
+    """Circle shrinks to center, revealing `to_color`."""
+    clock = pygame.time.Clock()
+    start = pygame.time.get_ticks()
+    snap = screen.copy()
+    w, h = screen.get_size()
+    cx, cy = center or (w//2, h//2)
+    max_r = int((w*w + h*h) ** 0.5)  # big enough to cover corners
+    mask = pygame.Surface((w, h), pygame.SRCALPHA)
+
+    running = True
+    while running:
+        now = pygame.time.get_ticks()
+        t = (now - start) / max(1, duration_ms)
+        if t >= 1.0:
+            t = 1.0
+            running = False
+
+        r = int(max_r * (1.0 - t))  # shrink
+        screen.fill(to_color)
+        screen.blit(snap, (0, 0))
+
+        # draw a solid overlay then punch a circular hole into it
+        mask.fill((*to_color, 255))
+        pygame.draw.circle(mask, (0,0,0,0), (cx, cy), max(r, 0))
+        screen.blit(mask, (0, 0))
+        pygame.display.flip()
+
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT:
+                pygame.quit(); raise SystemExit
+
+        clock.tick(120)
+
 # --- setup ---
 clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
@@ -198,7 +248,7 @@ def switch_map(index, spawn_xy, now_ms):
     walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[index])
 
     # 2) load new background
-    BG = pygame.image.load(Maps[index]).convert()
+    BG = pygame.image.load(MAPS_SURFACES[index]).convert()
 
     # 3) update world rects
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
@@ -253,14 +303,34 @@ def interactedWithNPC(now_ms, group) -> tuple | None:
         return pair
     return None
 
+def wait(delay: float):
+    wait_left = delay
+
+    dt = clock.tick(60)/1000.0
+    if wait_left > 0:
+        wait_left -= dt
+    else:
+        pass
+
+def battleSceneSwap():
+    global BG
+    BG = pygame.image.load(Maps[3]).convert()
+    print("battleSceneSwap 1")
+    pygame.display.flip()
+    wait(2.0)
+    BG = pygame.image.load(Maps[4]).convert()
+    pygame.display.flip()
+    print("battleSceneSwap 2")
+
 def challenged(a, b,):
+    global gameState, useCamera
     if isinstance(a, Character) and isinstance(b, Character):
-        if not b.battled:
-           outcome = trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
-           if outcome:
-               b.battled = True
-        else:
-            print("you already beat me")
+        outcome = trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
+        if outcome:
+            b.battled = True
+        gameState = "overworld"
+        useCamera = True
+
 
 
 
