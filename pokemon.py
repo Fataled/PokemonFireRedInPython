@@ -257,7 +257,7 @@ def damageCalcs(level: int, power: int, A: int, D: int) -> int:
 
 def finalDamage(target: Pokemon, attacker: Pokemon, move: PokemonMove) -> int:
     # --- ensure moves is a non-empty sequence ---
-    if not isinstance(attacker.moves, Sequence) or not attacker.moves:
+    if not isinstance(attacker.moves, MoveSet) or not attacker.moves:
         raise ValueError("attacker.moves must be a non-empty list/tuple of PokemonMove")
 
     # --- show choices and get a valid index (1-based input) ---
@@ -286,7 +286,8 @@ def finalDamage(target: Pokemon, attacker: Pokemon, move: PokemonMove) -> int:
     return max(1, floor(dmg * modifier))
 
 class Trainer:
-    def __init__(self, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None):
+    def __init__(self,name:str,  party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None):
+        self.name = name
         self.party = party
         self.box = box
 
@@ -474,7 +475,9 @@ class trainerBattle:
                     # handle KO immediately
                     if opponent_pokemon.stats["HP"] <= 0:
                         if Trainer.party_wiped(self.opponent):
-                            print("You won the battle!")
+                            xpGained = random.randint(10, 20) * len(self.opponent.party)
+                            currentPokemon.add_xp(xpGained)
+                            print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
                             break
                         # AI picks next silently
                         opponent_pokemon = Trainer.ai_send_next(self.opponent)
@@ -504,7 +507,7 @@ class trainerBattle:
                     random.randrange(num_moves)]
 
 
-                dmg = finalDamage(opponent_pokemon, currentPokemon, move)
+                dmg = finalDamage(currentPokemon, opponent_pokemon, move)
                 print(f"Opponent's move: {move.name}, dmg: {dmg}")
                 currentPokemon.stats["HP"] -= dmg
                 if currentPokemon.stats["HP"] < 0:
@@ -523,15 +526,6 @@ class trainerBattle:
 
                 turn += 1
 
-            if (did_party_die(self.opponent)) and (not did_party_die(self.user)):
-                xpGained = random.randint(10,20)*len(self.opponent.party)
-                currentPokemon.add_xp(xpGained)
-                print(f"You won congrats,{currentPokemon.name} has gained {xpGained}xp")
-                break
-            elif(not did_party_die(self.opponent)) and (did_party_die(self.user)):
-                # tp to pokecenter
-                print("You lose L")
-                break
 
 
 @dataclass(slots=True)
@@ -601,8 +595,8 @@ def main():
     #print(f"{ash_bulbasaur.nature}: ", Pokemon.apply_nature(ash_bulbasaur))
     #print(finalDamage(ash_bulbasaur, ash_charmander))
     ash_charmander.moves.add(MOVES["Earthquake"])
-    ash = Trainer([ash_bulbasaur, ash_charmander], [])
-    blue = Trainer([blue_charmander, blue_bulbasaur], [])
+    ash = Trainer("Ash",[ash_bulbasaur, ash_charmander], [])
+    blue = Trainer("Blue",[blue_charmander, blue_bulbasaur], [])
     #battle = pokemonBattle(ash, blue_charmander)
     #print(battle.user.party)
     #print(battle.opponent)
@@ -616,9 +610,12 @@ def main():
 if __name__ == "__main__":
     main()
 
-"""
-    print(f"charmander level = {ash_charmander.level_from_xp()}")
+ash_charmander = createPokemon("Charmander",  [MOVES["Tackle"], MOVES["Ember"]], nickname="Pookie")
+ash_bulbasaur = createPokemon("Bulbasaur",  [MOVES["Tackle"]])
+blue_charmander = createPokemon("Charmander", [MOVES["Tackle"]])
+blue_bulbasaur = createPokemon("Bulbasaur",  [MOVES["Tackle"]])
+ash_charmander.add_xp(10000)
+ash_bulbasaur.add_xp(10000)
 
-
-"""
-#tmr learn gui, fix up map for battle, make creator robust
+ash = Trainer("Ash",[ash_bulbasaur, ash_charmander], [])
+blue = Trainer("Blue",[blue_charmander, blue_bulbasaur], [])

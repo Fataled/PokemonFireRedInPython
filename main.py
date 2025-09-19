@@ -23,8 +23,14 @@ if __name__ == '__main__':
         for ent in GL.Entities:
             ent.update(keys,dt, now)
 
+
         GL.check_what_your_interacting(GL.player.rect, now)
-        #GL.challenged(keys, dt, now)
+        pair = GL.interactedWithNPC(now, GL.Entities)
+        if pair:
+            a, b = pair
+            print(f"A was {a}, B was {b}")
+            GL.challenged(a, b)
+
 
         cam = GL.camera_rect_centered_on(GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
                                       SCREEN_W, SCREEN_H, GL.zoom)

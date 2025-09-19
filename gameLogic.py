@@ -1,8 +1,10 @@
 import pygame
 from pathlib import Path
+
+import pokemon
 from characterCreator import Character, ALL_CHARACTERS
-from characterCreator import build_anim_surfs
-from pokemon import Trainer, createPokemon
+from characterCreator import build_anim_surfs, first_feet_collision, collided_feet
+from pokemon import Trainer, pokemonBattle, trainerBattle
 from sheetModifier import SpriteSheetModifier
 # --- Base Data ----
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png"]
@@ -154,10 +156,12 @@ class Player(Character):
 
 
 class NPC1(Character):
-    def __init__(self, anim_surfs, waypoints, pos=None, **kw):
+    def __init__(self, trainer, battled, anim_surfs, waypoints, pos=None, **kw):
         super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
+        self.trainer = trainer
+        self.battled = battled
 
     def get_velocity(self, keys, dt, now_ms):
         target = self.waypoints[self.target_i]
@@ -172,17 +176,14 @@ clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-blue_charmander = createPokemon("Charmander", [])
-blue_bulbasaur = createPokemon("Bulbasaur", [])
-player_trainer = Trainer([blue_charmander, blue_charmander])
-player = Player(trainer=player_trainer, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=60, world_rect=world_Rect)
-npc1 = NPC1(anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect)
+player = Player(trainer=pokemon.ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
+npc1 = NPC1(trainer= pokemon.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=True)
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---
 last_portal_time = 0
 PORTAL_COOLDOWN_MS = 500
-BATTLE_COOLDOWN_MS = 500
+BATTLE_COOLDOWN_MS = 5000
 
 def teleport(entity, xy):
     x, y = map(int, xy)
@@ -232,16 +233,32 @@ def check_what_your_interacting(rect, now_ms):
                 print("Touching 5 → switching map")
                 switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
 
-def challenged(keys, dt, now_ms):
-    """Call this ONCE per frame, after movement."""
-    global BATTLE_COOLDOWN_MS
+#--- collision for trainers ---
+last_battle_at = -10_000
 
-    for ch in ALL_CHARACTERS:
-        ch.update(keys, dt, now_ms)
-        overlaps = ch.mask_hits()
-        for other in overlaps:
-            print("good job")
-            pass
+def interactedWithNPC(now_ms, group) -> tuple | None:
+    """
+    Check once per frame for the first feet-collision pair.
+    Respects a global cooldown. Returns (a, b) or None.
+    """
+    global last_battle_at
+
+    # respect cooldown
+    if now_ms - last_battle_at < BATTLE_COOLDOWN_MS:
+        return None
+
+    pair = first_feet_collision(group)
+    if pair:
+        last_battle_at = now_ms
+        return pair
+    return None
+
+def challenged(a, b,):
+    if isinstance(a, Character) and isinstance(b, Character):
+        if not b.battled:
+            trainerBattle.startBattle(trainerBattle(a.trainer, b.trainer))
+        else:
+            print("you already beat me")
 
 
 

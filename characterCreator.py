@@ -13,12 +13,41 @@ def build_anim_surfs(frames, ranges):
     return anims
 
 ALL_CHARACTERS = pygame.sprite.Group()
+
+# --- collisions.py or same file ---
+
+def collided_feet(a, b) -> bool:
+    if a is b: return False
+    if not getattr(a, "_collidable", True): return False
+    if not getattr(b, "_collidable", True): return False
+    return a.feet_rect().colliderect(b.feet_rect())
+
+def first_feet_collision(group):
+    for a in group:
+        b = pygame.sprite.spritecollideany(a, group, collided=collided_feet)
+        if b and b is not a:
+            return (a, b)
+    return None
+
+def all_feet_collisions(group):
+    raw = pygame.sprite.groupcollide(group, group, False, False, collided=collided_feet)
+    pairs, seen = [], set()
+    for a, bs in raw.items():
+        for b in bs:
+            if a is b: continue
+            key = (id(a), id(b)) if id(a) < id(b) else (id(b), id(a))
+            if key in seen: continue
+            seen.add(key)
+            pairs.append((a, b))
+    return pairs
+
 #Character creator
 class Character(pygame.sprite.Sprite):
-    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=50, world_rect=None):
+    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None):
         super().__init__(ALL_CHARACTERS)
         self._trainer = None
         self.anims = anim_surfs
+        self._carry = pygame.Vector2(0, 0)
         self.state = "down"
         self.frame_i = 0
         self.anim_ms = anim_ms
@@ -42,7 +71,14 @@ class Character(pygame.sprite.Sprite):
         # cache for mask restore
         self._saved_mask = self.mask
         # Trainer related
-        self.battled = Optional[bool]
+        self.battled = False
+        # feet config
+        self._feet_h = 8  # height of the feet box
+        self._feet_inset = 6  # narrow the feet box a bit
+
+        # world collision function: callable(feet_rect) -> bool (blocked?)
+        # If not provided, treat world as empty space.
+        self.feet_blocked_fn = feet_blocked_fn or (lambda r: False)
 
     # ---------------- enable / disable API ----------------
     def disable(self, hide=True, intangible=True):
@@ -109,42 +145,87 @@ class Character(pygame.sprite.Sprite):
             if now_ms is not None:
                 self._last_anim = now_ms
 
-    def mask_hits(self):
-        """Return a list of other Characters currently overlapping (pixel-perfect)."""
-        if not self._collidable or self.mask is None:
-            return []
+        # --- Feet rect helpers ---
 
-        hits = pygame.sprite.spritecollide(
-            self,
-            ALL_CHARACTERS,
-            dokill=False,
-            collided=pygame.sprite.collide_mask
-        )
-        # remove self + non-collidables
-        return [h for h in hits if h is not self and getattr(h, "_collidable", True)]
+    def feet_rect(self) -> pygame.Rect:
+        r = self.rect.copy()
+        r.inflate_ip(-self._feet_inset * 2, 0)  # narrower than the body
+        r.height = self._feet_h
+        r.bottom = self.rect.bottom
+        return r
 
-    def mask_hit_any(self):
-        """Return one overlapping sprite or None (faster short-circuit)."""
-        if not self._collidable or self.mask is None:
-            return None
-        other = pygame.sprite.spritecollideany(
-            self, ALL_CHARACTERS, collided=pygame.sprite.collide_mask
-        )
-        return other if other is not self and getattr(other, "_collidable", True) else None
+    def _feet_from_rect(self, rect_: pygame.Rect) -> pygame.Rect:
+        r = rect_.copy()
+        r.inflate_ip(-self._feet_inset * 2, 0)
+        r.height = self._feet_h
+        r.bottom = rect_.bottom
+        return r
+
+        # --- Character-vs-Character feet blocking ---
+
+    def _feet_blocked_by_chars(self, test_rect: pygame.Rect) -> bool:
+        if not self._collidable:
+            return False
+        my_feet = self._feet_from_rect(test_rect)
+        for other in ALL_CHARACTERS:
+            if other is self or not getattr(other, "_collidable", True):
+                continue
+            if my_feet.colliderect(other.feet_rect()):
+                return True
+        return False
+
+        # --- Combined blocker (world OR other chars) ---
+
+    def _feet_blocked(self, test_rect: pygame.Rect) -> bool:
+        return self.feet_blocked_fn(self._feet_from_rect(test_rect)) \
+            or self._feet_blocked_by_chars(test_rect)
+
+        # --- Axis movement that respects feet-only collisions + subpixels ---
+
+    def _move_axis_with_feet(self, axis: str, pixels: int):
+        if pixels == 0:
+            return
+        step = 1 if pixels > 0 else -1
+        rect = self.rect
+        for _ in range(abs(pixels)):
+            if axis == 'x':
+                rect.x += step
+                if self.world_rect:
+                    if rect.left < self.world_rect.left:   rect.left = self.world_rect.left
+                    if rect.right > self.world_rect.right: rect.right = self.world_rect.right
+            else:
+                rect.y += step
+                if self.world_rect:
+                    if rect.top < self.world_rect.top:      rect.top = self.world_rect.top
+                    if rect.bottom > self.world_rect.bottom: rect.bottom = self.world_rect.bottom
+
+            if self._feet_blocked(rect):
+                # undo the step if feet hit something
+                if axis == 'x':
+                    rect.x -= step
+                else:
+                    rect.y -= step
+                break
+
+        # keep float pos in sync with the resolved integer rect
+        self.pos.update(rect.topleft)
+
+        # --- Update using feet-only collisions ---
 
     def update(self, keys, dt, now_ms):
-        if not self._enabled:
-            # keep image/rect as-is; no movement, no animation
-            return
+        vel = self.get_velocity(keys, dt, now_ms)  # px/sec; your method
+        desired = vel * dt + self._carry  # float pixels this frame (with carry)
+        move_int = pygame.Vector2(int(desired.x), int(desired.y))
+        self._carry = desired - move_int  # keep subpixel remainder
 
-        vel = self.get_velocity(keys, dt, now_ms)
+        # move X then Y with feet-only blocking
+        if move_int.x:
+            self._move_axis_with_feet('x', int(move_int.x))
+        if move_int.y:
+            self._move_axis_with_feet('y', int(move_int.y))
 
-        # --- movement (your axis-by-axis code here) ---
-        start_pos = self.rect.topleft
-        # ... move rect.x/rect.y based on vel, respecting world_rect ...
-        moved = (self.rect.topleft != start_pos)
-
-        # --- choose facing & animate ---
+        # facing/animation (unchanged)
+        moved = (move_int.x != 0 or move_int.y != 0 or self._carry.length_squared() > 0)
         if moved:
             new_state = self._state_from_vel(vel)
             self._set_state(new_state, now_ms)
@@ -152,16 +233,9 @@ class Character(pygame.sprite.Sprite):
         else:
             self.frame_i = 0
 
-        n = len(self.anims[self.state])
-        if n == 0:
-            raise RuntimeError(f"Animation '{self.state}' has no frames")
-        if self.frame_i >= n:
-            self.frame_i = 0
-
+        # frame/image safety
         self.image = self.anims[self.state][self.frame_i]
-        # refresh mask only if collidable
-        if self._collidable:
-            self.mask = pygame.mask.from_surface(self.image)
+        self.mask = pygame.mask.from_surface(self.image)  # if you still need mask elsewhere
 
     def draw(self, surf, offset):
         if not self._visible:
