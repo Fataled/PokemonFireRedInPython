@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pokemon
 from characterCreator import Character, ALL_CHARACTERS
-from characterCreator import build_anim_surfs, first_feet_collision, collided_feet
+from characterCreator import build_anim_surfs, first_feet_collision
 from pokemon import Trainer, pokemonBattle, trainerBattle
 from sheetModifier import SpriteSheetModifier
 # --- Base Data ----
