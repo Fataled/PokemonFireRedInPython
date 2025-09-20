@@ -246,7 +246,7 @@ clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-player = Player(trainer=bnk.ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
+player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
 npc1 = NPC1(trainer= bnk.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)

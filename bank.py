@@ -1,4 +1,20 @@
 import pokemon as pkmn
+import pygame
+import spriteSheet as ss
+
+def TrainerImgs(fw: int, fh: int ):
+    w, h = 58, 58
+    Color = (255,0,0)
+    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Characters - Characters (Battle).png")
+    sprite_sheet = ss.SpriteSheet(sheet_img)
+    img = ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h,origin_col=0.1*fw, origin_row=0.08*fh)
+    scaled_img = pygame.transform.scale(img, (180, 180))
+    scaled_img.set_colorkey(Color)
+    return scaled_img
+
+playerPNG = pygame.image.load("png_Files/playerbattleStart.png")
+scaledImg = pygame.transform.scale(playerPNG, (180, 180))
+scaledImg.set_colorkey((255,0,0))
 
 ash_charmander = pkmn.createPokemon("Charmander",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Ember"], pkmn.MOVES["Growl"]], nickname="Pookie")
 ash_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Growl"], pkmn.MOVES["Ember"], pkmn.MOVES["Bubble"]])
@@ -8,8 +24,13 @@ venasaur_test = pkmn.createPokemon("Venusaur", [pkmn.MOVES["Tackle"],pkmn.MOVES[
 ash_charmander.add_xp(10000)
 ash_bulbasaur.add_xp(10000)
 
-ash = pkmn.Trainer("Ash",[venasaur_test, ash_bulbasaur, ash_charmander], [])
-blue = pkmn.Trainer("Blue",[venasaur_test, blue_bulbasaur], [])
+player = pkmn.Trainer("Ash", [venasaur_test, ash_bulbasaur, ash_charmander], [], None, scaledImg)
+blue = pkmn.Trainer("Blue",[venasaur_test, blue_bulbasaur], [],False, TrainerImgs(4,12))
 
-pkmn.recompute_stats(ash_charmander)
+#Brock is 7
+
+
+
+
+
 print(ash_charmander.stats)

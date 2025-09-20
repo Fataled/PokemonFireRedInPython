@@ -12,10 +12,10 @@ import gameLogic as GL
 GL.init_after_display()
 import gameGUI as GUI
 import pokemon
-
+import bank as bnk
 battle_ui_state = "menu"
 clock = GL.clock  # you already have one
-global a, prevMap
+global a,b, prevMap
 prevMap = None
 # put near the top (after globals)
 def end_battle(outcome: str, mainUI):
@@ -57,12 +57,12 @@ def runWorld():
     pygame.display.flip()
 
 def screenLogic(now, mainUI):
-    global a, prevMap
+    global a, b, prevMap
     pair = GL.interactedWithNPC(now, GL.Entities)
     if not pair:
         return
     a, b = pair
-    mainUI.bind_trainers(a.trainer, b.trainer)   # bind once you know them
+    mainUI.bind_trainers(bnk.player, b.trainer)   # bind once you know them
     print(f"A was {a}, B was {b}")
     if b.trainer.battled:
         print("you already beat me")
@@ -97,6 +97,8 @@ def screenLogic(now, mainUI):
                 pygame.quit(); raise SystemExit
         screen.blit(GL.BG, (0, 0))
         introUI.drawIntro(screen)
+        screen.blit(b.trainer.battleImg, (210,0))
+        screen.blit(bnk.player.battleImg, (20, 120))
         pygame.display.flip()
 
     # switch to battle bg
@@ -219,7 +221,8 @@ def wait_for_move_pick(screen, bg, ui):
 
 if __name__ == '__main__':
     run = True
-    mainUI = GUI.BattleUI()  # <-- create once
+    mainUI = GUI.BattleUI()# <-- create once
+    mainUI.bind_trainers(bnk.player, None)
     turn = 0
     while run:
         dt = clock.tick(60) / 1000.0
@@ -260,8 +263,7 @@ if __name__ == '__main__':
                         # decide if Bag consumes turn; if yes:
                         # turn += 1; battle_ui_state = "AI turn"
                     elif choice == 4:
-                        print("Run")
-                        end_battle("escape", mainUI)
+                        print("You can't run from a trainer")
                         continue
 
 

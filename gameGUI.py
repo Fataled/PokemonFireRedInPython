@@ -198,8 +198,8 @@ class BattleUI:
         self.opponentPKMNLV   = Label(':L?', (85, 27), font_path=font, size=16, color=(0, 0, 0))
         self.PKMNName         = Label('?', (200, 153), font_path=font, size=24, color=(0, 0, 0))
         self.PKMNLV           = Label(':L?', (280, 180), font_path=font, size=16, color=(0, 0, 0))
-        self.PKMNHP           = Label('0', (240, 220), font_path=font, size=20, color=(0, 0, 0))
-        self.PKMNMAXHP        = Label('0', (320, 220), font_path=font, size=20, color=(0, 0, 0))
+        self.PKMNHP           = Label('0', (220, 225), font_path=font, size=20, color=(0, 0, 0))
+        self.PKMNMAXHP        = Label('0', (300, 225), font_path=font, size=20, color=(0, 0, 0))
 
         # example menu widgets
         self.Cancel = Button('Cancel', (100, 84, 200, 30), font_path=font, size=16, bg=None,
@@ -233,7 +233,7 @@ class BattleUI:
         self._menuWidgets: List[Union[Button, Label]]   = [self.opponentPKMNName, self.opponentPKMNLV]
 
     # Bind the models when you have them (e.g., after collision)
-    def bind_trainers(self, user: "pkmn.Trainer", opponent: "pkmn.Trainer") -> None:
+    def bind_trainers(self, user: pkmn.Trainer, opponent: pkmn.Trainer | None = None) -> None:
         self.user = user
         self.opponent = opponent
         self._rebuild_party_widgets()

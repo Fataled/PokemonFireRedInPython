@@ -309,11 +309,12 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
 
 # ---------- Trainer ----------
 class Trainer:
-    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None, battled: Optional[bool] = False):
+    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None, battled: Optional[bool] = False,  battleImg: Optional[pygame.Surface] = None):
         self.name = name
         self.party = party
         self.box = box or []
         self.battled = battled
+        self.battleImg = battleImg
 
     @property
     def party(self) -> list[Pokemon]:

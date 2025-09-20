@@ -26,7 +26,7 @@ def first_feet_collision(group):
     for a in group:
         b = pygame.sprite.spritecollideany(a, group, collided=collided_feet)
         if b and b is not a:
-            return (a, b)
+            return a, b
     return None
 
 def all_feet_collisions(group):

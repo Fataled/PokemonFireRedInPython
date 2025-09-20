@@ -1,5 +1,6 @@
 import pygame
 
+import bank
 import spriteSheet
 from gameGUI import Label, Button  # your custom UI classes
 import spriteSheet as ss
@@ -10,7 +11,7 @@ screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
 
 BG = pygame.transform.scale(
-    pygame.image.load('png_Files/_mainBattleScreen.png').convert_alpha(),
+    pygame.image.load('png_Files/_wantsToFight.png').convert_alpha(),
     (SCREEN_W, SCREEN_H)
 )
 def PkMnBackFrames(fw: int, fh: int ):
@@ -33,6 +34,17 @@ def PkMnFrontFrames(fw: int, fh: int ):
     scaled_img = pygame.transform.scale(img, (180, 180))
     scaled_img.set_colorkey(Color)
     return scaled_img
+
+def TrainerImgs(fw: int, fh: int ):
+    w, h = 58, 58
+    Color = (255,0,0)
+    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Characters - Characters (Battle).png")
+    sprite_sheet = ss.SpriteSheet(sheet_img)
+    img = ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h,origin_col=0.1*fw, origin_row=0.08*fh)
+    scaled_img = pygame.transform.scale(img, (180, 180))
+    scaled_img.set_colorkey(Color)
+    return scaled_img
+
 
 # UI
 opponentName = Label(f'Blue wants'+'\n \nto fight', (20, 300), size=24, color=(0, 0, 0), font_path="fonts/PKMN RBYGSC.ttf")
@@ -68,11 +80,12 @@ def main():
 
         # --- draw ---
         screen.blit(BG, (0, 0))
-        screen.blit(PkMnBackFrames(0,11), (20, 120))
-        screen.blit(PkMnFrontFrames(5,0), (210, 0))
-        selectPkMn0.draw(screen)
-        PkMnLv0.draw(screen)
-        PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons
+       # screen.blit(PkMnBackFrames(0,11), (20, 120))
+      #  screen.blit(PkMnFrontFrames(5,0), (210, 0))
+        screen.blit(TrainerImgs(5, 12), (20, 120))
+        #selectPkMn0.draw(screen)
+        #PkMnLv0.draw(screen)
+        #PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons
         pygame.display.flip()                 # present the frame
 
     pygame.quit()
