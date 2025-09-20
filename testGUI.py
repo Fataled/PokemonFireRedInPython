@@ -1,5 +1,8 @@
 import pygame
+
+import spriteSheet
 from gameGUI import Label, Button  # your custom UI classes
+import spriteSheet as ss
 
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
@@ -7,9 +10,29 @@ screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
 
 BG = pygame.transform.scale(
-    pygame.image.load('png_Files/_battleSelect.png').convert_alpha(),
+    pygame.image.load('png_Files/_mainBattleScreen.png').convert_alpha(),
     (SCREEN_W, SCREEN_H)
 )
+def PkMnBackFrames(fw: int, fh: int ):
+    w, h = 33, 33
+
+    Color = (248,232,248)
+    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png")
+    sprite_sheet = ss.SpriteSheet(sheet_img)
+    img = ss.SpriteSheet.get_image(sprite_sheet, fw,fh, w, h)
+    scaled_img = pygame.transform.scale(img, (160, 160))
+    scaled_img.set_colorkey(Color)
+    return scaled_img
+
+def PkMnFrontFrames(fw: int, fh: int ):
+    w, h = 58, 58
+    Color = (255, 0, 0)
+    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Color Front).png")
+    sprite_sheet = ss.SpriteSheet(sheet_img)
+    img = ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h,origin_col=-0.05, origin_row=0.345*fh)
+    scaled_img = pygame.transform.scale(img, (180, 180))
+    scaled_img.set_colorkey(Color)
+    return scaled_img
 
 # UI
 opponentName = Label(f'Blue wants'+'\n \nto fight', (20, 300), size=24, color=(0, 0, 0), font_path="fonts/PKMN RBYGSC.ttf")
@@ -44,7 +67,9 @@ def main():
 
 
         # --- draw ---
-        screen.blit(BG, (0, 0))              # background first
+        screen.blit(BG, (0, 0))
+        screen.blit(PkMnBackFrames(0,11), (20, 120))
+        screen.blit(PkMnFrontFrames(5,0), (210, 0))
         selectPkMn0.draw(screen)
         PkMnLv0.draw(screen)
         PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons

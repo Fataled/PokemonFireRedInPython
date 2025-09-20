@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from dataclasses import field
 from math import floor
-from typing import Sequence, get_origin, Iterable, Iterator, Optional, Dict
+from typing import Sequence, get_origin, Iterable, Iterator
 
 # ---- external registries you already have ----
 from pokeDex import *
 from pokemonMoves import *
 
-
+# When u add IVs and EVs here are the formulas
+#self.stats["HP"] = floor(((2 * Base + IV + floor(EV/4)) * lv) / 100) + lv + 10
+#Stat = floor(((2 * Base + IV + floor(EV/4)) * L) / 100) + 5
+#Stat = floor(Stat * NatureModifier)
 # --- type chart + constants ---
 type_chart = {
     "Normal":  {"Rock": 0.5, "Ghost": 0.0, "Steel": 0.5},
@@ -63,10 +66,58 @@ NATURES = {
     "Careful": {"increase": "SpD", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
     "Quirky":  {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
 }
+DEFAULT_IVS = {"HP": 0, "Atk": 0, "Def": 0, "SpA": 0, "SpD": 0, "Spe": 0}
 
-STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Speed")
+STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Spe")
 levelCap = 100
 
+def _floor(x: float) -> int:
+    return int(x // 1)
+
+def calc_hp(base: int, L: int, IV: int = 0) -> int:
+    # HP = floor(((2B + IV + floor(EV/4)) * L) / 100) + L + 10
+    return _floor(((2 * base + IV) * L) / 100) + L + 10
+
+def calc_stat(base: int, L: int, IV: int = 0) -> int:
+    # Stat = floor( (floor(((2B + IV + floor(EV/4)) * L) / 100) + 5) * nature )
+    core = _floor(((2 * base + IV) * L) / 100) + 5
+    return _floor(core)
+
+# --- stat recompute uses xp->level ---
+def recompute_stats(p) -> None:
+    base = getattr(p, "base_stats", {})
+    ivs  = getattr(p, "ivs", DEFAULT_IVS)
+    L    = p.level_from_xp()  # <-- use your XP-based level
+
+    old_max = getattr(p, "max_hp", None)
+    old_hp  = p.stats.get("HP", None) if hasattr(p, "stats") else None
+
+    new_max = calc_hp(base["HP"], L, ivs.get("HP", 0))
+    atk = calc_stat(base["Atk"], L, ivs.get("Atk", 0))
+    dfn = calc_stat(base["Def"], L, ivs.get("Def", 0))
+    spa = calc_stat(base["SpA"], L, ivs.get("SpA", 0))
+    spd = calc_stat(base["SpD"], L, ivs.get("SpD", 0))
+    spe = calc_stat(base["Spe"], L, ivs.get("Spe", 0))
+
+    if not hasattr(p, "stats") or p.stats is None:
+        p.stats = {}
+
+    p.max_hp = new_max
+    p.stats.update({"HP": new_max if old_hp is None else old_hp,
+                    "Atk": atk, "Def": dfn, "SpA": spa, "SpD": spd, "Spe": spe})
+
+    if old_max and old_hp is not None:
+        ratio = max(0.0, min(1.0, old_hp / float(old_max)))
+        p.stats["HP"] = max(0, int(round(new_max * ratio)))
+    else:
+        p.stats["HP"] = new_max
+
+    # optional attribute aliases
+   # p.Atk, p.Def, p.SpA, p.SpD, p.Spe = atk, dfn, spa, spd, spe
+
+def level_up(p, gain: int = 1) -> None:
+    p.level += gain
+    recompute_stats(p)
 
 # ---------- MoveSet ----------
 class MoveSet:
@@ -119,22 +170,24 @@ def default_stats() -> dict[str, int]:
 # ---------- Pokemon ----------
 @dataclass(slots=True)
 class Pokemon:
-    species: Species
-    max_hp: int
+    species: "Species"
     xp: int
     burned: bool
-    moves: MoveSet = field(default_factory=MoveSet)
+    max_hp: int = 0                                  # <-- default so ctor works
+    moves: "MoveSet" = field(default_factory=MoveSet)
+    base_stats: dict[str, int] = field(default_factory=default_stats)
     stats: dict[str, int] = field(default_factory=default_stats)
+    ivs: dict[str, int] = field(default_factory=lambda: DEFAULT_IVS.copy())  # <-- add ivs
     ability: Optional[str] = None
     nickname: Optional[str] = None
     nature: Optional[str] = None
 
     def __post_init__(self):
-        if not self.stats:
-            self.stats = dict(self.species.stats())
+        if not self.base_stats:
+            self.base_stats = dict(self.species.stats())
 
         normalized: dict[str, int] = {}
-        for k, v in self.stats.items():
+        for k, v in self.base_stats.items():
             if k not in STAT_KEYS:
                 raise KeyError(f"Unknown stat '{k}'. Use one of {STAT_KEYS}.")
             if not isinstance(v, int) or v < 0:
@@ -142,7 +195,7 @@ class Pokemon:
             normalized[k] = v
         for k in STAT_KEYS:
             normalized.setdefault(k, 0)
-        self.stats = normalized
+        self.base_stats = normalized
 
         if self.ability is None and getattr(self.species, "ability", None):
             self.ability = self.species.ability
@@ -158,33 +211,38 @@ class Pokemon:
         self.xp = max(0, self.xp + amount)
 
     def xp_to_next_level(self) -> int:
-        lvl = Pokemon.level_from_xp(self)
-        if lvl >= levelCap:
-            return 0
-        return (lvl * 100) - self.xp
+        lvl = self.level_from_xp()
+        return 0 if lvl >= levelCap else (lvl * 100) - self.xp
 
-    def apply_nature(self) -> dict[str, int]:
+    def apply_nature(self) -> None:  # <-- renamed & mutates
         if not self.nature or self.nature not in NATURES:
-            return self.stats.copy()
+            return
         data = NATURES[self.nature]
         up, down = data["increase"], data["decrease"]
         mult_up, mult_down = data["mult"]["up"], data["mult"]["down"]
-        out = self.stats.copy()
-        if up and up in out:
-            out[up] = floor(out[up] * mult_up)
-        if down and down in out:
-            out[down] = floor(out[down] * mult_down)
-        return out
+        # copy then write back to keep consistency
+        s = self.stats.copy()
+        if up in s:
+            s[up] = _floor(s[up] * mult_up)
+        if down in s:
+            s[down] = _floor(s[down] * mult_down)
+        self.stats.update(s)
 
 
+# --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
                   nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
     sp = POKEDEX[name]
     if nature is None:
         nature = random.choice(list(NATURES.keys()))
     ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
-    return Pokemon(species=sp, max_hp=sp.base_hp, xp=0, burned=False,
-                   moves=ms, nickname=nickname, nature=nature)
+
+    pkmn = Pokemon(species=sp, xp=0, burned=False, moves=ms,
+                   nickname=nickname, nature=nature)
+    recompute_stats(pkmn)     # sets max_hp & stats based on xp->level
+    pkmn.apply_nature()       # apply nature AFTER base calc
+    return pkmn
+
 
 
 def createWildPokemon(name: str) -> Pokemon:
@@ -193,8 +251,11 @@ def createWildPokemon(name: str) -> Pokemon:
     moveset = random.sample(sp.moves_level, 4)
     ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
     xp = random.randint(0, 700)
-    return Pokemon(species=sp, max_hp=sp.base_hp, xp=xp, burned=False, moves=ms, nature=nature)
-
+    pkmn = Pokemon(species=sp, xp=xp, burned=False, moves=ms,
+                    nature=nature)
+    recompute_stats(pkmn)
+    pkmn.apply_nature()
+    return pkmn
 
 # ---------- Damage helpers ----------
 def stab_power(move: PokemonMove, attacker: Pokemon) -> float:

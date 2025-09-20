@@ -3,6 +3,7 @@ from pathlib import Path
 from characterCreator import Character, ALL_CHARACTERS
 from characterCreator import build_anim_surfs, first_feet_collision
 from sheetModifier import SpriteSheetModifier
+import bank as bnk
 
 # --- Base Data ----
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png",
@@ -37,22 +38,45 @@ Animations = {
 }
 
 # --- load spritesheet + flat list of frames (0..9) ---
-sheet_img = pygame.image.load("png_Files/newSpriteSheet.png").convert_alpha()
+
 
 # --- TUNE THESE THREE FIRST ---
 
-MARGIN_X = 9  # left border before the first 16x16 cell
-MARGIN_Y = 34  # top header height before the first 16x16 cell (guess; bump until it lines up)
-GAP_X    = 1   # horizontal spacing between cells (common on sheets like yours)
-GAP_Y    = 1  # vertical spacing (often 0)
 
 
-TILE_W = TILE_H = 16
-SCALE = 1
+
 
 # Grab ONLY the first row (row=0). If your real first sprites are a bit lower,
 # change row to 1 or 2 after you've set MARGIN_Y correctly.
+def PkMnBackFrames(i: int):
+    TILE_W = TILE_H = 34
+    SCALE = 1
+    MARGIN_X = 1  # left border before the first 16x16 cell
+    MARGIN_Y = 34  # top header height before the first 16x16 cell (guess; bump until it lines up)
+    GAP_X = 1  # horizontal spacing between cells (common on sheets like yours)
+    GAP_Y = 1
+    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png").convert_alpha()  # vertical spacing (often 0)
+    sheet = SpriteSheetModifier(
+        sheet_img,
+        tile_w=TILE_W, tile_h=TILE_H,
+        margin_x=MARGIN_X,
+        margin_y=MARGIN_Y,
+        gap_x=GAP_X,
+        gap_y=GAP_Y
+    )
+    return sheet.slice_row(row=i, start_col=0, count=None, scale=SCALE)
+
+
+
+
 def row_frames(i: int):
+    TILE_W = TILE_H = 16
+    SCALE = 1
+    MARGIN_X = 9  # left border before the first 16x16 cell
+    MARGIN_Y = 34  # top header height before the first 16x16 cell (guess; bump until it lines up)
+    GAP_X = 1  # horizontal spacing between cells (common on sheets like yours)
+    GAP_Y = 1
+    sheet_img = pygame.image.load("png_Files/newSpriteSheet.png").convert_alpha()# vertical spacing (often 0)
     sheet = SpriteSheetModifier(
         sheet_img,
         tile_w=TILE_W, tile_h=TILE_H,
@@ -62,6 +86,7 @@ def row_frames(i: int):
         gap_y=GAP_Y
     )
     return sheet.slice_row(row=i,start_col=0, count=None, scale=SCALE)
+
 # --- Camera System ---
 useCamera = True
 camera = pygame.Vector2(0,0)
@@ -221,19 +246,8 @@ clock = pygame.time.Clock()
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
-ash_charmander = pkmn.createPokemon("Charmander",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Ember"], pkmn.MOVES["Growl"]], nickname="Pookie")
-ash_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Growl"], pkmn.MOVES["Ember"], pkmn.MOVES["Bubble"]])
-blue_charmander = pkmn.createPokemon("Charmander", [pkmn.MOVES["Tackle"]])
-blue_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"]])
-ash_charmander.add_xp(10000)
-ash_bulbasaur.add_xp(10000)
-
-ash = pkmn.Trainer("Ash",[ash_bulbasaur, ash_charmander], [])
-blue = pkmn.Trainer("Blue",[blue_charmander, blue_bulbasaur], [])
-
-
-player = Player(trainer=ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
-npc1 = NPC1(trainer= blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
+player = Player(trainer=bnk.ash, anim_surfs=anim_surfs, pos=(102,130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
+npc1 = NPC1(trainer= bnk.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---

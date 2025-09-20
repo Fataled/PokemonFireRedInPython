@@ -1,8 +1,7 @@
 import random
-
 import pygame
 
-import pokemon
+from pokemon import recompute_stats
 
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
@@ -12,11 +11,12 @@ pygame.display.set_caption('Pokemon Red')
 import gameLogic as GL
 GL.init_after_display()
 import gameGUI as GUI
+import pokemon
 
 battle_ui_state = "menu"
 clock = GL.clock  # you already have one
 global a, prevMap
-
+prevMap = None
 # put near the top (after globals)
 def end_battle(outcome: str, mainUI):
     """outcome: 'win' | 'loss' | 'escape' """
@@ -75,6 +75,14 @@ def screenLogic(now, mainUI):
     a.disable()
     GL.gameState = "battle"
     GL.useCamera = False
+
+    for PkMn in mainUI.user.party:
+        recompute_stats(PkMn)
+        PkMn.apply_nature()
+
+    for PkMn in mainUI.opponent.party:
+        recompute_stats(PkMn)
+        PkMn.apply_nature()
 
     # intro screen (modal loop that stays responsive)
     if prevMap is None:
@@ -141,6 +149,11 @@ def render_battle_frame(screen, bg_surface, ui, events):
     ui.sync_from_models()
 
     # draw name/Lv/HP labels you set up in BattleUI.__init__
+    backImg = ui.user.party[0].species.backImg
+    frontImg = ui.opponent.party[0].species.frontImg
+    screen.blit(backImg, (20, 117))
+    screen.blit(frontImg, (210, -20))
+
     choice = ui.drawMainScene(screen, events)
 
     # (Optional) HP bars — only if trainers are bound
@@ -152,6 +165,8 @@ def render_battle_frame(screen, bg_surface, ui, events):
 def render_move_frame(screen, bg_surface, ui, events):
     screen.blit(bg_surface, (0, 0))
     ui.sync_from_models()
+    frontImg = ui.opponent.party[0].species.frontImg
+    screen.blit(frontImg, (210, -20))
     choice = ui.drawMovesChoice(screen, events)
     ui.drawMainScene(screen, events)
     renderHP(ui)
