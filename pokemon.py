@@ -242,15 +242,17 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
     crit = random.choices([1.0, 1.5], weights=[0.66, 0.33], k=1)[0]
 
     modifier = rand * stab * type_mult * crit
+    move.power_points  -=1
     return max(1, floor(dmg * modifier))
 
 
 # ---------- Trainer ----------
 class Trainer:
-    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None):
+    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None, battled: Optional[bool] = False):
         self.name = name
         self.party = party
         self.box = box or []
+        self.battled = battled
 
     @property
     def party(self) -> list[Pokemon]:
@@ -345,7 +347,7 @@ class Trainer:
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
     if pokemon.stats["HP"] <= 0:
         print(f"{pokemon.name} has no more HP.")
-        trainer.swap_pokemon(None, True)
+        trainer.swap_pokemon(None, False)
         check_if_pokemon_ded(trainer.party[0], trainer)
     return pokemon
 

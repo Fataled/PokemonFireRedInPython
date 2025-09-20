@@ -1,3 +1,5 @@
+import random
+
 import pygame
 
 import pokemon
@@ -13,16 +15,59 @@ import gameGUI as GUI
 
 battle_ui_state = "menu"
 clock = GL.clock  # you already have one
+global a, prevMap
+
+# put near the top (after globals)
+def end_battle(outcome: str, mainUI):
+    """outcome: 'win' | 'loss' | 'escape' """
+    global battle_ui_state, turn, prevMap, a
+    # mark opponent as battled if you won
+    if outcome == "win":
+        # mainUI.opponent is a Trainer; mark the actual NPC's trainer if needed
+        try:
+            mainUI.opponent.battled = True
+        except Exception:
+            pass
+
+    # restore world
+    GL.gameState = "overworld"
+    if prevMap is not None:
+        GL.BG = prevMap
+    GL.useCamera = True
+    # re-enable NPC 'a' if you disabled it
+    try:
+        a.enable()
+    except Exception:
+        pass
+
+    # reset battle UI state so next battle starts clean
+    battle_ui_state = "menu"
+    turn = 0
+
+def runWorld():
+    cam = GL.camera_rect_centered_on(
+        GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
+        SCREEN_W, SCREEN_H, GL.zoom
+    )
+    view = pygame.Surface((cam.w, cam.h), pygame.SRCALPHA)
+    view.blit(GL.BG.subsurface(cam), (0, 0))
+    for ent in sorted(GL.Entities, key=lambda s: s.rect.bottom):
+        view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
+    screen.blit(pygame.transform.scale(view, (SCREEN_W, SCREEN_H)), (0, 0))
+    pygame.display.flip()
 
 def screenLogic(now, mainUI):
+    global a, prevMap
     pair = GL.interactedWithNPC(now, GL.Entities)
     if not pair:
         return
     a, b = pair
     mainUI.bind_trainers(a.trainer, b.trainer)   # bind once you know them
     print(f"A was {a}, B was {b}")
-    if b.battled:
+    if b.trainer.battled:
         print("you already beat me")
+        GL.BG = prevMap
+        runWorld()
         return
 
     # transition to battle
@@ -32,6 +77,8 @@ def screenLogic(now, mainUI):
     GL.useCamera = False
 
     # intro screen (modal loop that stays responsive)
+    if prevMap is None:
+        prevMap = GL.BG
     GL.BG = GL.MAPS_SURFACES[3]
     introUI = GUI.IntroUI(b)
     intro_start = pygame.time.get_ticks()
@@ -124,6 +171,16 @@ def render_party_frame(screen, bg_surface, ui, events):
     pygame.display.flip()
     return choice_idx
 
+def wait_for_battle_choice(screen, bg, ui):
+    while True:
+        events = pygame.event.get()
+        for e in events:
+            if e.type == pygame.QUIT:
+                return None
+        idx = render_battle_frame(screen, bg, ui, events)
+        if idx is not None:
+            return idx
+
 def wait_for_party_pick(screen, bg, ui):
     while True:
         events = pygame.event.get()
@@ -143,6 +200,7 @@ def wait_for_move_pick(screen, bg, ui):
         idx = render_move_frame(screen, bg, ui, events)
         if idx is not None:
             return idx
+
 
 if __name__ == '__main__':
     run = True
@@ -170,52 +228,94 @@ if __name__ == '__main__':
         screenLogic(now, mainUI)  # pass what it needs
 
         # 3) DRAW
-        if not GL.useCamera or GL.gameState == "battle":
+        if GL.gameState != "battle":
+            runWorld()
+        else:
+            # --- Player turn (even) ---
             if turn % 2 == 0:
                 if battle_ui_state == "menu":
                     GL.BG = GL.MAPS_SURFACES[4]
-                    choice = render_battle_frame(screen, GL.BG, mainUI, events)
+                    choice = wait_for_battle_choice(screen, GL.BG, mainUI)
                     if choice == 1:
                         battle_ui_state = "fight"
                     elif choice == 2:
                         battle_ui_state = "party"
                     elif choice == 3:
                         print("Bag")
+                        # decide if Bag consumes turn; if yes:
+                        # turn += 1; battle_ui_state = "AI turn"
                     elif choice == 4:
                         print("Run")
+                        end_battle("escape", mainUI)
+                        continue
+
 
                 elif battle_ui_state == "party":
                     GL.BG = GL.MAPS_SURFACES[5]
                     idx = wait_for_party_pick(screen, GL.BG, mainUI)
                     if idx is not None:
-                       mainUI.user.swap_pokemon(idx, interactive=False)
-                       mainUI.rebuild_party_widgets()
-                       mainUI.rebuild_move_widgets()
-                       #after picking (or if you implement a Cancel), go back:
-                       battle_ui_state = "menu"
+                        mainUI.user.swap_pokemon(idx, interactive=False)
+                        mainUI.rebuild_party_widgets()
+                        mainUI.rebuild_move_widgets()
+                        # party switch consumes the turn -> hand to AI
+                        turn += 1
+                        battle_ui_state = "AI turn"
 
                 elif battle_ui_state == "fight":
                     GL.BG = GL.MAPS_SURFACES[7]
                     idx = wait_for_move_pick(screen, GL.BG, mainUI)
                     if idx is not None:
-                        dmg = pokemon.finalDamage(mainUI.user.party[0], mainUI.opponent.party[0], mainUI.user.party[0].moves[idx])
+                        dmg = pokemon.finalDamage(
+                            mainUI.user.party[0],
+                            mainUI.opponent.party[0],
+                            mainUI.user.party[0].moves[idx]
+                        )
                         mainUI.opponent.party[0].stats["HP"] -= dmg
+                        if mainUI.opponent.party[0].stats["HP"] <= 0:
+                            mainUI.opponent.party[0].stats["HP"] = 0
+                            if not pokemon.did_party_die(mainUI.opponent):
+                                mainUI.opponent.swap_pokemon(interactive=False)
+                            else:
+                                print("You won")
+                                end_battle("win", mainUI)
+                                # jump to next frame; the outer loop will draw overworld
+                                continue
                         mainUI.sync_from_models()
-                        battle_ui_state = "menu"
+                        # player acted -> pass to AI
+                        turn += 1
+                        battle_ui_state = "AI turn"
 
-                turn += 2
-                continue  # skip overworld draw
+                # NOTE: No unconditional turn++ here.
 
-        # overworld camera path
-        cam = GL.camera_rect_centered_on(
-            GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
-            SCREEN_W, SCREEN_H, GL.zoom
-        )
-        view = pygame.Surface((cam.w, cam.h), pygame.SRCALPHA)
-        view.blit(GL.BG.subsurface(cam), (0, 0))
-        for ent in sorted(GL.Entities, key=lambda s: s.rect.bottom):
-            view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
-        screen.blit(pygame.transform.scale(view, (SCREEN_W, SCREEN_H)), (0, 0))
-        pygame.display.flip()
+            # --- AI turn (odd) ---
+            else:
+                if battle_ui_state == "AI turn":
+                    GL.BG = GL.MAPS_SURFACES[4]
+                    render_battle_frame(screen, GL.BG, mainUI, events)
+                    mv = random.randint(0, len(mainUI.opponent.party[0].moves) - 1)
+                    dmg = pokemon.finalDamage(
+                        mainUI.opponent.party[0],
+                        mainUI.user.party[0],
+                        mainUI.opponent.party[0].moves[mv]
+                    )
+                    mainUI.user.party[0].stats["HP"] -= dmg
+                    if mainUI.user.party[0].stats["HP"] <= 0:
+                        mainUI.user.party[0].stats["HP"] = 0
+                        if pokemon.did_party_die(mainUI.user):
+                            print("You lost")
+                            end_battle("loss", mainUI)
+                            continue
+                        else:
+                            GL.BG = GL.MAPS_SURFACES[5]
+                            idx = wait_for_party_pick(screen, GL.BG, mainUI)
+                            if idx is not None:
+                                mainUI.user.swap_pokemon(idx, interactive=False)
+                                mainUI.rebuild_party_widgets()
+                                mainUI.rebuild_move_widgets()
+
+                    mainUI.sync_from_models()
+                    # AI acted -> return control to player menu
+                    turn += 1
+                    battle_ui_state = "menu"
 
     pygame.quit()

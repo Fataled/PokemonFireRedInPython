@@ -24,7 +24,7 @@ cancel = Button('cancel', (100,217, 200,30), font_path="fonts/PKMN RBYGSC.ttf", 
 
 selectPkMn0 = Button('Charmander', (120,295,80,20),
                     font_path="fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : print('Charmander') )
-PkMnLv0 = Label('Normal', (50,220), font_path="fonts/PKMN RBYGSC.ttf", size=24, color=(0, 0, 0))
+PkMnLv0 = Label('40', (165,245), font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0, 0, 0))
 PkMnHP0 = Label('312/  312', (280,28), font_path="fonts/PKMN RBYGSC.ttf", size=16, color=(0, 0, 0))
 
 clock = pygame.time.Clock()

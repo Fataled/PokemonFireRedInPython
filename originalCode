@@ -35,31 +35,3 @@
                     turn += 1
                     print(f"Your HP: {currentPokemon.HP}")
 
-    def swap_pokemon(self, ai_choice: Optional[int] = None):
-        if not self.party:
-            print("Your party is empty.")
-            return None
-        if len(self.party) == 1:
-            print(f"Only one Pokémon: {self.party[0].name}")
-            return self.party[0]
-
-        while True:
-            if ai_choice is None:
-                try:
-                    print("\nPick a starting Pokémon:")
-                    for idx, p in enumerate(self.party, start=1):
-                        print(f"{idx}. {p.name}")
-                    choice = int(input(f"Enter a number 1-{len(self.party)}: "))
-                except ValueError:
-                    print("Please enter a valid number.")
-            else:
-                choice = ai_choice
-
-            if 1 <= choice <= len(self.party):
-                swap_idx = choice - 1  # convert to 0-based
-                # swap chosen with position 0 (the starter slot)
-                self.party[0], self.party[swap_idx] = self.party[swap_idx], self.party[0]
-                print(f"Starting Pokémon set to: {self.party[0].name}")
-                return self.party[0]
-            else:
-                print(f"Please enter a number between 1 and {len(self.party)}.")

@@ -220,6 +220,9 @@ class BattleUI:
                     font_path="fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 4,bg=None )
 
         self.moveType = Label('', (50,220), font_path="fonts/PKMN RBYGSC.ttf", size=24, color=(0, 0, 0))
+        self.movePP = Label('', (100, 245), font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0, 0, 0))
+        self.moveMaxPP = Label('', (165,245), font_path="fonts/PKMN RBYGSC.ttf", size=20, color=(0, 0, 0))
+
         self._battleWidgets: List[Union[Button, Label]] = [
             self.opponentPKMNName, self.opponentPKMNLV,
             self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP,
@@ -253,14 +256,13 @@ class BattleUI:
             self._selectPkMnWidgets.append(btn)
 
     def _preview_type(self, idx: int) -> None:
-        if not (self.user and self.user.party):
-            return
+        if not (self.user and self.user.party): return
         mon = self.user.party[0]
-        if not (0 <= idx < len(mon.moves)):
-            return
-        mtype = getattr(mon.moves[idx], "type", "?")
-        # assumes self.moveType is a Label made once in __init__
-        self.moveType.set_text(str(mtype))
+        if not (0 <= idx < len(mon.moves)): return
+        mv = mon.moves[idx]
+        self.moveType.set_text(str(getattr(mv, "type", "?")))
+        self.movePP.set_text(str(getattr(mv, "power_points", "?")))
+        self.moveMaxPP.set_text(str(getattr(mv, "max_pp", "?")))
 
     def _rebuild_move_widgets(self) -> None:
         self._selectpkMnMoveWidgets.clear()
@@ -333,6 +335,8 @@ class BattleUI:
 
         # draw the single type label
         self.moveType.draw(screen)
+        self.movePP.draw(screen)
+        self.moveMaxPP.draw(screen)
         return result  # clicked move index or None
 
     def sync_from_models(self) -> None:
