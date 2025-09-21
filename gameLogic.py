@@ -1,3 +1,5 @@
+import random
+
 import pygame
 from pathlib import Path
 from characterCreator import Character, ALL_CHARACTERS
@@ -13,6 +15,8 @@ CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01
     "csv_Files/walkable_PewterCity_int.csv")]
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
 gameState = "overworld"
+
+route01Pkmn = ("Charmander", "Bulbasaur", "Squirtle")
 
 def fit_surface(surf, w, h):
     return pygame.transform.scale(surf, (w, h))
@@ -283,11 +287,11 @@ def switch_map(index, spawn_xy, now_ms):
 
     pygame.display.flip()
 
-def check_what_your_interacting(rect, now_ms):
+def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
     """Call this ONCE per frame, after movement."""
     global last_portal_time
     if now_ms - last_portal_time < PORTAL_COOLDOWN_MS:
-        return
+        return None
     foot_y = rect.bottom - 2
     xs = (rect.centerx,)  # center is enough; use 3 samples if you want
     rows, cols = len(walkable), len(walkable[0])
@@ -298,10 +302,16 @@ def check_what_your_interacting(rect, now_ms):
             if v == 2:  # your portal/door marker
                 print("Touching 2 → switching map")
                 switch_map(index=1, spawn_xy=(174, 562), now_ms=now_ms)
-                return
+                return None
             elif v == 5:
                 print("Touching 5 → switching map")
                 switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
+                return None
+            elif v == 6:
+                if random.randint(0,10) == 1:
+                    rng = random.randint(0, len(route01Pkmn))
+                    wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng])
+                    return wildPkMn
 
 #--- collision for trainers ---
 last_battle_at = -10_000

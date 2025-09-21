@@ -259,7 +259,7 @@ class BattleUI:
     def __init__(self):
         # trainers are bound later to avoid circular imports
         self.user: Optional["pkmn.Trainer"] = None
-        self.opponent: Optional["pkmn.Trainer"] = None
+        self.opponent: Optional[pkmn.Trainer | pkmn.Pokemon] = None
 
         # HUD labels (start as placeholders; filled after bind)
         font = "fonts/PKMN RBYGSC.ttf"  # or None for system font
@@ -311,7 +311,7 @@ class BattleUI:
         self._usefulWidgets: List[Union[Button, Label]] = [self.opponentPKMNName, self.opponentPKMNLV, self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP]
 
     # Bind the models when you have them (e.g., after collision)
-    def bind_trainers(self, user: pkmn.Trainer, opponent: pkmn.Trainer | None = None) -> None:
+    def bind_trainers(self, user: pkmn.Trainer, opponent: pkmn.Trainer| pkmn.Pokemon | None = None) -> None:
         self.user = user
         self.opponent = opponent
         self._rebuild_party_widgets()
@@ -328,7 +328,10 @@ class BattleUI:
         import pokemon as pkmn
 
         p0 = self.user.party[0]
-        e0 = self.opponent.party[0]
+        if self.opponent is pkmn.Trainer:
+            e0 = self.opponent.party[0]
+        else:
+            e0 = self.opponent
 
         self.PKMNHP.set_text(str(p0.stats["HP"]))
         self.PKMNMAXHP.set_text(str(p0.max_hp))
@@ -489,7 +492,7 @@ class IntroUI:
         self.b = opponent_entity
         font = "fonts/PKMN RBYGSC.ttf"
         # multi-line label example
-        self.opponentName = Label(f'{self.b.trainer.name} wants\n\nto fight', (20, 300),
+        self.opponentName = Label(f'{self.b.trainer.name if pkmn.Trainer else self.b.name()} wants\n\nto fight', (20, 300),
                                   size=24, color=(0, 0, 0), font_path=font)
 
     def drawIntro(self, screen: pygame.Surface) -> None:
