@@ -1,20 +1,26 @@
 # gameGUI.py
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, List, Tuple, Union
+import math
+from typing import Optional, List, Tuple, Union
 import pygame
 
-if TYPE_CHECKING:
-    # Only for type checkers; not executed at runtime
-    import pokemon as pkmn
+import pokemon as pkmn
 
 img = pygame.image.load('png_Files/ui_files/_arrowPointerRight.png')
 arrow = pygame.transform.scale(img, (20, 20))
+
+Ad = pygame.image.load('png_Files/ui_files/_arrowPointerDown.png')
+arrowDown = pygame.transform.scale(Ad, (20, 20))
+arrowUp = pygame.transform.rotate(arrowDown, 180)
+arrowLeft = pygame.transform.rotate(arrowUp, 90)
+
 
 _VALID_ANCHORS = {
     "topleft","topright","bottomleft","bottomright",
     "midleft","midright","midtop","midbottom","center"
 }
+PAGE_SIZE = 3
 # ---------- helpers ----------
 def _mkfont(font_path: Optional[str], size: int) -> pygame.font.Font:
     # font_path=None uses a system default
@@ -260,6 +266,7 @@ class BattleUI:
         # trainers are bound later to avoid circular imports
         self.user: Optional["pkmn.Trainer"] = None
         self.opponent: Optional[pkmn.Trainer | pkmn.Pokemon] = None
+        self._item_page = 0
 
         # HUD labels (start as placeholders; filled after bind)
         font = "fonts/PKMN RBYGSC.ttf"  # or None for system font
@@ -305,6 +312,7 @@ class BattleUI:
             self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP,
             self.Fight, self.PkMn, self.Bag, self.Run
         ]
+        self._itemWidgets: List[Union[Button, Label]] = []
         self._selectPkMnWidgets: List[Union[Button, Label]] = []
         self._selectpkMnMoveWidgets: List[Union[Button, Label]] = []# built after bind
         self._menuWidgets: List[Union[Button, Label]]   = [self.opponentPKMNName, self.opponentPKMNLV]
@@ -328,17 +336,30 @@ class BattleUI:
         import pokemon as pkmn
 
         p0 = self.user.party[0]
-        if self.opponent is pkmn.Trainer:
-            e0 = self.opponent.party[0]
-        else:
+
+        if self.opponent is pkmn.Pokemon:
             e0 = self.opponent
+        else:
+            e0 = self.opponent.party[0]
 
         self.PKMNHP.set_text(str(p0.stats["HP"]))
         self.PKMNMAXHP.set_text(str(p0.max_hp))
-        self.PKMNName.set_text(p0.name)
+        self.PKMNName.set_text(p0.nickname if p0.nickname else p0.name)
         self.PKMNLV.set_text(f':L{pkmn.Pokemon.level_from_xp(p0)}')
         self.opponentPKMNName.set_text(e0.name)
         self.opponentPKMNLV.set_text(f':L{pkmn.Pokemon.level_from_xp(e0)}')
+
+    def _total_pages(self) -> int:
+        n = len(self.user.bag)  # dict like {Item: qty}
+        return max(1, math.ceil(n / PAGE_SIZE))
+
+    def _nav_items(self, delta: int) -> None:
+        """delta = -1 for prev, +1 for next"""
+        tp = self._total_pages()
+        self._item_page = max(0, min(self._item_page + delta, tp - 1))
+        self._rebuild_item_widgets()
+
+
 
     def drawContinuousStats(self, screen: pygame.Surface) -> None:
         for w in self._usefulWidgets:
@@ -400,6 +421,23 @@ class BattleUI:
 
         return result
 
+    def drawItemChoice(self, screen: pygame.Surface, events: List[pygame.event.Event]) -> Optional[int]:
+        result = None
+
+        for w in self._itemWidgets:
+            if isinstance(w, Button):
+                for e in events:
+                    w.handle_event(e)
+                if w.last_click_result is not None and result is None:
+                    result = w.last_click_result
+                    w.last_click_result = None
+
+        for w in self._itemWidgets:
+            w.draw(screen)
+
+        return result
+
+
     def drawMenu(self, screen: pygame.Surface) -> None:
         for w in self._menuWidgets:
             w.draw(screen)
@@ -424,6 +462,69 @@ class BattleUI:
             if isinstance(w, Button):
                 w.set_enabled(True)
 
+    def _rebuild_item_widgets(self) -> None:
+        self._itemWidgets.clear()
+        if not self.user:
+            return
+
+        # stable list of (item, qty); sort by name if you want consistent order
+        items_list = list(self.user.bag.items())
+        # items_list = sorted(self.user.bag.items(), key=lambda kv: kv[0].name.lower())
+
+        tp = self._total_pages()
+        page = self._item_page
+
+        start = page * PAGE_SIZE
+        end = start + PAGE_SIZE
+        slice_ = items_list[start:end]
+
+        x, y = 100, 90
+        row_h = 45
+
+        # Build item buttons for the current page
+        for i, (item, qty) in enumerate(slice_):
+            btn = Button(
+                f"{item.name}                                        ",
+                (x, y + i * row_h, 270, 25),
+                on_click=(lambda it=item: it),  # return the item object
+                bg=None,
+            )
+            lbl = Label(f"x{qty}",
+                        (300,90 + i * row_h)
+            )
+            self._itemWidgets.append(btn)
+            self._itemWidgets.append(lbl)
+
+        cancel = Button("cancel", (100,220, 190,25),bg=None, on_click=lambda: 'cancel')
+        self._itemWidgets.append(cancel)
+        # --- Nav buttons + page indicator ---
+        # positions under the list
+        nav_y = y + PAGE_SIZE * row_h + 8
+
+        # Prev (disable if on first page)
+        if page > 0:
+            prev_btn = Button(
+                "",
+                (x+200, nav_y, 20, 20),
+                on_click=(lambda: self._nav_items(-1)),
+                bg=None,
+            )
+            prev_btn.set_text(arrowDown)
+            self._itemWidgets.append(prev_btn)
+
+        # Next (disable if on last page)
+        if page < tp - 1:
+            next_btn = Button(
+                "→",
+                (x + 240, nav_y, 20, 20),
+                on_click=(lambda: self._nav_items(1)),
+                bg=None,
+            )
+            next_btn.set_text(arrowUp)
+            self._itemWidgets.append(next_btn)
+
+
+
     def _rebuild_party_widgets(self) -> None:
         self._selectPkMnWidgets.clear()
         if not self.user:
@@ -431,13 +532,14 @@ class BattleUI:
         x, y = 20, 15
         for i, mon in enumerate(self.user.party):
             btn = Button(
-                f"{i + 1}. {mon.name}",
+                f"{mon.nickname if mon.nickname else mon.name}",
                 (x, y + i * 40, 300, 15),
                 on_click=(lambda idx=i: idx) ,
                 bg=None# return index on click
             )
             self._selectPkMnWidgets.append(btn)
-
+        cancel = Button("cancel", (100,240, 200,25),bg=None, on_click=lambda: 'cancel')
+        self._selectPkMnWidgets.append(cancel)
 
     def _rebuild_move_widgets(self) -> None:
         self._selectpkMnMoveWidgets.clear()
@@ -469,6 +571,10 @@ class BattleUI:
             )
             self._selectpkMnMoveWidgets.append(btn)
 
+        cancel = Button("cancel", (10,290, 80,100), bg=None, on_click=lambda: 'cancel')
+        cancel.set_text(arrowLeft)
+        self._selectpkMnMoveWidgets.append(cancel)
+
         # set an initial preview ONCE (slot 0), not inside the loop
         self._preview_type(0)
 
@@ -478,6 +584,9 @@ class BattleUI:
 
     def rebuild_party_widgets(self):
         self._rebuild_party_widgets()
+
+    def rebuild_item_widgets(self):
+        self._rebuild_item_widgets()
 
 
 

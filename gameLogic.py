@@ -251,13 +251,13 @@ anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
-npc1 = NPC1(trainer= bnk.blue, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
+npc1 = NPC1(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---
 last_portal_time = 0
 PORTAL_COOLDOWN_MS = 500
-BATTLE_COOLDOWN_MS = 5000
+BATTLE_COOLDOWN_MS = 10000
 
 def teleport(entity, xy):
     x, y = map(int, xy)
@@ -308,10 +308,13 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
                 return None
             elif v == 6:
-                if random.randint(0,10) == 1:
+                encounterRate = 0.10
+                if random.random() < encounterRate:
                     rng = random.randint(0, len(route01Pkmn))
-                    wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng])
+                    wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
                     return wildPkMn
+    return None
+
 
 #--- collision for trainers ---
 last_battle_at = -10_000
@@ -333,34 +336,8 @@ def interactedWithNPC(now_ms, group) -> tuple | None:
         return pair
     return None
 
-def wait(delay: float):
-    wait_left = delay
 
-    dt = clock.tick(60)/1000.0
-    if wait_left > 0:
-        wait_left -= dt
-    else:
-        pass
 
-def battleSceneSwap():
-    global BG
-    BG = pygame.image.load(Maps[3]).convert()
-    print("battleSceneSwap 1")
-    pygame.display.flip()
-    wait(2.0)
-    BG = pygame.image.load(Maps[4]).convert()
-    pygame.display.flip()
-    print("battleSceneSwap 2")
-
-def challenged(a, b,):
-    global gameState, useCamera
-    if isinstance(a, Character) and isinstance(b, Character):
-        outcome = pkmn.trainerBattle.startBattle(pkmn.trainerBattle(a.trainer, b.trainer))
-        if outcome:
-            b.battled = True
-        gameState = "overworld"
-        useCamera = True
-        player.enable()
 
 
 

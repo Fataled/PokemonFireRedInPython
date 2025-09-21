@@ -29,6 +29,7 @@ class Species:
     base_spa: int
     base_spd: int
     base_spe: int
+    catchRate: float
     evolves_at: int | None = None
     evolves_to: str | None = None
     ability: str | None = None
@@ -70,7 +71,7 @@ def PkMnFrontFrames(fw: int, fh: int ):
     Color = (255, 0, 0)
     sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Color Front).png")
     sprite_sheet = Ss.SpriteSheet(sheet_img)
-    img = Ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h, origin_col=-0.05, origin_row=0.345*fh)
+    img = Ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h, origin_col=-0.019*fw, origin_row=0.345*fh)
     scaled_img = pygame.transform.scale(img, (180, 180))
     scaled_img.set_colorkey(Color)
     return scaled_img
@@ -82,6 +83,7 @@ POKEDEX: Dict[str, Species] = {
     "Bulbasaur": Species(
         "Bulbasaur", ("Grass","Poison"),
         45, 49, 65, 49, 65, 45,
+        45.0,                 # catchRate
         16, "Ivysaur", None,
         moves_lvl={
             1:  _moves("Tackle", "Growl"),
@@ -105,6 +107,7 @@ POKEDEX: Dict[str, Species] = {
     "Ivysaur": Species(
         "Ivysaur", ("Grass","Poison"),
         60, 62, 80, 63, 65, 60,
+        45.0,                 # catchRate
         32, "Venusaur", None,
         moves_lvl={
             1:  _moves("Tackle", "Growl", "Leech Seed"),
@@ -127,6 +130,7 @@ POKEDEX: Dict[str, Species] = {
     "Venusaur": Species(
         "Venusaur", ("Grass","Poison"),
         80, 82, 100, 83, 100, 80,
+        45.0,                 # catchRate
         None, None, None,
         moves_lvl={
             1:  _moves("Tackle", "Growl", "Leech Seed"),
@@ -151,6 +155,7 @@ POKEDEX: Dict[str, Species] = {
     "Charmander": Species(
         "Charmander", ("Fire",),
         39, 52, 60, 43, 50, 65,
+        45.0,                 # catchRate
         16, "Charmeleon", None,
         moves_lvl={
             1:  _moves("Scratch", "Growl"),
@@ -174,6 +179,7 @@ POKEDEX: Dict[str, Species] = {
     "Charmeleon": Species(
         "Charmeleon", ("Fire",),
         58, 64, 80, 58, 65, 80,
+        45.0,                 # catchRate
         36, "Charizard", None,
         moves_lvl={
             1:  _moves("Scratch", "Growl", "Ember"),
@@ -196,6 +202,7 @@ POKEDEX: Dict[str, Species] = {
     "Charizard": Species(
         "Charizard", ("Fire","Flying"),
         78, 84, 109, 78, 85, 100,
+        45.0,                 # catchRate
         None, None, None,
         moves_lvl={
             1:  _moves("Scratch", "Growl", "Ember"),
@@ -221,6 +228,7 @@ POKEDEX: Dict[str, Species] = {
     "Squirtle": Species(
         "Squirtle", ("Water",),
         44, 48, 50, 65, 64, 43,
+        45.0,                 # catchRate
         16, "Wartortle", None,
         moves_lvl={
             1:  _moves("Tackle", "Tail Whip"),
@@ -244,6 +252,7 @@ POKEDEX: Dict[str, Species] = {
     "Wartortle": Species(
         "Wartortle", ("Water",),
         59, 63, 65, 80, 80, 58,
+        45.0,                 # catchRate
         36, "Blastoise", None,
         moves_lvl={
             1:  _moves("Tackle", "Tail Whip", "Bubble"),
@@ -266,6 +275,7 @@ POKEDEX: Dict[str, Species] = {
     "Blastoise": Species(
         "Blastoise", ("Water",),
         79, 83, 85, 100, 105, 78,
+        45.0,                 # catchRate
         None, None, None,
         moves_lvl={
             1:  _moves("Tackle", "Tail Whip", "Bubble"),

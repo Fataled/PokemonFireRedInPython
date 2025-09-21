@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import random
-from dataclasses import field
 from itertools import chain
 from math import floor
 from typing import Sequence, get_origin, Iterable, Iterator, List
 
+import pkmnItems
 # ---- external registries you already have ----
 from pokeDex import *
 from pokemonMoves import *
@@ -72,6 +72,9 @@ DEFAULT_IVS = {"HP": 0, "Atk": 0, "Def": 0, "SpA": 0, "SpD": 0, "Spe": 0}
 STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Spe")
 levelCap = 100
 
+def clamp(value, min_value, max_value):
+    return max(min(value, max_value), min_value)
+
 def _floor(x: float) -> int:
     return int(x // 1)
 
@@ -108,6 +111,7 @@ def recompute_stats(p) -> None:
                     "Atk": atk, "Def": dfn, "SpA": spa, "SpD": spd, "Spe": spe})
 
     if old_max and old_hp is not None:
+        # noinspection PyTypeChecker
         ratio = max(0.0, min(1.0, old_hp / float(old_max)))
         p.stats["HP"] = max(0, int(round(new_max * ratio)))
     else:
@@ -215,6 +219,7 @@ class Pokemon:
         lvl = self.level_from_xp()
         return 0 if lvl >= levelCap else (lvl * 100) - self.xp
 
+    # noinspection PyTypeChecker
     def apply_nature(self) -> None:  # <-- renamed & mutates
         if not self.nature or self.nature not in NATURES:
             return
@@ -274,13 +279,16 @@ def pick_random_levelup_moves(species, level: int, k: int = 2, rng: random.Rando
     return r.sample(pool, k)
 
 
-def createWildPokemon(name: str) -> Pokemon:
+def createWildPokemon(name: str, LzZone: int) -> Pokemon:
     sp = POKEDEX[name]
     nature = random.choice(list(NATURES.keys()))
 
     pkmn = Pokemon(species=sp, xp=0, burned=False, moves=[],
                     nature=nature)
-    pkmn.add_xp(random.randint(0, 700))
+
+    min_xp = LzZone * 100
+    max_xp = (LzZone + 10) * 100
+    pkmn.add_xp(random.randint(min_xp, max_xp))
 
     moveset = pick_random_levelup_moves(sp, pkmn.level_from_xp())
     ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
@@ -300,7 +308,9 @@ def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
 
 
 def effectiveness(move: PokemonMove, target: Pokemon,
-                  chart: Dict[str, Dict[str, float]] = type_chart) -> float:
+                  chart=None) -> float:
+    if chart is None:
+        chart = type_chart
     if not isinstance(target, Pokemon):
         raise TypeError(f"target must be Pokemon, got {type(target).__name__}")
     row = chart.get(move.type, {})
@@ -344,12 +354,13 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
 
 # ---------- Trainer ----------
 class Trainer:
-    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None, battled: Optional[bool] = False,  battleImg: Optional[pygame.Surface] = None):
+    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None, battled: Optional[bool] = False,  battleImg: Optional[pygame.Surface] = None, bag: Optional[dict[pkmnItems.Items, int]] = None) -> None:
         self.name = name
         self.party = party
         self.box = box or []
         self.battled = battled
         self.battleImg = battleImg
+        self.bag = bag
 
     @property
     def party(self) -> list[Pokemon]:
@@ -476,7 +487,60 @@ class Trainer:
                 if old_max and old_hp is not None:
                     p.stats["HP"] = max(1, int(round(p.max_hp * max(0.0, min(1.0, ratio)))))
 
+    def catchPkMn(self, pokemon: Pokemon, ballChosen: pkmnItems.Items):
+        import gameLogic as Gl
+        if Gl.gameState == 'battle':
+            return "You cannot catch another Trainers pokemon... You monster"
+        if not ballChosen.itemType == 'pokeball':
+            return print(f"not a pokeball, {ballChosen.itemType}")
+        catchRate = pokemon.species.catchRate
+        pokeball = self.bag.get(ballChosen)
+        if pokeball <= 0:
+            self.bag[ballChosen] = 0
+            return print(f"You have no {ballChosen.name}")
+        pokeball -= 1
+        rng = catchRate * ballChosen.catchRateModifier
+        rng = rng/225.0
 
+        if random.random() < rng:
+            if self.partySize() < 6:
+                self.add_pokemon(pokemon)
+                return print(f"You have {pokemon.name} pokemon in your party")
+            else:
+                self.move_to_box(pokemon)
+                return print(f"You have {pokemon.name} pokemon in your box")
+        return print(f"failed to catch {pokemon.name}")
+
+    def healPkMn(self, potionChosen: pkmnItems.Items, chosenPokemon = 0):
+        if not potionChosen.itemType == 'potion':
+            return
+        if self.bag.get(potionChosen) <= 0:
+            self.bag[potionChosen] = 0
+            return
+        if potionChosen.healPercentage is not None:
+            healPercent = potionChosen.healPercentage
+            healAmount = (self.party[chosenPokemon].max_hp / healPercent) * 100
+            self.party[chosenPokemon].stats["HP"] += healAmount
+            self.party[chosenPokemon].stats['HP'] = clamp(self.party[chosenPokemon].stats["HP"], 0, self.party[chosenPokemon].max_hp)
+            self.bag[potionChosen] -=1
+        healAmount = potionChosen.healValue
+        self.party[chosenPokemon].stats["HP"] += healAmount
+        self.party[chosenPokemon].stats['HP'] = clamp(self.party[chosenPokemon].stats["HP"], 0, max_value=self.party[chosenPokemon].max_hp)
+        self.bag[potionChosen] -= 1
+
+    def revivePkMn(self, reviveChosen: pkmnItems.Items, chosenPokemon: int):
+        if not reviveChosen.itemType == 'revive':
+            return
+        if self.bag.get(reviveChosen) <= 0:
+            self.bag[reviveChosen] = 0
+            return
+        if not self.party[chosenPokemon].stats["HP"] == 0:
+            return
+        if reviveChosen.name == 'Max Revive':
+            self.party[chosenPokemon].stats["HP"] = self.party[chosenPokemon].max_hp
+            self.bag[reviveChosen] -= 1
+        self.party[chosenPokemon].stats["HP"] = int(self.party[chosenPokemon].max_hp * 0.5)
+        self.bag[reviveChosen] -= 1
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:
     if pokemon.stats["HP"] <= 0:
