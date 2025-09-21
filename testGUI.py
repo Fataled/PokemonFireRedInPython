@@ -4,6 +4,7 @@ import bank
 import spriteSheet
 from gameGUI import Label, Button  # your custom UI classes
 import spriteSheet as ss
+import pokemon as pkmn
 
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400

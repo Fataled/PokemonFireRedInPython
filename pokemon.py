@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import random
 from dataclasses import field
+from itertools import chain
 from math import floor
-from typing import Sequence, get_origin, Iterable, Iterator
+from typing import Sequence, get_origin, Iterable, Iterator, List
 
 # ---- external registries you already have ----
 from pokeDex import *
@@ -245,16 +246,48 @@ def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
     pkmn.apply_nature()       # apply nature AFTER base calc
     return pkmn
 
+#--- create wild pokemon ---
+
+
+def levelup_pool(species, level: int) -> List[Pm.PokemonMove]:
+    """All unique level-up moves the species could know at <= level."""
+    # collect all moves at levels <= current
+    pool = list(chain.from_iterable(
+        moves for lvl, moves in species.moves_lvl.items() if lvl <= level
+    ))
+    # dedupe by move name (PokemonMove isn’t hashable by default)
+    seen = set()
+    unique: List[Pm.PokemonMove] = []
+    for mv in pool:
+        if mv.name not in seen:
+            unique.append(mv)
+            seen.add(mv.name)
+    return unique
+
+def pick_random_levelup_moves(species, level: int, k: int = 2, rng: random.Random | None = None) -> List[Pm.PokemonMove]:
+    """Pick up to k random moves from the species' level-up learnset available at <= level."""
+    pool = levelup_pool(species, level)
+    if not pool:
+        return []
+    r = rng or random
+    k = min(k, len(pool))
+    return r.sample(pool, k)
 
 
 def createWildPokemon(name: str) -> Pokemon:
     sp = POKEDEX[name]
     nature = random.choice(list(NATURES.keys()))
-    moveset = random.sample(sp.moves_level, 4)
-    ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
-    xp = random.randint(0, 700)
-    pkmn = Pokemon(species=sp, xp=xp, burned=False, moves=ms,
+
+    pkmn = Pokemon(species=sp, xp=0, burned=False, moves=[],
                     nature=nature)
+    pkmn.add_xp(random.randint(0, 700))
+
+    moveset = pick_random_levelup_moves(sp, pkmn.level_from_xp())
+    ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
+    pkmn.moves = ms
+    for i in range(2):
+        ms = random.choice(sp.moves_tm)
+        pkmn.moves.add(ms)
     recompute_stats(pkmn)
     pkmn.apply_nature()
     return pkmn
