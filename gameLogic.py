@@ -272,7 +272,7 @@ def switch_map(index, spawn_xy, now_ms):
     walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[index])
 
     # 2) load new background
-    BG = pygame.image.load(MAPS_SURFACES[index]).convert()
+    BG = (MAPS_SURFACES[index])
 
     # 3) update world rects
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
