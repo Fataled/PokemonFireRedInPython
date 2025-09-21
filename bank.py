@@ -28,9 +28,3 @@ player = pkmn.Trainer("Ash", [venasaur_test, ash_bulbasaur, ash_charmander], [],
 blue = pkmn.Trainer("Blue",[venasaur_test, blue_bulbasaur], [],False, TrainerImgs(4,12))
 
 #Brock is 7
-
-
-
-
-
-print(ash_charmander.stats)

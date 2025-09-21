@@ -229,6 +229,8 @@ class Pokemon:
         self.stats.update(s)
 
 
+
+
 # --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
                   nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
@@ -332,6 +334,9 @@ class Trainer:
                 raise TypeError(f"party[{i}] missing required Pokemon attributes")
         self._party = seq
 
+    def partySize(self):
+        return len(self._party)
+
     def swap_pokemon(self, idx: int | None = None, interactive: bool = True) -> bool | None:
         if idx is not None:
             if not (0 <= idx < len(self.party)):
@@ -404,6 +409,40 @@ class Trainer:
                 self.swap_pokemon(i, False)
                 return self.party[0]
         return None
+
+    def evolvePkMn(self):
+        """
+        Evolve any party mon that meets its level requirement.
+        Assumes Species has: evolves_at: Optional[int], evolves_to: Optional[str]
+        """
+        for p in self.party:
+            ea = getattr(p.species, "evolves_at", None)
+            et = getattr(p.species, "evolves_to", None)
+
+            # skip if no level-based evolution
+            if ea is None or et is None:
+                continue
+
+            if p.level_from_xp() >= ea:
+                # preserve current HP ratio
+                old_max = p.max_hp if getattr(p, "max_hp", 0) > 0 else None
+                old_hp = p.stats.get("HP", None) if getattr(p, "stats", None) else None
+                ratio = (old_hp / old_max) if (old_hp is not None and old_max) else 1.0
+
+                # evolve species
+                p.species = POKEDEX[et]
+
+                # refresh base_stats if you store them per species
+                try:
+                    p.base_stats = dict(p.species.stats())
+                except Exception:
+                    pass
+
+                # recompute stats, then restore HP %
+                recompute_stats(p)
+                if old_max and old_hp is not None:
+                    p.stats["HP"] = max(1, int(round(p.max_hp * max(0.0, min(1.0, ratio)))))
+
 
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Pokemon:

@@ -18,6 +18,7 @@ clock = GL.clock  # you already have one
 global a,b, prevMap
 prevMap = None
 # put near the top (after globals)
+
 def end_battle(outcome: str, mainUI):
     """outcome: 'win' | 'loss' | 'escape' """
     global battle_ui_state, turn, prevMap, a
@@ -45,6 +46,7 @@ def end_battle(outcome: str, mainUI):
     turn = 0
 
 def runWorld():
+    bnk.player.evolvePkMn()
     cam = GL.camera_rect_centered_on(
         GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
         SCREEN_W, SCREEN_H, GL.zoom
@@ -84,11 +86,19 @@ def screenLogic(now, mainUI):
         recompute_stats(PkMn)
         PkMn.apply_nature()
 
+
     # intro screen (modal loop that stays responsive)
     if prevMap is None:
         prevMap = GL.BG
     GL.BG = GL.MAPS_SURFACES[3]
     introUI = GUI.IntroUI(b)
+
+    noPkMnImg = pygame.image.load("png_Files/ui_files/_noPokemonInSlot.png")
+    scaledNone = pygame.transform.scale(noPkMnImg, (30,30))
+
+    AlivePkMnImg = pygame.image.load("png_Files/ui_files/_alivePokemon.png")
+    scaledAlive = pygame.transform.scale(AlivePkMnImg, (30, 30))
+
     intro_start = pygame.time.get_ticks()
     while pygame.time.get_ticks() - intro_start < 2000:
         evs = pygame.event.get()
@@ -99,6 +109,17 @@ def screenLogic(now, mainUI):
         introUI.drawIntro(screen)
         screen.blit(b.trainer.battleImg, (210,0))
         screen.blit(bnk.player.battleImg, (20, 120))
+
+        for i in range(6):
+            screen.blit(scaledNone, (55 + i * 20, 40))
+            screen.blit(scaledNone, (212 + i * 20, 216))
+
+        for PkMn in range(mainUI.user.partySize()):
+            screen.blit(scaledAlive, (212 + PkMn * 20, 216))
+
+        for PkMn in range(mainUI.opponent.partySize()):
+            screen.blit(scaledAlive, (55 + PkMn * 20, 40))
+
         pygame.display.flip()
 
     # switch to battle bg
@@ -170,7 +191,7 @@ def render_move_frame(screen, bg_surface, ui, events):
     frontImg = ui.opponent.party[0].species.frontImg
     screen.blit(frontImg, (210, -20))
     choice = ui.drawMovesChoice(screen, events)
-    ui.drawMainScene(screen, events)
+    ui.drawContinuousStats(screen)
     renderHP(ui)
     pygame.display.flip()
     return choice

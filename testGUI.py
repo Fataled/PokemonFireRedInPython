@@ -45,6 +45,9 @@ def TrainerImgs(fw: int, fh: int ):
     scaled_img.set_colorkey(Color)
     return scaled_img
 
+img = pygame.image.load("png_Files/ui_files/_arrowPointerRight.png")
+scaled = pygame.transform.scale(img, (20, 20))
+
 
 # UI
 opponentName = Label(f'Blue wants'+'\n \nto fight', (20, 300), size=24, color=(0, 0, 0), font_path="fonts/PKMN RBYGSC.ttf")
@@ -63,6 +66,7 @@ PkMnLv0 = Label('40', (165,245), font_path="fonts/PKMN RBYGSC.ttf", size=20, col
 PkMnHP0 = Label('312/  312', (280,28), font_path="fonts/PKMN RBYGSC.ttf", size=16, color=(0, 0, 0))
 
 clock = pygame.time.Clock()
+llll = 6
 
 def main():
     run = True
@@ -82,7 +86,8 @@ def main():
         screen.blit(BG, (0, 0))
        # screen.blit(PkMnBackFrames(0,11), (20, 120))
       #  screen.blit(PkMnFrontFrames(5,0), (210, 0))
-        screen.blit(TrainerImgs(5, 12), (20, 120))
+        for i in range(6):
+            screen.blit(scaled, (55 + i * 20, 40))
         #selectPkMn0.draw(screen)
         #PkMnLv0.draw(screen)
         #PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons
