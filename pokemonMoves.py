@@ -1,6 +1,4 @@
 from __future__ import annotations
-
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
@@ -62,6 +60,7 @@ class PokemonMove:
     power_points: int
     max_pp: int
     effect: Optional[str| StageEffect] = None
+
 
     def __post_init__(self):
         self.type = self.type.capitalize()

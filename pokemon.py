@@ -261,6 +261,21 @@ class Pokemon:
             self.effStats[stat] = (self.stats[stat] * num) // den
         target.effStats[stat] = (target.stats[stat] * num) // den
 
+    def dealStatusDMG(self):
+        if self.statusConditions['Burn']:
+            self.stats['HP'] -= 0.0125 * self.max_hp
+            self.stats['HP'] = int(self.stats['HP'])
+
+        if self.statusConditions['Poison']:
+            self.stats['HP'] -= 0.0125 * self.max_hp
+            self.stats['HP'] = int(self.stats['HP'])
+
+        if self.statusConditions['Sleep']:
+            turns = 2 #Put the turn skip here and cooldown
+
+        if self.statusConditions['Frozen']:
+            turns = 1 #Put possible turn skip
+
 # --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
                   nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
