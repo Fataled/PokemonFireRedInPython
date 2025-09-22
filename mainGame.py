@@ -332,7 +332,6 @@ def trainerBattleSequence():
 
             # Start-of-turn status (sleep returns True if action is lost)
             if you.tick_status_start_of_turn():
-                print("You r sleep")
                 mainUI.sync_from_models()
                 turn += 1
                 battle_ui_state = "menu"  # hand control back to player
@@ -385,7 +384,6 @@ def trainerBattleSequence():
 
         # Start-of-turn status (sleep returns True if action is lost)
         if foe.tick_status_start_of_turn():
-            print("sleepy time")
             if not did_party_die(mainUI.opponent):
                 mainUI.opponent.swap_pokemon(interactive=False)
             mainUI.sync_from_models()
