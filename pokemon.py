@@ -436,6 +436,13 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
             recoilDmg = recoil(dmg, value)
             attacker.stats['HP'] -= recoilDmg
             attacker.stats['HP'] = int(attacker.stats['HP'])
+
+        elif "Burn" in move.effect:
+            s = move.effect
+            word, value = s.split(" ")
+            word, value = word, float(value)
+            burnPkMn(target, value)
+
     if not apply_effect_structured(move.effect, attacker, target):
 
         pass

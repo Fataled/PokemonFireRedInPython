@@ -2,7 +2,6 @@ import random
 import pygame
 
 import pkmnItems
-import pokemonMoves
 from pokemon import recompute_stats
 
 pygame.init()
@@ -316,6 +315,7 @@ def trainerBattleSequence():
                         pokemon.Trainer.revivePkMn(mainUI.user, idx, pokemonChosen)
                         mainUI.sync_from_models()
                         turn += 1
+                        pokemon.Pokemon.dealStatusDMG(mainUI.user.party[0])
                         battle_ui_state = "AI turn"
                 elif idx == 'cancel':
                     battle_ui_state = "menu"
@@ -342,6 +342,7 @@ def trainerBattleSequence():
                             return
                     mainUI.sync_from_models()
                     turn += 1
+                    pokemon.Pokemon.dealStatusDMG(mainUI.opponent.party[0])
                     battle_ui_state = "AI turn"
                 elif idx == 'cancel':
                     battle_ui_state = "menu"

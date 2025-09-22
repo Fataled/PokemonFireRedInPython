@@ -108,7 +108,7 @@ MOVES = {
     "Mega Drain":    M("Mega Drain", "Grass", "Special", 40, 100, 15, 15, "Heals 50% of damage dealt."),
 
     # --- Fire ---
-    "Ember":         M("Ember", "Fire", "Special", 40, 100, 25, 25, "10% chance to burn."),
+    "Ember":         M("Ember", "Fire", "Special", 40, 100, 25, 25, "Burn 1"),
     "Flamethrower":  M("Flamethrower", "Fire", "Special", 90, 100, 15, 15, "10% chance to burn."),
     "Fire Spin":     M("Fire Spin", "Fire", "Special", 35,  85, 15, 15, "Traps target for 4–5 turns."),
     "Fire Blast":    M("Fire Blast", "Fire", "Special", 110, 85, 5,  5,  "10% chance to burn."),
