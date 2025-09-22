@@ -100,10 +100,10 @@ MOVES = {
     # --- Grass ---
     "Leech Seed":    M("Leech Seed", "Grass", "Status", 0,  90, 10, 10, "Seeds target; drains 1/8 HP each turn."),
     "Vine Whip":     M("Vine Whip", "Grass", "Physical", 45, 100, 25, 25),
-    "PoisonPowder":  M("PoisonPowder", "Poison", "Status", 0, 75, 35, 35, "Poisons target."),
+    "PoisonPowder":  M("Poison Powder", "Poison", "Status", 0, 75, 35, 35, "Poisons 1"),
     "Razor Leaf":    M("Razor Leaf", "Grass", "Physical", 55, 95, 25, 25, "High critical-hit ratio."),
     "Growth":        M("Growth", "Normal", "Status",    0, 100, 20, 20, SelfSpARaise),
-    "Sleep Powder":  M("Sleep Powder", "Grass", "Status", 0, 75, 15, 15, "Puts target to sleep."),
+    "Sleep Powder":  M("Sleep Powder", "Grass", "Status", 0, 75, 15, 15, "Sleep 2."),
     "SolarBeam":     M("SolarBeam", "Grass", "Special", 120, 100, 10, 10, "Charges turn 1; hits turn 2 (no charge in sun)."),
     "Mega Drain":    M("Mega Drain", "Grass", "Special", 40, 100, 15, 15, "Heals 50% of damage dealt."),
 
@@ -119,8 +119,8 @@ MOVES = {
     "Water Gun":     M("Water Gun", "Water", "Special", 40, 100, 25, 25),
     "BubbleBeam":    M("BubbleBeam", "Water", "Special", 65, 100, 20, 20, "10% chance to lower Speed."),
     "Hydro Pump":    M("Hydro Pump", "Water", "Special", 110, 80, 5,  5),
-    "Ice Beam":      M("Ice Beam", "Ice", "Special", 90, 100, 10, 10, "10% chance to freeze."),
-    "Blizzard":      M("Blizzard", "Ice", "Special", 110, 70, 5,  5,  "10% chance to freeze."),
+    "Ice Beam":      M("Ice Beam", "Ice", "Special", 90, 100, 10, 10, "Freeze 0.1"),
+    "Blizzard":      M("Blizzard", "Ice", "Special", 110, 70, 5,  5,  "Freeze 0.1"),
     "Surf":          M("Surf", "Water", "Special", 90, 100, 15, 15),
 
     # --- Ground/Rock/Flying ---

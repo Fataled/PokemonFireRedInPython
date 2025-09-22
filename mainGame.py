@@ -2,6 +2,7 @@ import random
 import pygame
 
 import pkmnItems
+from fileconversion import map_name
 from pokemon import recompute_stats
 
 pygame.init()
@@ -298,6 +299,7 @@ def trainerBattleSequence():
         elif battle_ui_state == "bag":
             GL.BG = GL.MAPS_SURFACES[6]
             idx = wait_for_item_pick(screen, GL.BG, mainUI)
+
             if idx is not None:
                 if isinstance(idx, pkmnItems.Items):
                     if idx.itemType == 'pokeball':
@@ -312,77 +314,118 @@ def trainerBattleSequence():
                     elif idx.itemType == 'revive':
                         GL.BG = GL.MAPS_SURFACES[5]
                         pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
-                        pokemon.Trainer.revivePkMn(mainUI.user, idx, pokemonChosen)
-                        mainUI.sync_from_models()
-                        turn += 1
-                        pokemon.Pokemon.dealStatusDMG(mainUI.user.party[0])
-                        battle_ui_state = "AI turn"
+                        if pokemonChosen == 'cancel':
+                            battle_ui_state = 'menu'
+                        elif isinstance(pokemonChosen, int):
+                            pokemon.Trainer.revivePkMn(mainUI.user, idx, pokemonChosen)
+                            mainUI.sync_from_models()
+                            turn += 1
+                            battle_ui_state = "AI turn"
                 elif idx == 'cancel':
                     battle_ui_state = "menu"
 
         elif battle_ui_state == "fight":
             GL.BG = GL.MAPS_SURFACES[7]
             idx = wait_for_move_pick(screen, GL.BG, mainUI)
-            if idx is not None:
-                if isinstance(idx, int):
-                    dmg = pokemon.finalDamage(
-                        mainUI.user.party[0],
-                        mainUI.opponent.party[0],
-                        mainUI.user.party[0].moves[idx]
-                    )
-                    mainUI.opponent.party[0].stats["HP"] -= dmg
-                    if mainUI.opponent.party[0].stats["HP"] <= 0:
-                        mainUI.opponent.party[0].stats["HP"] = 0
-                        if not pokemon.did_party_die(mainUI.opponent):
-                            mainUI.opponent.swap_pokemon(interactive=False)
-                        else:
-                            print("You won")
-                            end_battle("win", mainUI)
-                            # jump to next frame; the outer loop will draw overworld
-                            return
-                    mainUI.sync_from_models()
-                    turn += 1
-                    pokemon.Pokemon.dealStatusDMG(mainUI.opponent.party[0])
-                    battle_ui_state = "AI turn"
-                elif idx == 'cancel':
-                    battle_ui_state = "menu"
+
+            foe = mainUI.opponent.party[0]
+            you = mainUI.user.party[0]
+
+            # Start-of-turn status (sleep returns True if action is lost)
+            if you.tick_status_start_of_turn():
+                # “You are fast asleep!”
+                mainUI.sync_from_models()
+                turn += 1
+                battle_ui_state = "menu"  # hand control back to player
+                return
+
+            if you.check_paralysis():
+                mainUI.sync_from_models()
+                battle_ui_state ="AI turn"
+                turn += 1
+                return
+
+            if idx is None:
+                # nothing picked this frame; stay in 'fight'
+                pass
+
+            elif idx == 'cancel':
+                # go back to the main menu
+                battle_ui_state = "menu"
+
+            elif isinstance(idx, int):
+                # a move index was chosen
+                dmg = pokemon.finalDamage(
+                    mainUI.user.party[0],
+                    mainUI.opponent.party[0],
+                    mainUI.user.party[0].moves[idx]
+                )
+                mainUI.opponent.party[0].stats["HP"] -= dmg
+                if mainUI.opponent.party[0].stats["HP"] <= 0:
+                    mainUI.opponent.party[0].stats["HP"] = 0
+                    if not pokemon.did_party_die(mainUI.opponent):
+                        mainUI.opponent.swap_pokemon(interactive=False)
+                    else:
+                        print("You won")
+                        end_battle("win", mainUI)
+                        return  # leave the sequence immediately
+
+                mainUI.sync_from_models()
+                turn += 1
+                battle_ui_state = "AI turn"
 
         # NOTE: No unconditional turn++ here.
 
     # --- AI turn (odd) ---
-    else:
-        if battle_ui_state == "AI turn":
-            GL.BG = GL.MAPS_SURFACES[4]
-            render_battle_frame(screen, GL.BG, mainUI, events)
-            waitTime = pygame.time.get_ticks()
-            while pygame.time.get_ticks() - waitTime < 1000:
-                mv = random.randint(0, len(mainUI.opponent.party[0].moves) - 1)
-                dmg = pokemon.finalDamage(
-                    mainUI.opponent.party[0],
-                    mainUI.user.party[0],
-                    mainUI.opponent.party[0].moves[mv]
-                )
-                mainUI.user.party[0].stats["HP"] -= dmg
-                if mainUI.user.party[0].stats["HP"] <= 0:
-                    mainUI.user.party[0].stats["HP"] = 0
-                    if pokemon.did_party_die(mainUI.user):
-                        print("You lost")
-                        end_battle("loss", mainUI)
-                        return
-                    else:
-                        GL.BG = GL.MAPS_SURFACES[5]
-                        idx = wait_for_party_pick(screen, GL.BG, mainUI)
-                        if idx is not None:
-                            mainUI.user.swap_pokemon(idx, interactive=False)
-                            mainUI.rebuild_party_widgets()
-                            mainUI.rebuild_move_widgets()
+    elif battle_ui_state == "AI turn":
+        GL.BG = GL.MAPS_SURFACES[4]
+        render_battle_frame(screen, GL.BG, mainUI, events)
 
-                mainUI.sync_from_models()
-                # AI acted -> return control to player menu
-                turn += 1
-                waitTime = pygame.time.get_ticks()
-                while pygame.time.get_ticks() - waitTime < 1000:
-                    battle_ui_state = "menu"
+        foe = mainUI.opponent.party[0]
+        you = mainUI.user.party[0]
+
+        # Start-of-turn status (sleep returns True if action is lost)
+        if foe.tick_status_start_of_turn():
+            # “Foe is fast asleep!”
+            mainUI.sync_from_models()
+            turn += 1
+            battle_ui_state = "menu"  # hand control back to player
+            return
+
+        if foe.check_paralysis():
+            mainUI.sync_from_models()
+            battle_ui_state = "AI turn"
+            turn += 1
+            return
+
+        # --- AI picks one move and acts (no while time-waits) ---
+        mv = random.randrange(len(foe.moves))
+        dmg = pokemon.finalDamage(foe, you, foe.moves[mv])
+        you.stats["HP"] -= dmg
+
+        if you.stats["HP"] <= 0:
+            you.stats["HP"] = 0
+            if pokemon.did_party_die(mainUI.user):
+                print("You lost")
+                end_battle("loss", mainUI)
+                return
+            else:
+                GL.BG = GL.MAPS_SURFACES[5]
+                idx = wait_for_party_pick(screen, GL.BG, mainUI)
+                if isinstance(idx, int):
+                    mainUI.user.swap_pokemon(idx, interactive=False)
+                    mainUI.rebuild_party_widgets()
+                    mainUI.rebuild_move_widgets()
+
+        # End-of-turn status (burn/poison chip, etc.)
+        foe.tick_status_end_of_turn()
+        you.tick_status_end_of_turn()
+
+        mainUI.sync_from_models()
+        turn += 1
+        battle_ui_state = "menu"
+
+
 
 def wildPkMnBattleSequence(opponent: pokemon.Pokemon):
     global turn, battle_ui_state,prevMap
@@ -563,8 +606,6 @@ if __name__ == '__main__':
         if colCheck is not None:
             GL.gameState = "wild"
         screenLogic(now, mainUI)  # pass what it needs
-
-
 
         # 3) DRAW
         if GL.gameState == "overworld":

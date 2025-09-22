@@ -79,16 +79,16 @@ STAT_KEY = {
     "Accuracy": "Acc",
     "Evasion": "Eva",
 }
-Status_Conditions = {"Burn": False, "Sleep": False, "Paralyze": False, "Poison": False, "Frozen": False}
+Status_Conditions = {"Burn": False, "Sleep": 0, "Paralyze": 0, "Poison": False, "Frozen": 0, "Flinch": 0, "Confusion": 0}
 # e.g. "Lowers target Attack by 1 stage."
 EFFECT_RE = re.compile(
     r'^(Raises|Lowers)\s+(user|target)\s+([A-Za-z. ]+)\s+by\s+(\d+)\s+stage',
     re.IGNORECASE
 )
 
-
 STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Spe")
 levelCap = 100
+
 #--- math ---
 def clamp(value, min_value, max_value):
     return max(min(value, max_value), min_value)
@@ -200,7 +200,7 @@ class Pokemon:
     base_stats: dict[str, int] = field(default_factory=default_stats)
     stats: dict[str, float] = field(default_factory=default_stats)
     ivs: dict[str, int] = field(default_factory=lambda: DEFAULT_IVS.copy())
-    statusConditions: dict[str, bool] = field(default_factory=lambda: Status_Conditions.copy())# <-- add ivs
+    statusConditions: dict[str, bool|int] = field(default_factory=lambda: Status_Conditions.copy())# <-- add ivs
     ability: Optional[str] = None
     nickname: Optional[str] = None
     nature: Optional[str] = None
@@ -261,20 +261,52 @@ class Pokemon:
             self.effStats[stat] = (self.stats[stat] * num) // den
         target.effStats[stat] = (target.stats[stat] * num) // den
 
-    def dealStatusDMG(self):
-        if self.statusConditions['Burn']:
-            self.stats['HP'] -= 0.0125 * self.max_hp
-            self.stats['HP'] = int(self.stats['HP'])
+    def tick_status_start_of_turn(self) -> bool:
+        """
+        Handle start-of-turn effects (e.g., Sleep).
+        Returns True if this Pokémon loses its action due to status (e.g., still asleep).
+        """
+        if any(self.statusConditions):
+            return False
 
-        if self.statusConditions['Poison']:
-            self.stats['HP'] -= 0.0125 * self.max_hp
-            self.stats['HP'] = int(self.stats['HP'])
+        sleep_left = int(self.statusConditions.get('Sleep', 0) or 0)
+        frozen_left = int(self.statusConditions.get('Frozen', 0) or 0)
 
-        if self.statusConditions['Sleep']:
-            turns = 2 #Put the turn skip here and cooldown
+        if sleep_left > 0:
+            sleep_left -= 1
+            self.statusConditions['Sleep'] = sleep_left
+            # If it just hit 0, it wakes up next turn (this turn is lost)
+            return True  # still loses the action this turn
 
-        if self.statusConditions['Frozen']:
-            turns = 1 #Put possible turn skip
+        if frozen_left > 0:
+            return True
+
+
+        return False
+
+    def check_paralysis(self):
+        # Apply the full paralysis chance
+        if self.statusConditions.get('Paralyze'):
+            if random.random() < 0.25:
+                print(f"{self.name} is fully paralyzed! It can’t move!")
+                return True  # blocked this turn
+        return False
+
+    def tick_status_end_of_turn(self) -> None:
+        """
+        Handle end-of-turn DOT like Burn/Poison and clamp HP to 0+.
+        """
+        # NOTE: 0.0125 is 1.25% (probably a typo). Many gens use 1/8 (0.125) or 1/16 (0.0625).
+        # Keep your value if you want; otherwise pick 0.0625 or 0.125.
+        dot = 0.0125
+        if self.statusConditions.get('Burn'):
+            self.stats['HP'] = int(self.stats['HP'] - dot * self.max_hp)
+        if self.statusConditions.get('Poison'):
+            self.stats['HP'] = int(self.stats['HP'] - dot * self.max_hp)
+
+        if self.stats['HP'] < 0:
+            self.stats['HP'] = 0
+
 
 # --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
@@ -358,22 +390,22 @@ def recoil(dmg:float, percentage: float) -> float:
     recoilTaken = dmg * percentage
     return recoilTaken
 
-
 def burnPkMn(target: Pokemon, chance: float):
     if random.random() < chance:
         target.statusConditions['Burn'] = True
 
 def paralyzePkMn(target: Pokemon, chance: float):
     if random.random() < chance:
-        target.statusConditions['Paralyze'] = True
+        target.effStats['Spe'] = int(target.stats['Spe'] * 0.25)
 
 def sleepPkMn(target: Pokemon, chance: float):
     if random.random() < chance:
-        target.statusConditions['Sleep'] = True
+        target.statusConditions['Sleep'] = random.randint(1,3)
+
 
 def freezePkMn(target: Pokemon, chance: float):
     if random.random() < chance:
-        target.statusConditions['Frozen'] = True
+        target.statusConditions['Frozen'] = 1
 
 def poisonPkMn(target: Pokemon, chance: float):
     if random.random() < chance:
@@ -427,24 +459,48 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
 
     modifier = rand * stab * type_mult * crit
     move.power_points  -=1
-
-    if isinstance(move.effect, str):
-        if "Recoil" in move.effect:
-            s = move.effect
-            word, value = s.split(" ")
-            word, value = word, float(value)
-            recoilDmg = recoil(dmg, value)
-            attacker.stats['HP'] -= recoilDmg
-            attacker.stats['HP'] = int(attacker.stats['HP'])
-
-        elif "Burn" in move.effect:
-            s = move.effect
-            word, value = s.split(" ")
-            word, value = word, float(value)
-            burnPkMn(target, value)
+    if target.statusConditions["Frozen"] and move.type == 'Fire':
+        target.statusConditions['Frozen'] = 0
 
     if not apply_effect_structured(move.effect, attacker, target):
+        if isinstance(move.effect, str):
+            if "Recoil" in move.effect:
+                s = move.effect
+                word, value = s.split(" ")
+                word, value = word, float(value)
+                recoilDmg = recoil(dmg, value)
+                attacker.stats['HP'] -= recoilDmg
+                attacker.stats['HP'] = int(attacker.stats['HP'])
 
+            elif "Burn" in move.effect:
+                s = move.effect
+                word, value = s.split(" ")
+                word, value = word, float(value)
+                burnPkMn(target, value)
+
+            elif "Poison" in move.effect:
+                s = move.effect
+                word, value = s.split(" ")
+                word, value = word, float(value)
+                poisonPkMn(target, value)
+
+            elif "Paralyze" in move.effect:
+                s = move.effect
+                word, value = s.split(" ")
+                word, value = word, float(value)
+                paralyzePkMn(target, value)
+
+            elif "Sleep" in move.effect:
+                s = move.effect
+                word, value = s.split(" ")
+                word, value = word, float(value)
+                sleepPkMn(target, value)
+
+            elif "Freeze" in move.effect:
+                s = move.effect
+                word, value = s.split(" ")
+                word, value = word, float(value)
+                freezePkMn(target, value)
         pass
 
     return max(1, floor(dmg * modifier))
