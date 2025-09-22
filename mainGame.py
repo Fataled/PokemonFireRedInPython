@@ -2,7 +2,7 @@ import random
 import pygame
 
 import pkmnItems
-from pokemon import recompute_stats
+from pokemon import recompute_stats, did_party_die
 
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
@@ -15,7 +15,7 @@ import gameGUI as GUI
 import pokemon
 import bank as bnk
 battle_ui_state = "menu"
-clock = GL.clock  # you already have one
+clock = GL.clock
 global a,b, prevMap, turn
 prevMap = None
 turn = 0
@@ -332,7 +332,7 @@ def trainerBattleSequence():
 
             # Start-of-turn status (sleep returns True if action is lost)
             if you.tick_status_start_of_turn():
-                # “You are fast asleep!”
+                print("You r sleep")
                 mainUI.sync_from_models()
                 turn += 1
                 battle_ui_state = "menu"  # hand control back to player
@@ -385,7 +385,9 @@ def trainerBattleSequence():
 
         # Start-of-turn status (sleep returns True if action is lost)
         if foe.tick_status_start_of_turn():
-            # “Foe is fast asleep!”
+            print("sleepy time")
+            if not did_party_die(mainUI.opponent):
+                mainUI.opponent.swap_pokemon(interactive=False)
             mainUI.sync_from_models()
             turn += 1
             battle_ui_state = "menu"  # hand control back to player

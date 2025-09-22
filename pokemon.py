@@ -267,8 +267,6 @@ class Pokemon:
         Handle start-of-turn effects (e.g., Sleep).
         Returns True if this Pokémon loses its action due to status (e.g., still asleep).
         """
-        if any(self.statusConditions):
-            return False
 
         sleep_left = int(self.statusConditions.get('Sleep', 0) or 0)
         frozen_left = int(self.statusConditions.get('Frozen', 0) or 0)
@@ -276,6 +274,7 @@ class Pokemon:
         if sleep_left > 0:
             sleep_left -= 1
             self.statusConditions['Sleep'] = sleep_left
+            print(self.statusConditions['Sleep'])
             # If it just hit 0, it wakes up next turn (this turn is lost)
             return True  # still loses the action this turn
 
@@ -401,7 +400,7 @@ def paralyzePkMn(target: Pokemon, chance: float):
 
 def sleepPkMn(target: Pokemon, chance: float):
     if random.random() < chance:
-        target.statusConditions['Sleep'] = random.randint(1,3)
+        target.statusConditions['Sleep'] = random.randint(2,5)
 
 
 def freezePkMn(target: Pokemon, chance: float):

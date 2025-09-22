@@ -88,7 +88,7 @@ MOVES = {
     "Mimic":         M("Mimic", "Normal", "Status",    0, 100, 10, 10, "Copies the target's last move."),
     "Double Team":   M("Double Team", "Normal", "Status", 0, 100, 15, 15, "Raises user's evasion by 1 stage."),
     "Bide":          M("Bide", "Normal", "Physical",   0, 100, 10, 10, "Stores damage 2 turns, then releases double."),
-    "Rest":          M("Rest", "Psychic", "Status",    0, 100, 10, 10, "User sleeps 2 turns; fully heals."),
+    "Rest":          M("Rest", "Psychic", "Status",    0, 100, 10, 10, "Sleep 2."),
     "Substitute":    M("Substitute", "Normal", "Status", 0, 100, 10, 10, "Creates a decoy at 25% max HP."),
     "Skull Bash":    M("Skull Bash", "Normal", "Physical", 130, 100, 10, 10, "Charges turn 1; hits turn 2; raises Defense on charge."),
     "Hyper Beam":    M("Hyper Beam", "Normal", "Physical", 150,  90, 5,  5,  "Recharge next turn."),
