@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+import re
 import random
 from itertools import chain
 from math import floor
@@ -68,6 +68,24 @@ NATURES = {
     "Quirky":  {"increase": None,      "decrease": None,      "mult": {"up": 1.0, "down": 1.0}},
 }
 DEFAULT_IVS = {"HP": 0, "Atk": 0, "Def": 0, "SpA": 0, "SpD": 0, "Spe": 0}
+StatChanges = {"Atk": 0, "Def": 0, "SpA": 0, "SpD": 0, "Spe": 0}
+
+STAT_KEY = {
+    "Attack": "Atk",
+    "Defense": "Def",
+    "Sp. Atk": "SpA",
+    "Sp. Def": "SpD",
+    "Speed": "Spe",
+    "Accuracy": "Acc",
+    "Evasion": "Eva",
+}
+
+# e.g. "Lowers target Attack by 1 stage."
+EFFECT_RE = re.compile(
+    r'^(Raises|Lowers)\s+(user|target)\s+([A-Za-z. ]+)\s+by\s+(\d+)\s+stage',
+    re.IGNORECASE
+)
+
 
 STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Spe")
 levelCap = 100
@@ -187,7 +205,7 @@ class Pokemon:
     nickname: Optional[str] = None
     nature: Optional[str] = None
     effStats: dict[str, float] = field(default_factory=default_stats)
-
+    statChanges: dict[str, int] = field(default_factory=lambda: StatChanges.copy())
 
     def __post_init__(self):
         if not self.base_stats:
@@ -236,10 +254,12 @@ class Pokemon:
             s[down] = _floor(s[down] * mult_down)
         self.stats.update(s)
 
-    def applyStatStages(self, stat: str, stage: int):
+    def applyStatStages(self, stat: str, stage: int, target: Optional[Pokemon] = None):
         stage = max(-6, min(6, stage))
         num, den = ((2 + stage, 2) if stage >= 0 else (2, 2 - stage))
-        self.effStats[stat] = (self.stats[stat] * num) // den
+        if target is None:
+            self.effStats[stat] = (self.stats[stat] * num) // den
+        target.effStats[stat] = (target.stats[stat] * num) // den
 
 # --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
@@ -257,7 +277,16 @@ def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
     return pkmn
 
 #--- create wild pokemon ---
+def clamp_stage(x: int) -> int:
+    return max(-6, min(6, x))
 
+def apply_effect_structured(effect, attacker, target):
+    if not isinstance(effect, StageEffect):
+        return False
+    who = attacker if effect.target == "user" else target
+    who.statChanges[effect.stat] = clamp_stage(who.statChanges.get(effect.stat, 0) + effect.delta)
+    Pokemon.applyStatStages(attacker, effect.stat, who.statChanges[effect.stat], who)
+    return True
 
 def levelup_pool(species, level: int) -> List[Pm.PokemonMove]:
     """All unique level-up moves the species could know at <= level."""
@@ -355,6 +384,9 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
 
     modifier = rand * stab * type_mult * crit
     move.power_points  -=1
+
+
+
     return max(1, floor(dmg * modifier))
 
 

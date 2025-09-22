@@ -1,5 +1,50 @@
+from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
+
+@dataclass(frozen=True)
+class StageEffect:
+    target: str
+    stat: str
+    delta: int
+    chance = 100.0
+
+SelfAtkLower = StageEffect('self', 'Atk', -1)
+OpponentAtkLower = StageEffect('target', 'Atk', -1)
+SelfDefLower = StageEffect('self', 'Def', -1)
+OpponentDefLower = StageEffect('target', 'Def', -1)
+SelfSpALower = StageEffect('self', 'SpA', -1)
+OpponentSpALower = StageEffect('target', 'SpA', -1)
+SelfSpDLower = StageEffect('self', 'SpD', -1)
+OpponentSpDLower = StageEffect('target', 'SpD', -1)
+
+SelfAtkRaise = StageEffect('self', 'Atk', +1)
+OpponentAtkRaise = StageEffect('target', 'Atk', +1)
+SelfDefRaise = StageEffect('self', 'Def', +1)
+OpponentDefRaise = StageEffect('target', 'Def', +1)
+SelfSpARaise = StageEffect('self', 'SpA', +1)
+OpponentSpARaise = StageEffect('target', 'SpA', +1)
+SelfSpDRaise = StageEffect('self', 'SpD', +1)
+OpponentSpDRaise = StageEffect('target', 'SpD', +1)
+
+SharpSelfAtkLower = StageEffect('self', 'Atk', -2)
+SharpOpponentAtkLower = StageEffect('target', 'Atk', -2)
+SharpSelfDefLower = StageEffect('self', 'Def', -2)
+SharpOpponentDefLower = StageEffect('target', 'Def', -2)
+SharpSelfSpALower = StageEffect('self', 'SpA', -2)
+SharpOpponentSpALower = StageEffect('target', 'SpA', -2)
+SharpSelfSpDLower = StageEffect('self', 'SpD', -2)
+SharpOpponentSpDLower = StageEffect('target', 'SpD', -2)
+
+SharpSelfAtkRaise = StageEffect('self', 'Atk', +2)
+SharpOpponentAtkRaise = StageEffect('target', 'Atk', +2)
+SharpSelfDefRaise = StageEffect('self', 'Def', +2)
+SharpOpponentDefRaise = StageEffect('target', 'Def', +2)
+SharpSelfSpARaise = StageEffect('self', 'SpA', +2)
+SharpOpponentSpARaise = StageEffect('target', 'SpA', +2)
+SharpSelfSpDRaise = StageEffect('self', 'SpD', +2)
+SharpOpponentSpDRaise = StageEffect('target', 'SpD', +2)
+
 
 @dataclass(slots=True)
 class PokemonMove:
@@ -10,7 +55,7 @@ class PokemonMove:
     accuracy: int                 # percent (0–100)
     power_points: int
     max_pp: int
-    effect: Optional[str] = None
+    effect: Optional[StageEffect| str] = None
 
     def __post_init__(self):
         self.type = self.type.capitalize()
@@ -28,9 +73,9 @@ def M(name, typ, cat, bp, acc, pp, maxpp, eff=None):
 MOVES = {
     # --- Normal-type (and a few status) ---
     "Tackle":        M("Tackle", "Normal", "Physical", 40, 100, 35, 35),
-    "Growl":         M("Growl", "Normal", "Status",    0, 100, 40, 40, "Lowers target Attack by 1 stage."),
-    "Tail Whip":     M("Tail Whip", "Normal", "Status",0, 100, 30, 30, "Lowers target Defense by 1 stage."),
-    "Leer":          M("Leer", "Normal", "Status",     0, 100, 30, 30, "Lowers target Defense by 1 stage."),
+    "Growl":         M("Growl", "Normal", "Status",    0, 100, 40, 40, OpponentAtkLower),
+    "Tail Whip":     M("Tail Whip", "Normal", "Status",0, 100, 30, 30, OpponentAtkLower),
+    "Leer":          M("Leer", "Normal", "Status",     0, 100, 30, 30, OpponentAtkLower),
     "Rage":          M("Rage", "Normal", "Physical",  20, 100, 20, 20, "Locks move; boosts user's Attack on hit when damaged."),
     "Body Slam":     M("Body Slam", "Normal", "Physical", 85, 100, 15, 15, "30% chance to paralyze."),
     "Take Down":     M("Take Down", "Normal", "Physical", 90,  85, 20, 20, "Recoil (¼ of damage)."),
@@ -43,7 +88,7 @@ MOVES = {
     "Skull Bash":    M("Skull Bash", "Normal", "Physical", 130, 100, 10, 10, "Charges turn 1; hits turn 2; raises Defense on charge."),
     "Hyper Beam":    M("Hyper Beam", "Normal", "Physical", 150,  90, 5,  5,  "Recharge next turn."),
     "Swift":         M("Swift", "Normal", "Special",   60, 100, 20, 20, "Never misses."),
-    "Swords Dance":  M("Swords Dance", "Normal", "Status", 0, 100, 20, 20, "Raises user's Attack by 2 stages."),
+    "Swords Dance":  M("Swords Dance", "Normal", "Status", 0, 100, 20, 20, SharpSelfAtkRaise),
     "Counter":       M("Counter", "Fighting", "Physical", 0, 100, 20, 20, "Returns double the damage of the last Normal/Fighting hit."),
     "Seismic Toss":  M("Seismic Toss", "Fighting", "Physical", 0, 100, 20, 20, "Deals damage equal to user's level."),
 
@@ -52,7 +97,7 @@ MOVES = {
     "Vine Whip":     M("Vine Whip", "Grass", "Physical", 45, 100, 25, 25),
     "PoisonPowder":  M("PoisonPowder", "Poison", "Status", 0, 75, 35, 35, "Poisons target."),
     "Razor Leaf":    M("Razor Leaf", "Grass", "Physical", 55, 95, 25, 25, "High critical-hit ratio."),
-    "Growth":        M("Growth", "Normal", "Status",    0, 100, 20, 20, "Raises Sp. Atk by 1 (later gens: Atk + Sp. Atk in sun)."),
+    "Growth":        M("Growth", "Normal", "Status",    0, 100, 20, 20, SelfSpARaise),
     "Sleep Powder":  M("Sleep Powder", "Grass", "Status", 0, 75, 15, 15, "Puts target to sleep."),
     "SolarBeam":     M("SolarBeam", "Grass", "Special", 120, 100, 10, 10, "Charges turn 1; hits turn 2 (no charge in sun)."),
     "Mega Drain":    M("Mega Drain", "Grass", "Special", 40, 100, 15, 15, "Heals 50% of damage dealt."),
@@ -85,3 +130,5 @@ MOVES = {
     "Bite":          M("Bite", "Dark", "Physical", 60, 100, 25, 25, "30% chance to make target flinch."),
     "Toxic":         M("Toxic", "Poison", "Status",  0,  90, 10, 10, "Badly poisons target."),
 }
+
+
