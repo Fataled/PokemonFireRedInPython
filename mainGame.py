@@ -489,105 +489,114 @@ def wildPkMnBattleSequence(opponent: pokemon.Pokemon):
     # switch to battle bg
     GL.BG = GL.MAPS_SURFACES[4]
 
+    you = mainUI.user.party[0]
+    foe = mainUI.opponent
 
-
-
-
+    # 1) Decide order once per turn
+    if battle_ui_state == "start":
+        p_spe = you.effStats['Spe']
+        o_spe = foe.effStats['Spe']
+        if p_spe > o_spe:
+            battle_ui_state = "menu"
+        elif p_spe < o_spe:
+            battle_ui_state = "AI turn"
+        else:
+            # tie-breaker (pick one; or flip each turn)
+            battle_ui_state = random.choice(("menu", "AI turn"))
+        return  # <-- stop here this frame
 
     # --- Player turn (even) ---
-    if turn % 2 == 0:
-        if battle_ui_state == "menu":
+    if battle_ui_state == "menu":
+        GL.BG = GL.MAPS_SURFACES[4]
+        choice = wait_for_battle_choice(screen, GL.BG, mainUI)
+        if choice == 1:
+            battle_ui_state = "fight"
+        elif choice == 2:
+            battle_ui_state = "party"
+        elif choice == 3:
+            battle_ui_state = 'bag'
+        elif choice == 4:
+            end_battle("escape", mainUI)
+
+
+    elif battle_ui_state == "party":
+        GL.BG = GL.MAPS_SURFACES[5]
+        idx = wait_for_party_pick(screen, GL.BG, mainUI)
+        if idx is not None:
+            mainUI.user.swap_pokemon(idx, interactive=False)
+            mainUI.rebuild_party_widgets()
+            mainUI.rebuild_move_widgets()
+            # party switch consumes the turn -> hand to AI
+            battle_ui_state = "AI turn"
+
+    elif battle_ui_state == "bag":
+        GL.BG = GL.MAPS_SURFACES[6]
+        idx = wait_for_item_pick(screen, GL.BG, mainUI)
+        if idx is not None:
+            if idx.itemType == 'pokeball':
+                print("You can't catch another Trainers pokemon.... You monster")
+            elif idx.itemType == 'potion':
+                GL.BG = GL.MAPS_SURFACES[5]
+                pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
+                pokemon.Trainer.healPkMn(mainUI.user, idx, pokemonChosen)
+            elif idx.itemType == 'revive':
+                GL.BG = GL.MAPS_SURFACES[5]
+                pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
+                pokemon.Trainer.revivePkMn(mainUI.user, idx, pokemonChosen)
+            mainUI.sync_from_models()
+            turn += 1
+            battle_ui_state = "AI turn"
+
+    elif battle_ui_state == "fight":
+        GL.BG = GL.MAPS_SURFACES[7]
+        idx = wait_for_move_pick(screen, GL.BG, mainUI)
+        if idx is not None:
+            dmg = pokemon.finalDamage(
+                mainUI.user.party[0],
+                mainUI.opponent,
+                mainUI.user.party[0].moves[idx]
+            )
+            mainUI.opponent.stats["HP"] -= dmg
+            if mainUI.opponent.stats["HP"] <= 0:
+                mainUI.opponent.stats["HP"] = 0
+                print("You won")
+                end_battle("win", mainUI)
+                # jump to next frame; the outer loop will draw overworld
+                return
+            mainUI.sync_from_models()
+            # player acted -> pass to AI
+            turn += 1
+            battle_ui_state = "AI turn"
+    # --- AI turn (odd) ---
+    else:
+        if battle_ui_state == "AI turn":
             GL.BG = GL.MAPS_SURFACES[4]
-            choice = wait_for_battle_choice(screen, GL.BG, mainUI)
-            if choice == 1:
-                battle_ui_state = "fight"
-            elif choice == 2:
-                battle_ui_state = "party"
-            elif choice == 3:
-                battle_ui_state = 'bag'
-            elif choice == 4:
-                end_battle("escape", mainUI)
-
-
-        elif battle_ui_state == "party":
-            GL.BG = GL.MAPS_SURFACES[5]
-            idx = wait_for_party_pick(screen, GL.BG, mainUI)
-            if idx is not None:
-                mainUI.user.swap_pokemon(idx, interactive=False)
-                mainUI.rebuild_party_widgets()
-                mainUI.rebuild_move_widgets()
-                # party switch consumes the turn -> hand to AI
-                turn += 1
-                battle_ui_state = "AI turn"
-
-        elif battle_ui_state == "bag":
-            GL.BG = GL.MAPS_SURFACES[6]
-            idx = wait_for_item_pick(screen, GL.BG, mainUI)
-            if idx is not None:
-                if idx.itemType == 'pokeball':
-                    print("You can't catch another Trainers pokemon.... You monster")
-                elif idx.itemType == 'potion':
-                    GL.BG = GL.MAPS_SURFACES[5]
-                    pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
-                    pokemon.Trainer.healPkMn(mainUI.user, idx, pokemonChosen)
-                elif idx.itemType == 'revive':
-                    GL.BG = GL.MAPS_SURFACES[5]
-                    pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
-                    pokemon.Trainer.revivePkMn(mainUI.user, idx, pokemonChosen)
-                mainUI.sync_from_models()
-                turn += 1
-                battle_ui_state = "AI turn"
-
-        elif battle_ui_state == "fight":
-            GL.BG = GL.MAPS_SURFACES[7]
-            idx = wait_for_move_pick(screen, GL.BG, mainUI)
-            if idx is not None:
-                dmg = pokemon.finalDamage(
-                    mainUI.user.party[0],
-                    mainUI.opponent,
-                    mainUI.user.party[0].moves[idx]
-                )
-                mainUI.opponent.stats["HP"] -= dmg
-                if mainUI.opponent.stats["HP"] <= 0:
-                    mainUI.opponent.stats["HP"] = 0
-                    print("You won")
-                    end_battle("win", mainUI)
-                    # jump to next frame; the outer loop will draw overworld
+            render_battle_frame(screen, GL.BG, mainUI, events)
+            mv = random.randint(0, len(mainUI.opponent.moves) - 1)
+            dmg = pokemon.finalDamage(
+                mainUI.opponent,
+                mainUI.user.party[0],
+                mainUI.opponent.moves[mv]
+            )
+            mainUI.user.party[0].stats["HP"] -= dmg
+            if mainUI.user.party[0].stats["HP"] <= 0:
+                mainUI.user.party[0].stats["HP"] = 0
+                if pokemon.did_party_die(mainUI.user):
+                    print("You lost")
+                    end_battle("loss", mainUI)
                     return
-                mainUI.sync_from_models()
-                # player acted -> pass to AI
-                turn += 1
-                battle_ui_state = "AI turn"
-        # --- AI turn (odd) ---
-        else:
-            if battle_ui_state == "AI turn":
-                GL.BG = GL.MAPS_SURFACES[4]
-                render_battle_frame(screen, GL.BG, mainUI, events)
-                mv = random.randint(0, len(mainUI.opponent.moves) - 1)
-                dmg = pokemon.finalDamage(
-                    mainUI.opponent.party[0],
-                    mainUI.user.party[0],
-                    mainUI.opponent.moves[mv]
-                )
-                mainUI.user.party[0].stats["HP"] -= dmg
-                if mainUI.user.party[0].stats["HP"] <= 0:
-                    mainUI.user.party[0].stats["HP"] = 0
-                    if pokemon.did_party_die(mainUI.user):
-                        print("You lost")
-                        end_battle("loss", mainUI)
-                        return
-                    else:
-                        GL.BG = GL.MAPS_SURFACES[5]
-                        idx = wait_for_party_pick(screen, GL.BG, mainUI)
-                        if idx is not None:
-                            mainUI.user.swap_pokemon(idx, interactive=False)
-                            mainUI.rebuild_party_widgets()
-                            mainUI.rebuild_move_widgets()
+                else:
+                    GL.BG = GL.MAPS_SURFACES[5]
+                    idx = wait_for_party_pick(screen, GL.BG, mainUI)
+                    if idx is not None:
+                        mainUI.user.swap_pokemon(idx, interactive=False)
+                        mainUI.rebuild_party_widgets()
+                        mainUI.rebuild_move_widgets()
 
-                mainUI.sync_from_models()
-                # AI acted -> return control to player menu
-                turn += 1
-                battle_ui_state = "menu"
+            mainUI.sync_from_models()
+            # AI acted -> return control to player menu
+            turn += 1
+            battle_ui_state = "menu"
 
 
 
