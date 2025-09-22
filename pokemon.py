@@ -11,9 +11,11 @@ from pokeDex import *
 from pokemonMoves import *
 
 # When u add IVs and EVs here are the formulas
+
 #self.stats["HP"] = floor(((2 * Base + IV + floor(EV/4)) * lv) / 100) + lv + 10
 #Stat = floor(((2 * Base + IV + floor(EV/4)) * L) / 100) + 5
 #Stat = floor(Stat * NatureModifier)
+
 # --- type chart + constants ---
 type_chart = {
     "Normal":  {"Rock": 0.5, "Ghost": 0.0, "Steel": 0.5},
@@ -188,7 +190,6 @@ class MoveSet:
 
 def default_stats() -> dict[str, int]:
     return {}
-
 
 # ---------- Pokemon ----------
 @dataclass(slots=True)

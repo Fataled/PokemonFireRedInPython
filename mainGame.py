@@ -2,7 +2,6 @@ import random
 import pygame
 
 import pkmnItems
-from fileconversion import map_name
 from pokemon import recompute_stats
 
 pygame.init()
