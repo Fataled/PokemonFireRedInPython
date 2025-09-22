@@ -181,11 +181,13 @@ class Pokemon:
     max_hp: int = 0                                  # <-- default so ctor works
     moves: "MoveSet" = field(default_factory=MoveSet)
     base_stats: dict[str, int] = field(default_factory=default_stats)
-    stats: dict[str, int] = field(default_factory=default_stats)
+    stats: dict[str, float] = field(default_factory=default_stats)
     ivs: dict[str, int] = field(default_factory=lambda: DEFAULT_IVS.copy())  # <-- add ivs
     ability: Optional[str] = None
     nickname: Optional[str] = None
     nature: Optional[str] = None
+    effStats: dict[str, float] = field(default_factory=default_stats)
+
 
     def __post_init__(self):
         if not self.base_stats:
@@ -234,8 +236,10 @@ class Pokemon:
             s[down] = _floor(s[down] * mult_down)
         self.stats.update(s)
 
-
-
+    def applyStatStages(self, stat: str, stage: int):
+        stage = max(-6, min(6, stage))
+        num, den = ((2 + stage, 2) if stage >= 0 else (2, 2 - stage))
+        self.effStats[stat] = (self.stats[stat] * num) // den
 
 # --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
@@ -248,7 +252,8 @@ def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
     pkmn = Pokemon(species=sp, xp=0, burned=False, moves=ms,
                    nickname=nickname, nature=nature)
     recompute_stats(pkmn)     # sets max_hp & stats based on xp->level
-    pkmn.apply_nature()       # apply nature AFTER base calc
+    pkmn.apply_nature()
+    pkmn.effStats = pkmn.stats # apply nature AFTER base calc
     return pkmn
 
 #--- create wild pokemon ---
@@ -298,6 +303,7 @@ def createWildPokemon(name: str, LzZone: int) -> Pokemon:
         pkmn.moves.add(ms)
     recompute_stats(pkmn)
     pkmn.apply_nature()
+    pkmn.effStats = pkmn.stats
     return pkmn
 
 # ---------- Damage helpers ----------
@@ -320,7 +326,7 @@ def effectiveness(move: PokemonMove, target: Pokemon,
     return mult
 
 
-def damageCalcs(level: int, power: int, A: int, D: int) -> int:
+def damageCalcs(level: int, power: int, A: float, D: float) -> int:
     s1 = floor((2 * level) / 5) + 2
     s2 = floor(s1 * power * A / D)
     s3 = floor(s2 / 50)
@@ -332,11 +338,11 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
         raise ValueError("attacker.moves must be a non-empty list/tuple of PokemonMove")
 
     is_physical = (getattr(move, "category", "") == "Physical")
-    A = attacker.stats["Atk"] if is_physical else attacker.stats["SpA"]
-    D = target.stats["Def"]   if is_physical else target.stats["SpD"]
+    A = attacker.effStats["Atk"] if is_physical else attacker.effStats["SpA"]
+    D = target.effStats["Def"]   if is_physical else target.effStats["SpD"]
 
     if is_physical and getattr(attacker, "burned", False) and getattr(attacker, "ability", None) != "Guts":
-        A = max(1, A // 2)
+        A = max(1.0, A // 2.0)
 
     level = attacker.level_from_xp()
     power = getattr(move, "base_power", getattr(move, "power", 0))
