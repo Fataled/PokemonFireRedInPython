@@ -17,7 +17,7 @@ playerPNG = pygame.image.load("png_Files/playerbattleStart.png")
 scaledImg = pygame.transform.scale(playerPNG, (180, 180))
 scaledImg.set_colorkey((255,0,0))
 
-ash_charmander = pkmn.createPokemon("Charmander",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Ember"], pkmn.MOVES["Growl"]], nickname="Pookie")
+ash_charmander = pkmn.createPokemon("Charmander",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Ember"], pkmn.MOVES["Growl"], pkmn.MOVES['Take Down']], nickname="Pookie")
 ash_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"], pkmn.MOVES["Growl"], pkmn.MOVES["Ember"], pkmn.MOVES["Bubble"]])
 blue_charmander = pkmn.createPokemon("Charmander", [pkmn.MOVES["Tackle"]])
 blue_bulbasaur = pkmn.createPokemon("Bulbasaur",  [pkmn.MOVES["Tackle"]])

@@ -79,7 +79,7 @@ STAT_KEY = {
     "Accuracy": "Acc",
     "Evasion": "Eva",
 }
-
+Status_Conditions = {"Burn": False, "Sleep": False, "Paralyze": False, "Poison": False, "Frozen": False}
 # e.g. "Lowers target Attack by 1 stage."
 EFFECT_RE = re.compile(
     r'^(Raises|Lowers)\s+(user|target)\s+([A-Za-z. ]+)\s+by\s+(\d+)\s+stage',
@@ -89,7 +89,7 @@ EFFECT_RE = re.compile(
 
 STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Spe")
 levelCap = 100
-
+#--- math ---
 def clamp(value, min_value, max_value):
     return max(min(value, max_value), min_value)
 
@@ -195,12 +195,12 @@ def default_stats() -> dict[str, int]:
 class Pokemon:
     species: "Species"
     xp: int
-    burned: bool
     max_hp: int = 0                                  # <-- default so ctor works
     moves: "MoveSet" = field(default_factory=MoveSet)
     base_stats: dict[str, int] = field(default_factory=default_stats)
     stats: dict[str, float] = field(default_factory=default_stats)
-    ivs: dict[str, int] = field(default_factory=lambda: DEFAULT_IVS.copy())  # <-- add ivs
+    ivs: dict[str, int] = field(default_factory=lambda: DEFAULT_IVS.copy())
+    statusConditions: dict[str, bool] = field(default_factory=lambda: Status_Conditions.copy())# <-- add ivs
     ability: Optional[str] = None
     nickname: Optional[str] = None
     nature: Optional[str] = None
@@ -269,7 +269,7 @@ def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
         nature = random.choice(list(NATURES.keys()))
     ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
 
-    pkmn = Pokemon(species=sp, xp=0, burned=False, moves=ms,
+    pkmn = Pokemon(species=sp, xp=0, moves=ms,
                    nickname=nickname, nature=nature)
     recompute_stats(pkmn)     # sets max_hp & stats based on xp->level
     pkmn.apply_nature()
@@ -317,7 +317,7 @@ def createWildPokemon(name: str, LzZone: int) -> Pokemon:
     sp = POKEDEX[name]
     nature = random.choice(list(NATURES.keys()))
 
-    pkmn = Pokemon(species=sp, xp=0, burned=False, moves=[],
+    pkmn = Pokemon(species=sp, xp=0, moves=[],
                     nature=nature)
 
     min_xp = LzZone * 100
@@ -336,6 +336,34 @@ def createWildPokemon(name: str, LzZone: int) -> Pokemon:
     return pkmn
 
 # ---------- Damage helpers ----------
+def protect(dmg: float, target: Pokemon):
+    target.stats['HP'] += dmg
+
+def recoil(dmg:float, percentage: float) -> float:
+    recoilTaken = dmg * percentage
+    return recoilTaken
+
+
+def burnPkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Burn'] = True
+
+def paralyzePkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Paralyze'] = True
+
+def sleepPkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Sleep'] = True
+
+def freezePkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Frozen'] = True
+
+def poisonPkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Poison'] = True
+
 def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
     if move.type in attacker.species.types:
         return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
@@ -370,7 +398,7 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
     A = attacker.effStats["Atk"] if is_physical else attacker.effStats["SpA"]
     D = target.effStats["Def"]   if is_physical else target.effStats["SpD"]
 
-    if is_physical and getattr(attacker, "burned", False) and getattr(attacker, "ability", None) != "Guts":
+    if is_physical and attacker.statusConditions["Burn"] is False and getattr(attacker, "ability", None) != "Guts":
         A = max(1.0, A // 2.0)
 
     level = attacker.level_from_xp()
@@ -385,8 +413,16 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
     modifier = rand * stab * type_mult * crit
     move.power_points  -=1
 
+    if isinstance(move.effect, str):
+        if "Recoil" in move.effect:
+            s = move.effect
+            word, value = s.split(" ")
+            word, value = word, float(value)
+            recoilDmg = recoil(dmg, value)
+            attacker.stats['HP'] -= recoilDmg
+            attacker.stats['HP'] = int(attacker.stats['HP'])
     if not apply_effect_structured(move.effect, attacker, target):
-        # fall back to other effect types
+
         pass
 
     return max(1, floor(dmg * modifier))

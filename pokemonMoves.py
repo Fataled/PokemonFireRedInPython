@@ -1,4 +1,7 @@
 from __future__ import annotations
+
+
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Optional
 
@@ -8,6 +11,7 @@ class StageEffect:
     stat: str
     delta: int
     chance = 100.0
+    complexEffect: Optional[Callable[...]] = None
 
 SelfAtkLower = StageEffect('self', 'Atk', -1)
 OpponentAtkLower = StageEffect('target', 'Atk', -1)
@@ -46,6 +50,8 @@ SharpSelfSpDRaise = StageEffect('self', 'SpD', +2)
 SharpOpponentSpDRaise = StageEffect('target', 'SpD', +2)
 
 
+
+
 @dataclass(slots=True)
 class PokemonMove:
     name: str
@@ -55,7 +61,7 @@ class PokemonMove:
     accuracy: int                 # percent (0–100)
     power_points: int
     max_pp: int
-    effect: Optional[StageEffect| str] = None
+    effect: Optional[str| StageEffect] = None
 
     def __post_init__(self):
         self.type = self.type.capitalize()
@@ -78,8 +84,8 @@ MOVES = {
     "Leer":          M("Leer", "Normal", "Status",     0, 100, 30, 30, OpponentAtkLower),
     "Rage":          M("Rage", "Normal", "Physical",  20, 100, 20, 20, "Locks move; boosts user's Attack on hit when damaged."),
     "Body Slam":     M("Body Slam", "Normal", "Physical", 85, 100, 15, 15, "30% chance to paralyze."),
-    "Take Down":     M("Take Down", "Normal", "Physical", 90,  85, 20, 20, "Recoil (¼ of damage)."),
-    "Double-Edge":   M("Double-Edge", "Normal", "Physical", 120, 100, 15, 15, "Recoil (⅓ of damage)."),
+    "Take Down":     M("Take Down", "Normal", "Physical", 90,  85, 20, 20, "Recoil 0.25"),
+    "Double-Edge":   M("Double-Edge", "Normal", "Physical", 120, 100, 15, 15, "Recoil 0.33"),
     "Mimic":         M("Mimic", "Normal", "Status",    0, 100, 10, 10, "Copies the target's last move."),
     "Double Team":   M("Double Team", "Normal", "Status", 0, 100, 15, 15, "Raises user's evasion by 1 stage."),
     "Bide":          M("Bide", "Normal", "Physical",   0, 100, 10, 10, "Stores damage 2 turns, then releases double."),
