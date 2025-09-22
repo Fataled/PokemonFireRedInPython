@@ -385,7 +385,9 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove) -> int:
     modifier = rand * stab * type_mult * crit
     move.power_points  -=1
 
-
+    if not apply_effect_structured(move.effect, attacker, target):
+        # fall back to other effect types
+        pass
 
     return max(1, floor(dmg * modifier))
 
