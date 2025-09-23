@@ -5,6 +5,7 @@ import math
 from typing import Optional, List, Tuple, Union
 import pygame
 
+import pokemon
 import pokemon as pkmn
 
 img = pygame.image.load('png_Files/ui_files/_arrowPointerRight.png')
@@ -337,7 +338,7 @@ class BattleUI:
 
         p0 = self.user.party[0]
 
-        if self.opponent is pkmn.Pokemon:
+        if isinstance(self.opponent, pokemon.Pokemon):
             e0 = self.opponent
         else:
             e0 = self.opponent.party[0]

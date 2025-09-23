@@ -641,10 +641,10 @@ class Trainer:
                 if old_max and old_hp is not None:
                     p.stats["HP"] = max(1, int(round(p.max_hp * max(0.0, min(1.0, ratio)))))
 
-    def catchPkMn(self, pokemon: Pokemon, ballChosen: pkmnItems.Items):
+    def catchPkMn(self, pokemon: Pokemon, ballChosen: pkmnItems.Items) -> bool | None:
         import gameLogic as Gl
         if Gl.gameState == 'battle':
-            return "You cannot catch another Trainers pokemon... You monster"
+            return print("You cannot catch another Trainers pokemon... You monster")
         if not ballChosen.itemType == 'pokeball':
             return print(f"not a pokeball, {ballChosen.itemType}")
         catchRate = pokemon.species.catchRate
@@ -659,11 +659,11 @@ class Trainer:
         if random.random() < rng:
             if self.partySize() < 6:
                 self.add_pokemon(pokemon)
-                return print(f"You have {pokemon.name} pokemon in your party")
+                return True
             else:
                 self.move_to_box(pokemon)
-                return print(f"You have {pokemon.name} pokemon in your box")
-        return print(f"failed to catch {pokemon.name}")
+                return True
+        return False
 
     def healPkMn(self, potionChosen: pkmnItems.Items, chosenPokemon = 0):
         if not potionChosen.itemType == 'potion':

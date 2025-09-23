@@ -15,7 +15,8 @@ CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01
     "csv_Files/walkable_PewterCity_int.csv")]
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
 gameState = "overworld"
-
+prevMap = None
+BG=None
 route01Pkmn = ("Charmander", "Bulbasaur", "Squirtle")
 
 def fit_surface(surf, w, h):
@@ -25,8 +26,9 @@ for i in range(3, 8):
     MAPS_SURFACES[i] = fit_surface(MAPS_SURFACES[i], 400, 400)
 
 def init_after_display():
-    global BG, WORLD_W, WORLD_H, world_Rect
+    global BG, WORLD_W, WORLD_H, world_Rect, prevMap
     BG = MAPS_SURFACES[0]
+    prevMap = BG
     WORLD_W, WORLD_H = BG.get_size()
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
     """
@@ -258,6 +260,7 @@ ALL_CHARACTERS.add(player, npc1)
 last_portal_time = 0
 PORTAL_COOLDOWN_MS = 500
 BATTLE_COOLDOWN_MS = 10000
+WILD_COOLDOWN_MS = 100000
 
 def teleport(entity, xy):
     x, y = map(int, xy)
@@ -266,14 +269,16 @@ def teleport(entity, xy):
 
 def switch_map(index, spawn_xy, now_ms):
     """Swap BG and collision grid safely."""
-    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time
+    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time, prevMap
 
     # 1) load new collision grid (ASSIGN the return!)
     walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_Maps[index])
 
+
     # 2) load new background
     BG = (MAPS_SURFACES[index])
 
+    prevMap = BG
     # 3) update world rects
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
     for e in Entities:
@@ -287,9 +292,10 @@ def switch_map(index, spawn_xy, now_ms):
 
     pygame.display.flip()
 
+last_wild_at = -10_000
 def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
     """Call this ONCE per frame, after movement."""
-    global last_portal_time
+    global last_portal_time, last_wild_at
     if now_ms - last_portal_time < PORTAL_COOLDOWN_MS:
         return None
     foot_y = rect.bottom - 2
@@ -307,11 +313,15 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 print("Touching 5 → switching map")
                 switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
                 return None
-            elif v == 6:
-                encounterRate = 0.10
-                if random.random() < encounterRate:
-                    rng = random.randint(0, len(route01Pkmn))
+            elif v == 4:
+                if now_ms - last_wild_at < WILD_COOLDOWN_MS:
+                    return None
+
+                encounterRate = 25
+                if random.randrange(256) < encounterRate:
+                    rng = random.randint(0, len(route01Pkmn)-1)
                     wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
+                    last_wild_at = now_ms
                     return wildPkMn
     return None
 
