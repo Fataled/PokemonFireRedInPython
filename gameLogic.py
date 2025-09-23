@@ -345,13 +345,11 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 return None
 
             elif v == 10:
-                print("TOUCHING 10")
                 if now_ms - last_wild_at < WILD_COOLDOWN_MS:
                     return None
 
                 encounterRate = 25
                 rngEncounter = random.randrange(256)
-                print(rngEncounter)
                 if rngEncounter < encounterRate:
                     rng = random.randint(0, len(route01Pkmn)-1)
                     wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
