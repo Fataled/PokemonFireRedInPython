@@ -566,6 +566,7 @@ class BattleUI:
             btn = Button(
                 f"{getattr(move, 'name', '?')}",
                 (x, y, btn_w, btn_h),
+                font_path='fonts/PKMN RBYGSC.ttf',
                 on_click=(lambda idx=i: idx),  # select by index
                 on_hover=(lambda idx=i: self._preview_type(idx)), # update label on hover
                 bg=None  # uncomment for transparent buttons
