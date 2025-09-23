@@ -772,7 +772,8 @@ if __name__ == '__main__':
         if isinstance(colCheck, pokemon.Pokemon):
             GL.gameState = "wild"
             mainUI.bind_trainers(bnk.player, colCheck)
-        screenLogic(now, mainUI)  # pass what it needs
+        if isinstance(mainUI.opponent, pokemon.Pokemon|pokemon.Trainer):
+            screenLogic(now, mainUI)  # pass what it needs
 
         # 3) DRAW
         if GL.gameState == "overworld":

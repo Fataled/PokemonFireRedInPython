@@ -13,14 +13,14 @@ import bank as bnk
 currMap = 'PalletTown'
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png",
         "png_Files/PewterCityAlone.png",  "png_Files/Oak's Lab.png",
-        "png_Files/YourHouseF1.png" ] #4
+        "png_Files/YourHouseF1.png", "png_Files/YourHouseF2.png" ] #4
 
 BattleMaps= ['png_Files/_wantsToFight.png','png_Files/_mainBattleScreen.png','png_Files/_selectPokemon.png',
         'png_Files/_UseItemOrChangePkmn.png','png_Files/_battleSelect.png']
 
 CSV_Maps = [Path("csv_Files/walkable_Pallet_Town_int.csv"), Path("csv_Files/walkable_Route01_int.csv"),
             Path("csv_Files/walkable_PewterCity_int.csv"), Path("csv_Files/walkable_Oak's Lab_int.csv"),
-            Path("csv_Files/walkable_Your HouseF1_int.csv")]
+            Path("csv_Files/walkable_Your HouseF1_int.csv"), Path("csv_Files/walkable_Your HouseF2_int.csv"),]
 
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
 BattleSurfaces = [pygame.image.load(p).convert() for p in BattleMaps]
@@ -276,12 +276,12 @@ world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
 npc1 = TrainerNPC(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183, 57)], anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False, mapID='PalletTown')
-ProfOak = NonTrainerNPC(name='Prof. Oak', anim_surfs=build_anim_surfs(row_frames(1), Animations), waypoints=[(10,10)], anim_ms=100, speed=180,world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PalletTown')
+ProfOak = NonTrainerNPC(name='Prof. Oak', anim_surfs=build_anim_surfs(row_frames(1), Animations), waypoints=[(100,30)], anim_ms=100, speed=180,world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='OakLab')
 
-NPCs = [npc1]
+NPCs = [npc1, ProfOak]
 for npc in NPCs:
     npc.disable()
-Entities = [player, npc1]
+Entities = [player, npc1, ProfOak]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---
 last_portal_time = 0
@@ -344,16 +344,11 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 switch_map(index=3, spawn_xy=(95, 170), now_ms=now_ms)
                 return None
 
-            elif v == 10:
-                if now_ms - last_wild_at < WILD_COOLDOWN_MS:
-                    return None
-
-                encounterRate = 25
-                rngEncounter = random.randrange(256)
-                if rngEncounter < encounterRate:
-                    rng = random.randint(0, len(route01Pkmn)-1)
-                    wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
-                    return wildPkMn
+            elif v == 4:
+                currMap = 'HomeF2'
+                print("Touching 4 → switching map")
+                switch_map(index=5, spawn_xy=(385, 40), now_ms=now_ms)
+                return None
 
             elif v == 5:
                 currMap = 'PewterCity'
@@ -378,7 +373,20 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 print('Touching 8 → switching map')
                 switch_map(index=0, spawn_xy=(102, 130), now_ms=now_ms)
 
+            elif v == 9:
+                currMap = 'Home'
+                switch_map(index=4, spawn_xy=(300, 30), now_ms=now_ms)
 
+            elif v == 10:
+                if now_ms - last_wild_at < WILD_COOLDOWN_MS:
+                    return None
+
+                encounterRate = 25
+                rngEncounter = random.randrange(256)
+                if rngEncounter < encounterRate:
+                    rng = random.randint(0, len(route01Pkmn)-1)
+                    wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
+                    return wildPkMn
     return None
 
 

@@ -376,8 +376,10 @@ class BattleUI:
 
         if isinstance(self.opponent, pokemon.Pokemon):
             e0 = self.opponent
-        else:
+        elif isinstance(self.opponent, pokemon.Trainer):
             e0 = self.opponent.party[0]
+        else:
+            return
 
         self.PKMNHP.set_text(str(p0.stats["HP"]))
         self.PKMNMAXHP.set_text(str(p0.max_hp))
