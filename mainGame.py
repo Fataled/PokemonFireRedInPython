@@ -17,9 +17,50 @@ battle_ui_state = "start"
 clock = GL.clock
 global a,b
 
+visible_npc_ids = set()
+last_map = None
+last_cam_chunk = None
 turn = 0
-# put near the top (after globals)
 
+def _cam_chunk(rect, size=128):
+    return (rect.x // size, rect.y // size)
+
+def refresh_npc_visibility(cam):
+    global last_map, last_cam_chunk, visible_npc_ids
+    # early exit unless map or coarse camera chunk changed
+    chunk = _cam_chunk(cam)
+    if last_map == GL.currMap and last_cam_chunk == chunk:
+        return
+    last_map = GL.currMap
+    last_cam_chunk = chunk
+
+    # compute new visible set (by map + on screen)
+    new_visible = {
+        id(n) for n in GL.NPCs
+        if n.mapID == GL.currMap and n.rect.colliderect(cam)
+    }
+
+    # enable/disable using deltas
+    old_visible = visible_npc_ids
+    to_enable  = new_visible - old_visible
+    to_disable = old_visible - new_visible
+
+    # quick id->obj map
+    idx = {id(n): n for n in GL.NPCs}
+
+    for nid in to_enable:
+        npc = idx[nid]
+        if not npc.enabled:
+            npc.enable()
+
+    for nid in to_disable:
+        npc = idx[nid]
+        if npc.enabled:
+            npc.disable()
+
+    GL._visible_npc_ids = new_visible
+
+# put near the top (after globals)
 def end_battle(outcome: str, mainUI):
     """outcome: 'win' | 'loss' | 'escape' | 'caught' """
     global battle_ui_state, turn, a
@@ -52,16 +93,39 @@ def end_battle(outcome: str, mainUI):
 
 def runWorld():
     bnk.player.evolvePkMn()
+
     cam = GL.camera_rect_centered_on(
         GL.player.rect.center, pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
         SCREEN_W, SCREEN_H, GL.zoom
     )
+
+    refresh_npc_visibility(cam)
+
     view = pygame.Surface((cam.w, cam.h), pygame.SRCALPHA)
     view.blit(GL.BG, (0, 0), area=cam)
-    for ent in sorted(GL.Entities, key=lambda s: s.rect.bottom):
+
+    # only entities on this map (+ player), and optionally inside camera
+    visible_npcs = [
+        e for e in GL.Entities
+        if (e is not GL.player) and getattr(e, "mapID", None) == GL.currMap
+    ]
+    to_draw = [GL.player] + visible_npcs
+
+    for npc in GL.NPCs:
+        if npc in visible_npcs:
+            npc.enable()
+        else:
+            npc.disable()
+
+    # (optional but good) cull anything off-camera
+    to_draw = [e for e in to_draw if e is GL.player or e.rect.colliderect(cam)]
+
+    for ent in sorted(to_draw, key=lambda s: s.rect.bottom):
         view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
+
     screen.blit(pygame.transform.scale(view, (SCREEN_W, SCREEN_H)), (0, 0))
     pygame.display.flip()
+
 
 def screenLogic(now, mainUI):
     global a, b
@@ -98,7 +162,7 @@ def screenLogic(now, mainUI):
         recompute_stats(b)
 
     # intro screen (modal loop that stays responsive)
-    GL.BG = GL.MAPS_SURFACES[3]
+    GL.BG = GL.BattleSurfaces[0]
     introUI = GUI.IntroUI(b)
 
     noPkMnImg = pygame.image.load("png_Files/ui_files/_noPokemonInSlot.png")
@@ -131,7 +195,7 @@ def screenLogic(now, mainUI):
         pygame.display.flip()
 
     # switch to battle bg
-    GL.BG = GL.MAPS_SURFACES[4]
+    GL.BG = GL.BattleMaps[1]
 
 def render_PkMn_frame(ui, events):
     screen.blit(GL.BG, (0, 0))
@@ -171,6 +235,8 @@ def renderHP(ui):
         _draw_hp_bar(screen, (242, 206, 115, 8), p0.stats["HP"], p0.max_hp)  # your Pokémon
         _draw_hp_bar(screen, (80,  52, 115, 8), e0.stats["HP"], e0.max_hp)
 
+
+# noinspection PyUnboundLocalVariable
 def render_battle_frame(screen, bg_surface, ui, events):
     """
     Draw the main battle HUD (names/levels/HP labels) using ui.drawMainScene().
@@ -301,7 +367,7 @@ def trainerBattleSequence():
 
     # 2) Player main menu
     if battle_ui_state == "menu":
-        GL.BG = GL.MAPS_SURFACES[4]
+        GL.BG = GL.BattleSurfaces[1]
         choice = wait_for_battle_choice(screen, GL.BG, mainUI)
         if choice is None:
             return  # still waiting for input, stay in menu
@@ -318,7 +384,7 @@ def trainerBattleSequence():
 
     # 3) Party
     if battle_ui_state == "party":
-        GL.BG = GL.MAPS_SURFACES[5]
+        GL.BG = GL.BattleSurfaces[2]
         idx = wait_for_party_pick(screen, GL.BG, mainUI)
         if idx is None:
             return  # waiting
@@ -334,7 +400,7 @@ def trainerBattleSequence():
 
     # 4) Bag
     if battle_ui_state == "bag":
-        GL.BG = GL.MAPS_SURFACES[6]
+        GL.BG = GL.BattleSurfaces[3]
         idx = wait_for_item_pick(screen, GL.BG, mainUI)
         if idx is None:
             return  # waiting
@@ -346,7 +412,7 @@ def trainerBattleSequence():
                 print("You can't catch another Trainer's Pokémon.")
                 return
             elif idx.itemType == 'potion':
-                GL.BG = GL.MAPS_SURFACES[5]
+                GL.BG = GL.BattleSurfaces[2]
                 pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
                 if pokemonChosen is None:
                     return
@@ -358,7 +424,7 @@ def trainerBattleSequence():
                     battle_ui_state = "menu"
                 return
             elif idx.itemType == 'revive':
-                GL.BG = GL.MAPS_SURFACES[5]
+                GL.BG = GL.BattleSurfaces[2]
                 pokemonChosen = wait_for_party_pick(screen, GL.BG, mainUI)
                 if pokemonChosen is None:
                     return
@@ -372,7 +438,7 @@ def trainerBattleSequence():
 
     # 5) Fight
     if battle_ui_state == "fight":
-        GL.BG = GL.MAPS_SURFACES[7]
+        GL.BG = GL.BattleSurfaces[4]
         idx = wait_for_move_pick(screen, GL.BG, mainUI)
 
         you = mainUI.user.party[0]   # refresh after possible swaps
@@ -410,7 +476,7 @@ def trainerBattleSequence():
 
     # 6) AI turn
     if battle_ui_state == "AI turn":
-        GL.BG = GL.MAPS_SURFACES[4]
+        GL.BG = GL.BattleSurfaces[2]
         render_battle_frame(screen, GL.BG, mainUI, events)
 
         you = mainUI.user.party[0]
@@ -439,7 +505,7 @@ def trainerBattleSequence():
                 end_battle("loss", mainUI)
                 return
             else:
-                GL.BG = GL.MAPS_SURFACES[5]
+                GL.BG = GL.BattleSurfaces[3]
                 idx = wait_for_party_pick(screen, GL.BG, mainUI)
                 if isinstance(idx, int):
                     mainUI.user.swap_pokemon(idx, interactive=False)
@@ -480,7 +546,7 @@ def wildPkMnBattleSequence():
 
     # 2) Player main menu
     if battle_ui_state == "menu":
-        GL.BG = GL.MAPS_SURFACES[4]
+        GL.BG = GL.BattleSurfaces[1]
         choice = wait_for_battle_choice(screen, GL.BG, mainUI)
         if choice is None:
             return  # still waiting for input
@@ -498,7 +564,7 @@ def wildPkMnBattleSequence():
 
     # 3) Party
     if battle_ui_state == "party":
-        GL.BG = GL.MAPS_SURFACES[5]
+        GL.BG = GL.BattleSurfaces[2]
         idx = wait_for_party_pick(screen, GL.BG, mainUI)
         if idx is None:
             return  # waiting
@@ -514,7 +580,7 @@ def wildPkMnBattleSequence():
 
     # 4) Bag
     if battle_ui_state == "bag":
-        GL.BG = GL.MAPS_SURFACES[6]
+        GL.BG = GL.BattleSurfaces[3]
         item = wait_for_item_pick(screen, GL.BG, mainUI)
         if item is None:
             return  # waiting
@@ -529,7 +595,7 @@ def wildPkMnBattleSequence():
 
                 return
             elif item.itemType == 'potion':
-                GL.BG = GL.MAPS_SURFACES[5]
+                GL.BG = GL.BattleSurfaces[3]
                 target_idx = wait_for_party_pick(screen, GL.BG, mainUI)
                 if target_idx is None:
                     return
@@ -541,7 +607,7 @@ def wildPkMnBattleSequence():
                     battle_ui_state = "menu"
                 return
             elif item.itemType == 'revive':
-                GL.BG = GL.MAPS_SURFACES[5]
+                GL.BG = GL.BattleSurfaces[3]
                 target_idx = wait_for_party_pick(screen, GL.BG, mainUI)
                 if target_idx is None:
                     return
@@ -555,7 +621,7 @@ def wildPkMnBattleSequence():
 
     # 5) Fight
     if battle_ui_state == "fight":
-        GL.BG = GL.MAPS_SURFACES[7]
+        GL.BG = GL.BattleSurfaces[1]
         idx = wait_for_move_pick(screen, GL.BG, mainUI)
 
         # refresh refs in case of swap before fight
@@ -591,7 +657,7 @@ def wildPkMnBattleSequence():
 
     # 6) AI turn
     if battle_ui_state == "AI turn":
-        GL.BG = GL.MAPS_SURFACES[4]
+        GL.BG = GL.BattleSurfaces[1]
         events = pygame.event.get()  # if your renderer needs events
         render_battle_frame(screen, GL.BG, mainUI, events)
 
@@ -655,7 +721,9 @@ if __name__ == '__main__':
         keys = pygame.key.get_pressed()
 
         # 2) update world
-        for ent in GL.Entities:
+        # example in your main loop:
+        for ent in [GL.player] + [e for e in GL.Entities
+                                  if (e is not GL.player) and getattr(e, "mapID", None) == GL.currMap]:
             ent.update(keys, dt, now)
 
         colCheck = GL.check_what_your_interacting(GL.player.rect, now)

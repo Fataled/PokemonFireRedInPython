@@ -7,13 +7,21 @@ from characterCreator import build_anim_surfs, first_feet_collision
 from sheetModifier import SpriteSheetModifier
 import bank as bnk
 
+
+
 # --- Base Data ----
+currMap = 'PalletTown'
 Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png",
-        "png_Files/_wantsToFight.png","png_Files/_mainBattleScreen.png","png_Files/_selectPokemon.png",
-        "png_Files/_UseItemOrChangePkmn.png","png_Files/_battleSelect.png"]
-CSV_Maps = [Path("csv_Files/walkable_int.csv"), Path("csv_Files/walkable_Route01_int.csv"), Path(
-    "csv_Files/walkable_PewterCity_int.csv")]
+        "png_Files/Oak's Lab.png",  ] #4
+
+BattleMaps= ['png_Files/_wantsToFight.png','png_Files/_mainBattleScreen.png','png_Files/_selectPokemon.png',
+        'png_Files/_UseItemOrChangePkmn.png','png_Files/_battleSelect.png']
+
+CSV_Maps = [Path("csv_Files/walkable_Pallet_Town_int.csv"), Path("csv_Files/walkable_Route01_int.csv"),
+            Path("csv_Files/walkable_PewterCity_int.csv"), Path("csv_Files/walkable_Oak's Lab_int.csv"),
+            Path()]
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
+BattleSurfaces = [pygame.image.load(p).convert() for p in BattleMaps]
 gameState = "overworld"
 prevMap = None
 BG=None
@@ -22,8 +30,8 @@ route01Pkmn = ("Charmander", "Bulbasaur", "Squirtle")
 def fit_surface(surf, w, h):
     return pygame.transform.scale(surf, (w, h))
 
-for i in range(3, 8):
-    MAPS_SURFACES[i] = fit_surface(MAPS_SURFACES[i], 400, 400)
+for i in range(0, 5):
+    BattleSurfaces[i] = fit_surface(BattleSurfaces[i], 400, 400)
 
 def init_after_display():
     global BG, WORLD_W, WORLD_H, world_Rect, prevMap
@@ -42,15 +50,6 @@ Animations = {
     "left":  (6, 7),
     "right": (8, 9),
 }
-
-# --- load spritesheet + flat list of frames (0..9) ---
-
-
-# --- TUNE THESE THREE FIRST ---
-
-
-
-
 
 # Grab ONLY the first row (row=0). If your real first sprites are a bit lower,
 # change row to 1 or 2 after you've set MARGIN_Y correctly.
@@ -71,9 +70,6 @@ def PkMnBackFrames(i: int):
         gap_y=GAP_Y
     )
     return sheet.slice_row(row=i, start_col=0, count=None, scale=SCALE)
-
-
-
 
 def row_frames(i: int):
     TILE_W = TILE_H = 16
@@ -129,7 +125,7 @@ def feet_tiles_ok(rect):
         tx, ty = x // TILE, foot_y // TILE
         if not (0 <= tx < cols and 0 <= ty < rows):
             return False
-        if walkable[ty][tx] not in (1, 2, 3, 4, 5):   # allow path(1) AND portal(2)
+        if walkable[ty][tx] not in (1, 2, 3, 4, 5, 6, 7, 8 ,9 ,10):   # allow path(1) AND portal(2)
             return False
     return True
 
@@ -253,12 +249,15 @@ anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
-npc1 = NPC1(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False)
+npc1 = NPC1(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False, mapID='PalletTown')
+NPCs = [npc1]
+for npc in NPCs:
+    npc.disable()
 Entities = [player, npc1]
 ALL_CHARACTERS.add(player, npc1)
 # --- Map Changes ---
 last_portal_time = 0
-PORTAL_COOLDOWN_MS = 500
+PORTAL_COOLDOWN_MS = 1000
 BATTLE_COOLDOWN_MS = 10000
 WILD_COOLDOWN_MS = 100000
 
@@ -295,7 +294,7 @@ def switch_map(index, spawn_xy, now_ms):
 last_wild_at = -10_000
 def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
     """Call this ONCE per frame, after movement."""
-    global last_portal_time, last_wild_at
+    global last_portal_time, last_wild_at, currMap
     if now_ms - last_portal_time < PORTAL_COOLDOWN_MS:
         return None
     foot_y = rect.bottom - 2
@@ -307,13 +306,17 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
             v = walkable[ty][tx]
             if v == 2:  # your portal/door marker
                 print("Touching 2 → switching map")
+                currMap = 'Route01'
                 switch_map(index=1, spawn_xy=(174, 562), now_ms=now_ms)
                 return None
-            elif v == 5:
-                print("Touching 5 → switching map")
-                switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
+
+            elif v == 3:
+                print("Touching 3 → switching map")
+                currMap = 'OakLab'
+                switch_map(index=3, spawn_xy=(95, 170), now_ms=now_ms)
                 return None
-            elif v == 4:
+
+            elif v == 10:
                 if now_ms - last_wild_at < WILD_COOLDOWN_MS:
                     return None
 
@@ -323,6 +326,21 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                     wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
                     last_wild_at = now_ms
                     return wildPkMn
+
+            elif v == 5:
+                currMap = 'PewterCity'
+                print("Touching 5 → switching map")
+                switch_map(index=2, spawn_xy=(365, 620), now_ms=now_ms)
+                return None
+
+            elif v == 6:
+                currMap = 'PalletTown'
+                print("Touching 6 → switching map")
+                switch_map(index=0, spawn_xy=(200, 20), now_ms=now_ms)
+                return None
+
+
+
     return None
 
 

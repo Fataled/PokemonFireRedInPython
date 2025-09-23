@@ -1,3 +1,5 @@
+from typing import Optional
+
 import pygame
 
 
@@ -41,7 +43,7 @@ def all_feet_collisions(group):
 
 #Character creator
 class Character(pygame.sprite.Sprite):
-    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None):
+    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None):
         super().__init__(ALL_CHARACTERS)
         self._trainer = None
         self.anims = anim_surfs
@@ -56,6 +58,7 @@ class Character(pygame.sprite.Sprite):
         self.image = self.anims[self.state][self.frame_i].convert_alpha()
         self.rect = self.image.get_rect(topleft=pos)
         self.mask = pygame.mask.from_surface(self.image)
+        self.mapID = mapID
 
         # movement/anim bookkeeping
         self._moving = False
@@ -78,6 +81,8 @@ class Character(pygame.sprite.Sprite):
         # If not provided, treat world as empty space.
         self.feet_blocked_fn = feet_blocked_fn or (lambda r: False)
 
+    def enabled(self):
+        return self._enabled
     # ---------------- enable / disable API ----------------
     def disable(self, hide=True, intangible=True):
         """
