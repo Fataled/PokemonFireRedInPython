@@ -269,10 +269,10 @@ def render_battle_frame(screen, bg_surface, ui, events):
     ui.sync_from_models()
 
     # draw name/Lv/HP labels you set up in BattleUI.__init__
-    backImg = ui.user.party[0].species.backImg
+    backImg = ui.user.party[0].backImg
 
     if isinstance(ui.opponent, pokemon.Trainer):
-        frontImg = ui.opponent.party[0].species.frontImg
+        frontImg = ui.opponent.party[0].frontImg
     elif isinstance(ui.opponent, pokemon.Pokemon):
         frontImg = ui.opponent.species.frontImg
     screen.blit(backImg, (20, 117))

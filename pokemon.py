@@ -196,7 +196,10 @@ def default_stats() -> dict[str, int]:
 class Pokemon:
     species: "Species"
     xp: int
-    max_hp: int = 0                                  # <-- default so ctor works
+    frontImg: pygame.Surface
+    backImg: pygame.Surface
+    shiny: bool = False
+    max_hp: int = 0# <-- default so ctor works
     moves: "MoveSet" = field(default_factory=MoveSet)
     base_stats: dict[str, int] = field(default_factory=default_stats)
     stats: dict[str, float] = field(default_factory=default_stats)
@@ -207,6 +210,7 @@ class Pokemon:
     nature: Optional[str] = None
     effStats: dict[str, float] = field(default_factory=default_stats)
     statChanges: dict[str, int] = field(default_factory=lambda: StatChanges.copy())
+
 
     def __post_init__(self):
         if not self.base_stats:
@@ -310,14 +314,25 @@ class Pokemon:
 
 # --- creation helper ---
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
-                  nickname: Optional[str] = None, nature: Optional[str] = None) -> Pokemon:
+                  nickname: Optional[str] = None, nature: Optional[str] = None, shiny = False) -> Pokemon:
     sp = POKEDEX[name]
     if nature is None:
         nature = random.choice(list(NATURES.keys()))
     ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
 
-    pkmn = Pokemon(species=sp, xp=0, moves=ms,
-                   nickname=nickname, nature=nature)
+    if not shiny:
+        if random.randint(1, 8192) == 1:
+            shiny = True
+
+    front = sp.shinyFront if shiny else sp.frontImg
+    back = sp.shinyBack if shiny else sp.backImg
+
+    pkmn = Pokemon(
+        species=sp, xp=0, shiny=shiny, frontImg=front, backImg=back, moves=ms,
+        nickname=nickname, nature=nature
+
+    )
+
     recompute_stats(pkmn)     # sets max_hp & stats based on xp->level
     pkmn.apply_nature()
     pkmn.effStats = pkmn.stats # apply nature AFTER base calc
@@ -360,12 +375,25 @@ def pick_random_levelup_moves(species, level: int, k: int = 2, rng: random.Rando
     return r.sample(pool, k)
 
 
-def createWildPokemon(name: str, LzZone: int) -> Pokemon:
+def createWildPokemon(name: str, LzZone: int, shiny = False) -> Pokemon:
     sp = POKEDEX[name]
     nature = random.choice(list(NATURES.keys()))
 
-    pkmn = Pokemon(species=sp, xp=0, moves=[],
-                    nature=nature)
+
+
+    if not shiny:
+        if random.randint(1, 8192) == 1:
+            shiny = True
+
+    front = sp.shinyFront if shiny else sp.frontImg
+    back = sp.shinyBack if shiny else sp.backImg
+
+    pkmn = Pokemon(
+        species=sp, xp=0,
+        shiny=shiny,
+        nature=nature,
+        frontImg=front, backImg=back
+    )
 
     min_xp = LzZone * 100
     max_xp = (LzZone + 10) * 100
@@ -640,6 +668,12 @@ class Trainer:
                 recompute_stats(p)
                 if old_max and old_hp is not None:
                     p.stats["HP"] = max(1, int(round(p.max_hp * max(0.0, min(1.0, ratio)))))
+
+                shiny = p.shiny
+                front = POKEDEX[et].shinyFront if shiny else POKEDEX[et].frontImg
+                back = POKEDEX[et].shinyBack if shiny else POKEDEX[et].backImg
+                p.frontImg = front
+                p.backImg = back
 
     def catchPkMn(self, pokemon: Pokemon, ballChosen: pkmnItems.Items) -> bool | None:
         import gameLogic as Gl
