@@ -489,9 +489,13 @@ class BattleUI:
                 (x, y + i * row_h, 270, 25),
                 on_click=(lambda it=item: it),  # return the item object
                 bg=None,
+                font_path="fonts/PKMN RBYGSC.ttf",
+                size=14
             )
             lbl = Label(f"x{qty}",
-                        (300,90 + i * row_h)
+                        (300,90 + i * row_h),
+                        font_path="fonts/PKMN RBYGSC.ttf",
+                        size=12
             )
             self._itemWidgets.append(btn)
             self._itemWidgets.append(lbl)
@@ -536,10 +540,13 @@ class BattleUI:
                 f"{mon.nickname if mon.nickname else mon.name}",
                 (x, y + i * 40, 300, 15),
                 on_click=(lambda idx=i: idx) ,
-                bg=None# return index on click
+                bg=None,
+                font_path="fonts/PKMN RBYGSC.ttf",
+                size=12
+                # return index on click
             )
             self._selectPkMnWidgets.append(btn)
-        cancel = Button("cancel", (100,240, 200,25),bg=None, on_click=lambda: 'cancel')
+        cancel = Button("cancel", (100,240, 200,25),bg=None, on_click=lambda: 'cancel',font_path="fonts/PKMN RBYGSC.ttf",size=12)
         self._selectPkMnWidgets.append(cancel)
 
     def _rebuild_move_widgets(self) -> None:
@@ -567,6 +574,7 @@ class BattleUI:
                 f"{getattr(move, 'name', '?')}",
                 (x, y, btn_w, btn_h),
                 font_path='fonts/PKMN RBYGSC.ttf',
+                size=14,
                 on_click=(lambda idx=i: idx),  # select by index
                 on_hover=(lambda idx=i: self._preview_type(idx)), # update label on hover
                 bg=None  # uncomment for transparent buttons

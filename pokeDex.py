@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from typing import Tuple, Dict, Optional
 import pokemonMoves as Pm
 import pygame
-import spriteSheet as Ss
+from spriteSheet import *
 
 
 # --- small helpers to safely map names -> move objects (skips unknowns) ---
@@ -54,36 +54,13 @@ class Species:
             'Spe': self.base_spe,
         }
 
-
-def PkMnBackFrames(fw: int, fh: int ):
-    w, h = 33, 33
-    SCALE = 1
-    Color = (248,232,248)
-    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png")
-    sprite_sheet = Ss.SpriteSheet(sheet_img)
-    img = Ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h, SCALE)
-    scaled_img = pygame.transform.scale(img, (180, 180))
-    scaled_img.set_colorkey(Color)
-    return scaled_img
-
-def PkMnFrontFrames(fw: int, fh: int ):
-    w, h = 58, 58
-    Color = (255, 0, 0)
-    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Color Front).png")
-    sprite_sheet = Ss.SpriteSheet(sheet_img)
-    img = Ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h, origin_col=-0.019*fw, origin_row=0.345*fh)
-    scaled_img = pygame.transform.scale(img, (180, 180))
-    scaled_img.set_colorkey(Color)
-    return scaled_img
-
-
 # Gen 1 (R/B/Y) learn levels used below.
 POKEDEX: Dict[str, Species] = {
     # ————— Grass line —————
     "Bulbasaur": Species(
         "Bulbasaur", ("Grass","Poison"),
         45, 49, 65, 49, 65, 45,
-        45.0,                 # catchRate
+        45.0,
         16, "Ivysaur", None,
         moves_lvl={
             1:  _moves("Tackle", "Growl"),
@@ -101,13 +78,13 @@ POKEDEX: Dict[str, Species] = {
             "Rest","Substitute"
         ),
         moves_hm=_moves("Cut"),
-        frontImg=PkMnFrontFrames(1,0),
-        backImg=PkMnBackFrames(0,11)
+        frontImg=PkMnFrontByDex(1),
+        backImg=PkMnBackByDex(1),
     ),
     "Ivysaur": Species(
         "Ivysaur", ("Grass","Poison"),
         60, 62, 80, 63, 65, 60,
-        45.0,                 # catchRate
+        45.0,
         32, "Venusaur", None,
         moves_lvl={
             1:  _moves("Tackle", "Growl", "Leech Seed"),
@@ -124,13 +101,13 @@ POKEDEX: Dict[str, Species] = {
             "Rest","Substitute"
         ),
         moves_hm=_moves("Cut"),
-        frontImg=PkMnFrontFrames(3,0),
-        backImg=PkMnBackFrames(1,11)
+        frontImg=PkMnFrontByDex(2),
+        backImg=PkMnBackByDex(2),
     ),
     "Venusaur": Species(
         "Venusaur", ("Grass","Poison"),
         80, 82, 100, 83, 100, 80,
-        45.0,                 # catchRate
+        45.0,
         None, None, None,
         moves_lvl={
             1:  _moves("Tackle", "Growl", "Leech Seed"),
@@ -142,20 +119,20 @@ POKEDEX: Dict[str, Species] = {
             65: _moves("SolarBeam"),
         },
         moves_tm=_moves(
-            "Swords Dance","Toxic","Body Slam","Take Down","Double-Edge","Rage",
+            "Swords Dance","Toxic","Body Slam","Take Down","Double-Edge",
             "Hyper Beam","Mega Drain","SolarBeam","Mimic","Double Team",
             "Reflect","Bide","Rest","Substitute"
         ),
         moves_hm=_moves("Cut"),
-        frontImg=PkMnFrontFrames(5,0),
-        backImg=PkMnBackFrames(2,11)
+        frontImg=PkMnFrontByDex(3),
+        backImg=PkMnBackByDex(3),
     ),
 
     # ————— Fire line —————
     "Charmander": Species(
         "Charmander", ("Fire",),
         39, 52, 60, 43, 50, 65,
-        45.0,                 # catchRate
+        45.0,
         16, "Charmeleon", None,
         moves_lvl={
             1:  _moves("Scratch", "Growl"),
@@ -173,13 +150,13 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Cut","Strength"),
-        frontImg=PkMnFrontFrames(7,0),
-        backImg=PkMnBackFrames(3, 11)
+        frontImg=PkMnFrontByDex(4),
+        backImg=PkMnBackByDex(4),
     ),
     "Charmeleon": Species(
         "Charmeleon", ("Fire",),
         58, 64, 80, 58, 65, 80,
-        45.0,                 # catchRate
+        45.0,
         36, "Charizard", None,
         moves_lvl={
             1:  _moves("Scratch", "Growl", "Ember"),
@@ -196,13 +173,13 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Cut","Strength"),
-        frontImg=PkMnFrontFrames(9,0),
-        backImg=PkMnBackFrames(4, 11)
+        frontImg=PkMnFrontByDex(5),
+        backImg=PkMnBackByDex(5),
     ),
     "Charizard": Species(
         "Charizard", ("Fire","Flying"),
         78, 84, 109, 78, 85, 100,
-        45.0,                 # catchRate
+        45.0,
         None, None, None,
         moves_lvl={
             1:  _moves("Scratch", "Growl", "Ember"),
@@ -220,15 +197,15 @@ POKEDEX: Dict[str, Species] = {
             "Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Cut","Strength","Fly"),
-        frontImg=PkMnFrontFrames(11,0),
-        backImg=PkMnBackFrames(5, 11)
+        frontImg=PkMnFrontByDex(6),
+        backImg=PkMnBackByDex(6),
     ),
 
     # ————— Water line —————
     "Squirtle": Species(
         "Squirtle", ("Water",),
         44, 48, 50, 65, 64, 43,
-        45.0,                 # catchRate
+        45.0,
         16, "Wartortle", None,
         moves_lvl={
             1:  _moves("Tackle", "Tail Whip"),
@@ -246,13 +223,13 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Surf","Strength"),
-        frontImg=PkMnFrontFrames(13,0),
-        backImg=PkMnBackFrames(6, 11)
+        frontImg=PkMnFrontByDex(7),
+        backImg=PkMnBackByDex(7),
     ),
     "Wartortle": Species(
         "Wartortle", ("Water",),
         59, 63, 65, 80, 80, 58,
-        45.0,                 # catchRate
+        45.0,
         36, "Blastoise", None,
         moves_lvl={
             1:  _moves("Tackle", "Tail Whip", "Bubble"),
@@ -269,13 +246,13 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Surf","Strength"),
-        frontImg=PkMnFrontFrames(15,0),
-        backImg=PkMnBackFrames(7, 11)
+        frontImg=PkMnFrontByDex(8),
+        backImg=PkMnBackByDex(8),
     ),
     "Blastoise": Species(
         "Blastoise", ("Water",),
         79, 83, 85, 100, 105, 78,
-        45.0,                 # catchRate
+        45.0,
         None, None, None,
         moves_lvl={
             1:  _moves("Tackle", "Tail Whip", "Bubble"),
@@ -292,7 +269,8 @@ POKEDEX: Dict[str, Species] = {
             "Mega Punch","Mega Kick","Ice Beam","Blizzard","BubbleBeam","Water Gun"
         ),
         moves_hm=_moves("Surf","Strength"),
-        frontImg=PkMnFrontFrames(16,0),
-        backImg=PkMnBackFrames(8, 11)
+        frontImg=PkMnFrontByDex(9),
+        backImg=PkMnBackByDex(9),
     ),
 }
+

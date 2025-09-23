@@ -1,7 +1,5 @@
 from typing import Optional
-
 import pygame
-
 
 # build the animation
 def build_anim_surfs(frames, ranges):
@@ -43,8 +41,9 @@ def all_feet_collisions(group):
 
 #Character creator
 class Character(pygame.sprite.Sprite):
-    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None):
+    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None,  name= Optional[str] | None,):
         super().__init__(ALL_CHARACTERS)
+        self.name = name
         self._trainer = None
         self.anims = anim_surfs
         self._carry = pygame.Vector2(0, 0)

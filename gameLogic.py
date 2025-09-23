@@ -47,8 +47,8 @@ def init_after_display():
 Animations = {
     "down":  (0, 2),
     "up":    (3, 5),
-    "left":  (6, 7),
-    "right": (8, 9),
+    "left":  (6, 8),
+    "right": (9, 11),
 }
 
 # Grab ONLY the first row (row=0). If your real first sprites are a bit lower,
@@ -60,7 +60,8 @@ def PkMnBackFrames(i: int):
     MARGIN_Y = 34  # top header height before the first 16x16 cell (guess; bump until it lines up)
     GAP_X = 1  # horizontal spacing between cells (common on sheets like yours)
     GAP_Y = 1
-    sheet_img = pygame.image.load("png_Files/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png").convert_alpha()  # vertical spacing (often 0)
+    sheet_img = pygame.image.load(
+        "png_Files/unused/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png").convert_alpha()  # vertical spacing (often 0)
     sheet = SpriteSheetModifier(
         sheet_img,
         tile_w=TILE_W, tile_h=TILE_H,
@@ -72,13 +73,14 @@ def PkMnBackFrames(i: int):
     return sheet.slice_row(row=i, start_col=0, count=None, scale=SCALE)
 
 def row_frames(i: int):
-    TILE_W = TILE_H = 16
+    TILE_W,TILE_H = 17, 25
     SCALE = 1
-    MARGIN_X = 9  # left border before the first 16x16 cell
-    MARGIN_Y = 34  # top header height before the first 16x16 cell (guess; bump until it lines up)
-    GAP_X = 1  # horizontal spacing between cells (common on sheets like yours)
-    GAP_Y = 1
-    sheet_img = pygame.image.load("png_Files/newSpriteSheet.png").convert_alpha()# vertical spacing (often 0)
+    MARGIN_X = 0  # left border before the first 16x16 cell
+    MARGIN_Y = 0  # top header height before the first 16x16 cell (guess; bump until it lines up)
+    GAP_X = 0  # horizontal spacing between cells (common on sheets like yours)
+    GAP_Y = 0
+    sheet_img = pygame.image.load("png_Files/ColorPlayableandUnplayable.png").convert_alpha()
+    sheet_img.set_colorkey((255,127,39))# vertical spacing (often 0)
     sheet = SpriteSheetModifier(
         sheet_img,
         tile_w=TILE_W, tile_h=TILE_H,
@@ -192,7 +194,7 @@ class Player(Character):
         self.mask = pygame.mask.from_surface(self.image)
 
 
-class NPC1(Character):
+class TrainerNPC(Character):
     def __init__(self, trainer, battled, anim_surfs, waypoints, pos=None, **kw):
         super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
@@ -207,6 +209,21 @@ class NPC1(Character):
             self.target_i = (self.target_i + 1) % len(self.waypoints)
             return pygame.Vector2(0, 0)
         return to.normalize()
+
+class NonTrainerNPC(Character):
+    def __init__(self,anim_surfs, waypoints, pos=None, **kw):
+        super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
+        self.waypoints = [pygame.Vector2(p) for p in waypoints]
+        self.target_i = 1 % len(self.waypoints)
+
+    def get_velocity(self, keys, dt, now_ms):
+        target = self.waypoints[self.target_i]
+        to = target - self.pos
+        if to.length() < 1.0:
+            self.target_i = (self.target_i + 1) % len(self.waypoints)
+            return pygame.Vector2(0, 0)
+        return to.normalize()
+
 # --- Transitions ---
 
 def transition_iris_close(screen: pygame.Surface, duration_ms=700, center=None, to_color=(0,0,0)):
@@ -249,7 +266,9 @@ anim_surfs = build_anim_surfs(row_frames(0), Animations)
 world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
-npc1 = NPC1(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183,57)] , anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False, mapID='PalletTown')
+npc1 = TrainerNPC(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183, 57)], anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False, mapID='PalletTown')
+ProfOak = NonTrainerNPC(name='Prof. Oak', anim_surfs=build_anim_surfs(row_frames(1), Animations), waypoints=[(10,10)], anim_ms=100, speed=180,world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PalletTown')
+
 NPCs = [npc1]
 for npc in NPCs:
     npc.disable()

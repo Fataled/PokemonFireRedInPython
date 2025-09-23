@@ -1,18 +1,18 @@
-import random
 import pygame
-import pkmnItems
-from pokemon import recompute_stats, did_party_die
 
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
 screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
-
 import gameLogic as GL
 GL.init_after_display()
 import gameGUI as GUI
 import pokemon
 import bank as bnk
+import pkmnItems
+from pokemon import recompute_stats, did_party_die
+import random
+from TrainerImgs import TRAINERS
 battle_ui_state = "start"
 clock = GL.clock
 global a,b
@@ -23,7 +23,7 @@ last_cam_chunk = None
 turn = 0
 
 def _cam_chunk(rect, size=128):
-    return (rect.x // size, rect.y // size)
+    return rect.x // size, rect.y // size
 
 def refresh_npc_visibility(cam):
     global last_map, last_cam_chunk, visible_npc_ids
@@ -58,36 +58,27 @@ def refresh_npc_visibility(cam):
         if npc.enabled:
             npc.disable()
 
-    GL._visible_npc_ids = new_visible
+    visible_npc_ids = new_visible
 
 # put near the top (after globals)
 def end_battle(outcome: str, mainUI):
-    """outcome: 'win' | 'loss' | 'escape' | 'caught' """
     global battle_ui_state, turn, a
-    # mark opponent as battled if you won
     if outcome == "win":
-        # mainUI.opponent is a Trainer; mark the actual NPC's trainer if needed
-        try:
-            mainUI.opponent.battled = True
-        except Exception:
-            pass
-
+        try: mainUI.opponent.battled = True
+        except Exception: pass
     elif outcome == "capture":
-        print(f"You caught {mainUI.opponent.name}")
+        print(f"You caught {getattr(mainUI.opponent, 'name', '??')}")
+    elif outcome == "escape":
+        print("You got away safely.")
+    elif outcome == "loss":
+        print("You blacked out!")
 
-    print(f"failed to catch {mainUI.opponent.name}")
-    # restore world
     GL.gameState = "overworld"
     if GL.prevMap is not None:
         GL.BG = GL.prevMap
     GL.useCamera = True
-    # re-enable NPC 'a' if you disabled it
-    try:
-        a.enable()
-    except Exception:
-        pass
-
-    # reset battle UI state so next battle starts clean
+    try: a.enable()
+    except Exception: pass
     battle_ui_state = "menu"
     turn = 0
 
@@ -105,20 +96,14 @@ def runWorld():
     view.blit(GL.BG, (0, 0), area=cam)
 
     # only entities on this map (+ player), and optionally inside camera
-    visible_npcs = [
-        e for e in GL.Entities
-        if (e is not GL.player) and getattr(e, "mapID", None) == GL.currMap
-    ]
-    to_draw = [GL.player] + visible_npcs
-
+    visible_npcs = [n for n in GL.NPCs if getattr(n, "mapID", None) == GL.currMap and n.rect.colliderect(cam)]
+    vis_ids = {id(n) for n in visible_npcs}
     for npc in GL.NPCs:
-        if npc in visible_npcs:
-            npc.enable()
-        else:
-            npc.disable()
+        should = id(npc) in vis_ids
+        if npc.enabled != should:
+            npc.enable() if should else npc.disable()
 
-    # (optional but good) cull anything off-camera
-    to_draw = [e for e in to_draw if e is GL.player or e.rect.colliderect(cam)]
+    to_draw = [GL.player] + visible_npcs
 
     for ent in sorted(to_draw, key=lambda s: s.rect.bottom):
         view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
@@ -126,25 +111,43 @@ def runWorld():
     screen.blit(pygame.transform.scale(view, (SCREEN_W, SCREEN_H)), (0, 0))
     pygame.display.flip()
 
+# --- build once before the loop ---
+# --- build once before the loop (put with your other globals) ---
+try:
+    # if your original TrainerImgs exposes these friendly indices:
+    from TrainerImgs import TRAINER_BACK_IDX
+    RED_BACK_IMG = TRAINERS.back(TRAINER_BACK_IDX["red"], scale_to=(160, 160))
+except Exception:
+    # fallback: Red is back index 0 on the original sheet
+    RED_BACK_IMG = TRAINERS.back(0, scale_to=(160, 160))
+noPkMnImg = pygame.image.load("png_Files/ui_files/_noPokemonInSlot.png")
+scaledNone = pygame.transform.scale(noPkMnImg, (30, 30))
+AlivePkMnImg = pygame.image.load("png_Files/ui_files/_alivePokemon.png")
+scaledAlive = pygame.transform.scale(AlivePkMnImg, (30, 30))
+
+# build once near your globals, after TRAINERS is constructed
+RED_IMG = TRAINERS.safe_red_back(scale_to=(160,160))
 
 def screenLogic(now, mainUI):
     global a, b
+
     pair = GL.interactedWithNPC(now, GL.Entities)
     if not pair:
         return
     a, b = pair
-    if isinstance(b, GL.NPC1):
-        mainUI.bind_trainers(bnk.player, b.trainer)  # bind once you know them
+
+    if isinstance(b, GL.TrainerNPC):
+        mainUI.bind_trainers(bnk.player, b.trainer)
         if b.trainer.battled:
             print("you already beat me")
-            GL.BG = GL.prevMap
+            if GL.prevMap is not None:
+                GL.BG = GL.prevMap
             mainUI.bind_trainers(bnk.player, None)
             runWorld()
             return
     else:
         mainUI.bind_trainers(bnk.player, b)
-    print(f"A was {a}, B was {b}")
-    # transition to battle
+
     GL.transition_iris_close(screen, duration_ms=500, center=(SCREEN_W // 2, SCREEN_H // 2))
     a.disable()
     GL.gameState = "battle"
@@ -153,49 +156,66 @@ def screenLogic(now, mainUI):
     for PkMn in mainUI.user.party:
         recompute_stats(PkMn)
         PkMn.apply_nature()
-    if not isinstance(b, pokemon.Pokemon):
-        for PkMn in mainUI.opponent.party:
-            recompute_stats(PkMn)
-            PkMn.apply_nature()
+    if isinstance(b, pokemon.Pokemon):
+        b.apply_nature(); recompute_stats(b)
     else:
-        b.apply_nature()
-        recompute_stats(b)
+        for PkMn in mainUI.opponent.party:
+            recompute_stats(PkMn); PkMn.apply_nature()
 
-    # intro screen (modal loop that stays responsive)
+    # intro: Red back only (hold → slide left)
     GL.BG = GL.BattleSurfaces[0]
     introUI = GUI.IntroUI(b)
 
-    noPkMnImg = pygame.image.load("png_Files/ui_files/_noPokemonInSlot.png")
-    scaledNone = pygame.transform.scale(noPkMnImg, (30,30))
+    HOLD_TIME  = 300
+    SLIDE_TIME = 600
+    TOTAL_TIME = HOLD_TIME + SLIDE_TIME
 
-    AlivePkMnImg = pygame.image.load("png_Files/ui_files/_alivePokemon.png")
-    scaledAlive = pygame.transform.scale(AlivePkMnImg, (30, 30))
+    start_pos   = pygame.Vector2(20, 120)
+    offscreen_x = -RED_IMG.get_width() - 10
+    end_pos     = pygame.Vector2(offscreen_x, start_pos.y)
 
-    intro_start = pygame.time.get_ticks()
-    while pygame.time.get_ticks() - intro_start < 2000:
-        evs = pygame.event.get()
-        for e in evs:
+    def ease_out_cubic(u: float) -> float:
+        u = max(0.0, min(1.0, u)); return 1.0 - (1.0 - u) ** 3
+
+    t0 = pygame.time.get_ticks()
+    while True:
+        now2 = pygame.time.get_ticks()
+        t = now2 - t0
+        if t >= TOTAL_TIME:
+            break
+
+        for e in pygame.event.get():
             if e.type == pygame.QUIT:
                 pygame.quit(); raise SystemExit
+
         screen.blit(GL.BG, (0, 0))
         introUI.drawIntro(screen)
-        screen.blit(b.trainer.battleImg, (210,0))
-        screen.blit(bnk.player.battleImg, (20, 120))
 
+        opp_img = getattr(getattr(b, "trainer", None), "battleImg", None)
+        if opp_img:
+            screen.blit(opp_img, (210, 0))
+
+        if t < HOLD_TIME:
+            trainer_pos = start_pos
+        else:
+            u = (t - HOLD_TIME) / SLIDE_TIME
+            trainer_pos = start_pos.lerp(end_pos, ease_out_cubic(u))
+
+        screen.blit(RED_IMG, trainer_pos)
+
+        # party markers (unchanged)
         for i in range(6):
             screen.blit(scaledNone, (55 + i * 20, 40))
             screen.blit(scaledNone, (212 + i * 20, 216))
-
-        for PkMn in range(mainUI.user.partySize()):
-            screen.blit(scaledAlive, (212 + PkMn * 20, 216))
-
-        for PkMn in range(mainUI.opponent.partySize()):
-            screen.blit(scaledAlive, (55 + PkMn * 20, 40))
+        for i in range(mainUI.user.partySize()):
+            screen.blit(scaledAlive, (212 + i * 20, 216))
+        for i in range(mainUI.opponent.partySize()):
+            screen.blit(scaledAlive, (55 + i * 20, 40))
 
         pygame.display.flip()
 
-    # switch to battle bg
-    GL.BG = GL.BattleMaps[1]
+    GL.BG = GL.BattleSurfaces[1]
+
 
 def render_PkMn_frame(ui, events):
     screen.blit(GL.BG, (0, 0))
