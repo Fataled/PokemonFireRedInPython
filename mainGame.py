@@ -21,6 +21,20 @@ visible_npc_ids = set()
 last_map = None
 last_cam_chunk = None
 turn = 0
+def blit_contain(screen, img, dest_size=(400, 400), fill_color=(0,0,0)):
+    iw, ih = img.get_size()
+    dw, dh = dest_size
+    scale = min(dw/iw, dh/ih)             # contain (fit inside)
+    nw, nh = int(iw*scale), int(ih*scale)
+    scaled = pygame.transform.smoothscale(img, (nw, nh))
+
+    # clear screen so the previous bg never peeks through
+    screen.fill(fill_color)
+
+    # center
+    x = (dw - nw) // 2
+    y = (dh - nh) // 2
+    screen.blit(scaled, (x, y))
 
 def _cam_chunk(rect, size=128):
     return rect.x // size, rect.y // size
@@ -108,6 +122,8 @@ def runWorld():
     for ent in sorted(to_draw, key=lambda s: s.rect.bottom):
         view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
 
+    # ✨ Clear the screen, then scale the view up to 400x400
+    screen.fill((0, 0, 0))
     screen.blit(pygame.transform.scale(view, (SCREEN_W, SCREEN_H)), (0, 0))
     pygame.display.flip()
 
@@ -612,7 +628,9 @@ def wildPkMnBattleSequence():
             if item.itemType == 'pokeball':
                 if mainUI.user.catchPkMn(foe, item):
                   end_battle("capture", mainUI)
-
+                  GL.last_wild_at = now
+                else:
+                    battle_ui_state = "AI turn"
                 return
             elif item.itemType == 'potion':
                 GL.BG = GL.BattleSurfaces[3]
@@ -641,14 +659,12 @@ def wildPkMnBattleSequence():
 
     # 5) Fight
     if battle_ui_state == "fight":
-        GL.BG = GL.BattleSurfaces[1]
+        GL.BG = GL.BattleSurfaces[4]
         idx = wait_for_move_pick(screen, GL.BG, mainUI)
 
-        # refresh refs in case of swap before fight
-        you = mainUI.user.party[0]
+        you = mainUI.user.party[0]   # refresh after possible swaps
         foe = mainUI.opponent
 
-        # Start-of-turn status
         if you.tick_status_start_of_turn():
             mainUI.sync_from_models()
             battle_ui_state = "AI turn"
@@ -669,8 +685,13 @@ def wildPkMnBattleSequence():
             foe.stats["HP"] -= dmg
             if foe.stats["HP"] <= 0:
                 foe.stats["HP"] = 0
-                end_battle("win", mainUI)
-                return
+                if not pokemon.did_party_die(mainUI.opponent):
+                    mainUI.opponent.swap_pokemon(interactive=False)
+                else:
+                    print("You won")
+                    end_battle("win", mainUI)
+                    GL.last_wild_at = now
+                    return
             mainUI.sync_from_models()
             battle_ui_state = "AI turn"
             return
@@ -702,6 +723,7 @@ def wildPkMnBattleSequence():
             if pokemon.did_party_die(mainUI.user):
                 print("You lost")
                 end_battle("loss", mainUI)
+                GL.last_wild_at = now
                 return
             else:
                 GL.BG = GL.MAPS_SURFACES[5]

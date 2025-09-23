@@ -11,15 +11,17 @@ import bank as bnk
 
 # --- Base Data ----
 currMap = 'PalletTown'
-Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png","png_Files/PewterCityAlone.png",
-        "png_Files/Oak's Lab.png",  ] #4
+Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png",
+        "png_Files/PewterCityAlone.png",  "png_Files/Oak's Lab.png",
+        "png_Files/YourHouseF1.png" ] #4
 
 BattleMaps= ['png_Files/_wantsToFight.png','png_Files/_mainBattleScreen.png','png_Files/_selectPokemon.png',
         'png_Files/_UseItemOrChangePkmn.png','png_Files/_battleSelect.png']
 
 CSV_Maps = [Path("csv_Files/walkable_Pallet_Town_int.csv"), Path("csv_Files/walkable_Route01_int.csv"),
             Path("csv_Files/walkable_PewterCity_int.csv"), Path("csv_Files/walkable_Oak's Lab_int.csv"),
-            Path()]
+            Path("csv_Files/walkable_Your HouseF1_int.csv")]
+
 MAPS_SURFACES = [pygame.image.load(p).convert() for p in Maps]
 BattleSurfaces = [pygame.image.load(p).convert() for p in BattleMaps]
 gameState = "overworld"
@@ -30,8 +32,10 @@ route01Pkmn = ("Charmander", "Bulbasaur", "Squirtle")
 def fit_surface(surf, w, h):
     return pygame.transform.scale(surf, (w, h))
 
-for i in range(0, 5):
+for i in range(len(BattleMaps)):
     BattleSurfaces[i] = fit_surface(BattleSurfaces[i], 400, 400)
+
+
 
 def init_after_display():
     global BG, WORLD_W, WORLD_H, world_Rect, prevMap
@@ -97,13 +101,18 @@ camera = pygame.Vector2(0,0)
 zoom = 2
 
 def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
-    vw = int(screen_w / zoom)
-    vh = int(screen_h / zoom)
+    # viewport size in world pixels at this zoom
+    vw_nom = int(screen_w / zoom)
+    vh_nom = int(screen_h / zoom)
+
+    # ✨ CRITICAL: clamp viewport to the world so we never request more than exists
+    vw = min(vw_nom, world_rect.w)
+    vh = min(vh_nom, world_rect.h)
+
     cam = pygame.Rect(0, 0, vw, vh)
     cam.center = center
     cam.clamp_ip(world_rect)
     return cam
-
 #--- Detectors ---
 import csv
 
@@ -278,7 +287,7 @@ ALL_CHARACTERS.add(player, npc1)
 last_portal_time = 0
 PORTAL_COOLDOWN_MS = 1000
 BATTLE_COOLDOWN_MS = 10000
-WILD_COOLDOWN_MS = 100000
+WILD_COOLDOWN_MS = 10000
 
 def teleport(entity, xy):
     x, y = map(int, xy)
@@ -336,14 +345,16 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 return None
 
             elif v == 10:
+                print("TOUCHING 10")
                 if now_ms - last_wild_at < WILD_COOLDOWN_MS:
                     return None
 
                 encounterRate = 25
-                if random.randrange(256) < encounterRate:
+                rngEncounter = random.randrange(256)
+                print(rngEncounter)
+                if rngEncounter < encounterRate:
                     rng = random.randint(0, len(route01Pkmn)-1)
                     wildPkMn= pkmn.createWildPokemon(route01Pkmn[rng], 0)
-                    last_wild_at = now_ms
                     return wildPkMn
 
             elif v == 5:
@@ -358,6 +369,16 @@ def check_what_your_interacting(rect, now_ms) -> pkmn.Pokemon | None:
                 switch_map(index=0, spawn_xy=(200, 20), now_ms=now_ms)
                 return None
 
+            elif v == 7:
+                currMap = 'Home'
+                print('Touching 7 → switching map')
+                switch_map(index=4, spawn_xy=(100, 100), now_ms=now_ms)
+                return None
+
+            elif v == 8:
+                currMap = 'PalletTown'
+                print('Touching 8 → switching map')
+                switch_map(index=0, spawn_xy=(102, 130), now_ms=now_ms)
 
 
     return None

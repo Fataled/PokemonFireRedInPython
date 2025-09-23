@@ -687,6 +687,7 @@ class Trainer:
             self.bag[ballChosen] = 0
             return print(f"You have no {ballChosen.name}")
         pokeball -= 1
+        self.bag[ballChosen] = pokeball
         rng = catchRate * ballChosen.catchRateModifier
         rng = rng/225.0
 

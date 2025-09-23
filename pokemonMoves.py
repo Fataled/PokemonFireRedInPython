@@ -47,9 +47,6 @@ SharpOpponentSpARaise = StageEffect('target', 'SpA', +2)
 SharpSelfSpDRaise = StageEffect('self', 'SpD', +2)
 SharpOpponentSpDRaise = StageEffect('target', 'SpD', +2)
 
-
-
-
 @dataclass(slots=True)
 class PokemonMove:
     name: str

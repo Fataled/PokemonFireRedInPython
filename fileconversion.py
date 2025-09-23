@@ -8,20 +8,21 @@ import numpy as np
 from PIL import Image
 
 # --- config ---
-MAP_PATH   = "png_Files/Oak's Lab.png"
-map_name = "Oak's Lab"# your map image
+MAP_PATH   = "png_Files/YourHouseF1.png"
+map_name = "Your HouseF1"# your map image
 TILE       = 16             # tile size in px
 OUT_BASENAME = f"walkable_{map_name}"   # outputs: walkable.csv/.tmx/.tsx/.png
 
 # Path detector (tweak these two thresholds if needed)
-H_MIN, H_MAX = 0.60, 0.74   # narrow band around ~0.667
-SAT_MAX      = 0.06         # very low saturation
-VAL_MIN      = 0.93         # very bright tiles only
 
+H_MIN, H_MAX = 0.11, 0.17
+SAT_MAX = 0.80
+VAL_MIN = 0.58
 
 # Pallet : H_MIN, H_MAX = 0.38, 0.46; SAT_MAX = 0.35; VAL_MIN = 0.88
 # Pewter : HMIN, H_MAX = 0.0, 1.0 SAT_MAX = 0.16 VAL_MIN = 0.82
 # Route01: H_MIN, H_MAX = 0.0, 1.0 SAT_MAX = 0.18 VAL_MIN = 0.89
+#Oak's Lab: H_MIN, H_MAX = 0.60, 0.74 SAT_MAX = 0.06 VAL_MIN = 0.93
 # how bright (paths are usually bright)
 
  # your tile size
