@@ -525,7 +525,7 @@ def trainerBattleSequence():
                 end_battle("loss", mainUI)
                 return
             else:
-                GL.BG = GL.BattleSurfaces[3]
+                GL.BG = GL.BattleSurfaces[2]
                 idx = wait_for_party_pick(screen, GL.BG, mainUI)
                 if isinstance(idx, int):
                     mainUI.user.swap_pokemon(idx, interactive=False)

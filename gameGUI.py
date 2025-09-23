@@ -10,6 +10,9 @@ import pokemon as pkmn
 
 img = pygame.image.load('png_Files/ui_files/_arrowPointerRight.png')
 arrow = pygame.transform.scale(img, (20, 20))
+pokeball = pygame.image.load('png_Files/ui_files/pokeball.png').convert_alpha()
+scaledPokeball = pygame.transform.scale(pokeball, (20, 20))
+scaledPokeball.set_colorkey((255, 127, 39))
 
 Ad = pygame.image.load('png_Files/ui_files/_arrowPointerDown.png')
 arrowDown = pygame.transform.scale(Ad, (20, 20))
@@ -40,6 +43,27 @@ def align(surf: pygame.Surface, container: pygame.Rect, where: str) -> pygame.Re
         "midtop": surf.get_rect(midtop=container.midtop),
         "midbottom": surf.get_rect(midbottom=container.midbottom),
     }[where]
+
+def make_icon_label(icon_surf: pygame.Surface,
+                    text: str,
+                    font_path,
+                    size,
+                    color=(0,0,0),
+                    gap: int = 8,
+                    pad_y: int = 0) -> pygame.Surface:
+    """Return a single Surface that draws [icon][gap][text] on one row."""
+    font = _mkfont(font_path, size)
+    text_surf = font.render(text, True, color)
+
+    ih, th = icon_surf.get_height(), text_surf.get_height()
+    h = max(ih, th) + 2*pad_y
+    w = icon_surf.get_width() + gap + text_surf.get_width()
+
+    out = pygame.Surface((w, h), pygame.SRCALPHA)
+    # vertically center both
+    out.blit(icon_surf, (0, (h - ih)//2))
+    out.blit(text_surf, (icon_surf.get_width() + gap, (h - th)//2))
+    return out
 
 # ---------- Label ----------
 class Label:
@@ -96,8 +120,11 @@ class Label:
 
 # ---------- Button ----------
 class Button:
-    def __init__(self, text: str, rect: Union[pygame.Rect, Tuple[int, int, int, int]], *,
-                 font_path: Optional[str] = None, size: int = 24, text_color: Tuple[int, int, int] = (0, 0, 0),
+    def __init__(self,
+                 text: str | pygame.Surface,  # <- allow Surface
+                 rect: Union[pygame.Rect, Tuple[int, int, int, int]], *,
+                 font_path: Optional[str] = None, size: int = 24,
+                 text_color: Tuple[int, int, int] = (0, 0, 0),
                  bg: Optional[Tuple[int, int, int]] = (220, 220, 220),
                  hover_bg: Optional[Tuple[int, int, int]] = (200, 200, 200),
                  pressed_bg: Optional[Tuple[int, int, int]] = (180, 180, 180),
@@ -105,13 +132,15 @@ class Button:
                  border_radius: int = 8,
                  on_click=None,
                  on_hover=None,
-                 hover_mode = "enter",
-                 on_leave = None
-                ):
+                 hover_mode="enter",
+                 on_leave=None):
         """
         Set bg=None for a transparent button (only text).
         on_click: callable with no args; its return value is captured in last_click_result
         """
+
+        self.text = text
+        self.text_color = text_color
         self.rect = pygame.Rect(rect)
         self.font_path = font_path
         self.size = size
@@ -141,6 +170,13 @@ class Button:
         self._pressed = False
         self.on_leave = on_leave
         self._hover_mode = hover_mode
+        # render-or-accept surface (exactly like set_text does)
+        if isinstance(text, pygame.Surface):
+            self.text_surf = text.convert_alpha()
+        else:
+            self.text_surf = self.font.render(str(text), True, self.text_color)
+
+        self.text_rect = self.text_surf.get_rect(center=self.rect.center)
 
         # <- read/clear this after handle_event
     # --- API ---
@@ -545,6 +581,9 @@ class BattleUI:
                 size=12
                 # return index on click
             )
+            label = mon.nickname if mon.nickname else mon.name
+            combo = make_icon_label(scaledPokeball, label, font_path="fonts/PKMN RBYGSC.ttf", size=12)
+            btn.set_text(combo)
             self._selectPkMnWidgets.append(btn)
         cancel = Button("cancel", (100,240, 200,25),bg=None, on_click=lambda: 'cancel',font_path="fonts/PKMN RBYGSC.ttf",size=12)
         self._selectPkMnWidgets.append(cancel)

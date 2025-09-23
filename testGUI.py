@@ -12,33 +12,12 @@ BG = pygame.transform.scale(
 )
 
 import spriteSheet
-import spriteSheet as ss
-def PkMnBackFrames(fw: int, fh: int ):
-    w, h = 33, 33
-
-    Color = (248,232,248)
-    sheet_img = pygame.image.load("png_Files/unused/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png")
-    sprite_sheet = ss.SpriteSheet(sheet_img)
-    img = ss.SpriteSheet.get_image(sprite_sheet, fw,fh, w, h)
-    scaled_img = pygame.transform.scale(img, (160, 160))
-    scaled_img.set_colorkey(Color)
-    return scaled_img
 
 surf0 = spriteSheet.PkMnFrame(0)      # col 0, first big row
 surf1 = spriteSheet.PkMnFrame(1)      # col 1, first big row
 surf30 = spriteSheet.PkMnFrame(30)    # col 0, second big row (since 30 columns)
 surf60 = spriteSheet.PkMnFrame(60)    # col 0, second big row (since 30 columns)
 
-def TrainerImgs(fw: int, fh: int ):
-    w, h = 58, 58
-    Color = (255,0,0)
-    sheet_img = pygame.image.load(
-        "png_Files/unused/Game Boy _ GBC - Pokemon Red _ Blue - Characters - Characters (Battle).png")
-    sprite_sheet = ss.SpriteSheet(sheet_img)
-    img = ss.SpriteSheet.get_image(sprite_sheet, fw, fh, w, h,origin_col=0.2*fw, origin_row=0.08*fh)
-    scaled_img = pygame.transform.scale(img, (180, 180))
-    scaled_img.set_colorkey(Color)
-    return scaled_img
 
 img = pygame.image.load("png_Files/ui_files/_arrowPointerDown.png")
 scaled_img = pygame.transform.scale(img, (20, 20))
@@ -68,7 +47,7 @@ def main():
         screen.blit(BG, (0, 0))
        # screen.blit(PkMnBackFrames(0,11), (20, 120))
         #screen.blit(surf0, (210, 0))
-        screen.blit(surf60, (210, 0))
+        screen.blit()
         #selectPkMn0.draw(screen)
         #PkMnLv0.draw(screen)
         #PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons

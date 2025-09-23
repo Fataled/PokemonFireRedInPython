@@ -101,8 +101,8 @@ POKEDEX: Dict[str, Species] = {
             "Rest","Substitute"
         ),
         moves_hm=_moves("Cut"),
-        frontImg=PkMnFrontByDex(2),
-        backImg=PkMnBackByDex(2),
+        frontImg=PkMnFrontByDex(3),
+        backImg=PkMnBackByDex(3),
     ),
     "Venusaur": Species(
         "Venusaur", ("Grass","Poison"),
@@ -124,8 +124,8 @@ POKEDEX: Dict[str, Species] = {
             "Reflect","Bide","Rest","Substitute"
         ),
         moves_hm=_moves("Cut"),
-        frontImg=PkMnFrontByDex(3),
-        backImg=PkMnBackByDex(3),
+        frontImg=PkMnFrontByDex(5),
+        backImg=PkMnBackByDex(5),
     ),
 
     # ————— Fire line —————
@@ -150,8 +150,8 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Cut","Strength"),
-        frontImg=PkMnFrontByDex(4),
-        backImg=PkMnBackByDex(4),
+        frontImg=PkMnFrontByDex(7),
+        backImg=PkMnBackByDex(7),
     ),
     "Charmeleon": Species(
         "Charmeleon", ("Fire",),
@@ -173,8 +173,8 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Cut","Strength"),
-        frontImg=PkMnFrontByDex(5),
-        backImg=PkMnBackByDex(5),
+        frontImg=PkMnFrontByDex(9),
+        backImg=PkMnBackByDex(9),
     ),
     "Charizard": Species(
         "Charizard", ("Fire","Flying"),
@@ -197,8 +197,8 @@ POKEDEX: Dict[str, Species] = {
             "Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Cut","Strength","Fly"),
-        frontImg=PkMnFrontByDex(6),
-        backImg=PkMnBackByDex(6),
+        frontImg=PkMnFrontByDex(11),
+        backImg=PkMnBackByDex(11),
     ),
 
     # ————— Water line —————
@@ -223,8 +223,8 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Surf","Strength"),
-        frontImg=PkMnFrontByDex(7),
-        backImg=PkMnBackByDex(7),
+        frontImg=PkMnFrontByDex(13),
+        backImg=PkMnBackByDex(13),
     ),
     "Wartortle": Species(
         "Wartortle", ("Water",),
@@ -246,8 +246,8 @@ POKEDEX: Dict[str, Species] = {
             "Skull Bash","Rest","Substitute","Mega Punch","Mega Kick"
         ),
         moves_hm=_moves("Surf","Strength"),
-        frontImg=PkMnFrontByDex(8),
-        backImg=PkMnBackByDex(8),
+        frontImg=PkMnFrontByDex(15),
+        backImg=PkMnBackByDex(15),
     ),
     "Blastoise": Species(
         "Blastoise", ("Water",),
@@ -269,8 +269,8 @@ POKEDEX: Dict[str, Species] = {
             "Mega Punch","Mega Kick","Ice Beam","Blizzard","BubbleBeam","Water Gun"
         ),
         moves_hm=_moves("Surf","Strength"),
-        frontImg=PkMnFrontByDex(9),
-        backImg=PkMnBackByDex(9),
+        frontImg=PkMnFrontByDex(17),
+        backImg=PkMnBackByDex(17),
     ),
 }
 
