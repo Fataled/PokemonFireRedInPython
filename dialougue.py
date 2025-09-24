@@ -1,0 +1,1 @@
+#TODO Add dialogue split by using | add animations to text appearing bloop bloop bloop

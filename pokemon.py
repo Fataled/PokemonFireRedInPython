@@ -767,37 +767,3 @@ def did_party_die(trainer: Trainer) -> bool:
     return False
 
 
-# ---------- Battle containers (pure logic; no UI calls) ----------
-@dataclass(slots=True)
-class trainerBattle:
-    user: Trainer
-    opponent: Trainer
-
-    def __post_init__(self):
-        if not isinstance(self.user, Trainer):
-            raise TypeError(f"{self.user} must be a Trainer")
-        if not isinstance(self.opponent, Trainer):
-            raise TypeError(f"{self.opponent} must be a Trainer")
-        if len(self.user.party) <= 0:
-            raise ValueError("User must have at least 1 Pokémon")
-
-    def pick_starters(self) -> tuple[Pokemon, Pokemon]:
-        current = self.user.party[0]
-        ai_idx = random.randrange(len(self.opponent.party))
-        self.opponent.swap_pokemon(ai_idx, interactive=False)
-        enemy = self.opponent.party[0]
-        return current, enemy
-
-
-@dataclass(slots=True)
-class pokemonBattle:
-    user: Trainer
-    opponent: Pokemon
-
-    def __post_init__(self):
-        if not isinstance(self.user, Trainer):
-            raise TypeError(f"{self.user} must be a Trainer")
-        if not isinstance(self.opponent, Pokemon):
-            raise TypeError(f"{self.opponent} must be a Pokemon")
-        if len(self.user.party) <= 0:
-            raise ValueError("User must have at least 1 Pokémon")

@@ -1,4 +1,5 @@
 import random
+from typing import Optional
 
 import pygame
 from pathlib import Path
@@ -218,10 +219,11 @@ class TrainerNPC(Character):
         return to.normalize()
 
 class NonTrainerNPC(Character):
-    def __init__(self,anim_surfs, waypoints, pos=None, **kw):
+    def __init__(self,anim_surfs, waypoints, pos=None, dialouge=Optional[str], **kw):
         super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
+        self.dialogue = dialouge
 
     def get_velocity(self, keys, dt, now_ms):
         target = self.waypoints[self.target_i]
@@ -274,7 +276,7 @@ world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130), anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
 npc1 = TrainerNPC(trainer= bnk.karam, anim_surfs=build_anim_surfs(row_frames(5), Animations), waypoints=[(183, 57)], anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, battled=False, mapID='PalletTown')
-ProfOak = NonTrainerNPC(name='Prof. Oak', anim_surfs=build_anim_surfs(row_frames(3), Animations), waypoints=[(100,30)], anim_ms=100, speed=180,world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='OakLab')
+ProfOak = NonTrainerNPC(name='Prof. Oak', anim_surfs=build_anim_surfs(row_frames(3), Animations), waypoints=[(100,30)], anim_ms=100, speed=180,world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='OakLab', dialogue=None)
 
 NPCs = [npc1, ProfOak]
 for npc in NPCs:

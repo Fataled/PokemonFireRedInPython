@@ -4,8 +4,10 @@ pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
 screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
+
 import gameLogic as GL
 GL.init_after_display()
+
 import gameGUI as GUI
 import pokemon
 import bank as bnk
@@ -15,7 +17,7 @@ import random
 from TrainerImgs import TRAINERS
 battle_ui_state = "start"
 clock = GL.clock
-global a,b
+global a
 b = None
 battle_active = False
 
@@ -830,7 +832,7 @@ if __name__ == '__main__':
         # 2) update world
         # example in your main loop:
         for ent in [GL.player] + [e for e in GL.Entities
-                                  if (e is not GL.player) and getattr(e, "mapID", None) == GL.currMap]:
+                                    if (e is not GL.player) and getattr(e, "mapID", None) == GL.currMap]:
             ent.update(keys, dt, now)
 
         colCheck = GL.check_what_your_interacting(GL.player.rect, now)
