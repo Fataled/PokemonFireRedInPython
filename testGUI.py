@@ -1,28 +1,48 @@
 import pygame
-  # your custom UI classes
+
+# your custom UI classes
 pygame.init()
 SCREEN_W, SCREEN_H = 400, 400
 screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
 pygame.display.set_caption('Pokemon Red')
 
-
-BG = pygame.transform.scale(
-    pygame.image.load('png_Files/_selectPokemon.png').convert_alpha(),
+import gameGUI
+BGA = pygame.transform.scale(
+    pygame.image.load('png_Files/PokemonSelectMenu.png').convert_alpha(),
     (SCREEN_W, SCREEN_H)
 )
 
-import spriteSheet
-
-surf0 = spriteSheet.PkMnFrame(0)      # col 0, first big row
-surf1 = spriteSheet.PkMnFrame(1)      # col 1, first big row
-surf30 = spriteSheet.PkMnFrame(30)    # col 0, second big row (since 30 columns)
-surf60 = spriteSheet.PkMnFrame(60)    # col 0, second big row (since 30 columns)
+BG = pygame.image.load('png_Files/BattleBGEveryStage.png').convert_alpha()
 
 
-img = pygame.image.load("png_Files/ui_files/_arrowPointerDown.png")
-scaled_img = pygame.transform.scale(img, (20, 20))
-rotated_img = pygame.transform.rotate(scaled_img, 180)
-rotatLeft= pygame.transform.rotate(scaled_img, 270)
+
+pokeballbar = pygame.image.load("png_Files/PokeballBar.png")
+pokeballbar = pygame.transform.scale_by(pokeballbar, 2)
+
+pokeballbarE = pygame.transform.rotate(pokeballbar, 180)
+pokeballbarE = pygame.transform.flip(pokeballbarE, False, True)
+
+
+AlivePkMnImg = pygame.image.load("png_Files/pokeballNew.png")
+scaledAlive = pygame.transform.scale(AlivePkMnImg, (20, 20))
+
+
+btn = gameGUI.Button("", (20, 310, 90, 30))
+btn2 = gameGUI.Button("", (130, 310, 90, 30))
+btn3 = gameGUI.Button("", (20, 350, 90, 30))
+
+
+
+
+img = pygame.image.load("png_Files/PlayerHealthBar.png").convert_alpha()
+img = pygame.transform.scale_by(img, 2)
+
+img2 = pygame.image.load("png_Files/HPCover.png").convert_alpha()
+img2 = pygame.transform.scale_by(img2, 2.2)
+
+txt0 = gameGUI.Label("PP         /", (280, 322), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+txt = gameGUI.Label("20", (310,322))
+txt2 = gameGUI.Label("20", (350,322))
 
 # UI
 
@@ -46,8 +66,18 @@ def main():
         # --- draw ---
         screen.blit(BG, (0, 0))
        # screen.blit(PkMnBackFrames(0,11), (20, 120))
-        #screen.blit(surf0, (210, 0))
-        screen.blit()
+        screen.blit(pokeballbar, (190, 220))
+        screen.blit(pokeballbarE, (0, 50))
+        for i in range(5):
+            screen.blit(scaledAlive, (230 + i * 20, 220))
+        for i in range(5):
+            screen.blit(scaledAlive, (155 - i * 20, 50))
+        btn.draw(screen)
+        btn2.draw(screen)
+        btn3.draw(screen)
+        txt.draw(screen)
+        txt2.draw(screen)
+        txt0.draw(screen)
         #selectPkMn0.draw(screen)
         #PkMnLv0.draw(screen)
         #PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons

@@ -15,8 +15,8 @@ Maps = ['png_Files/PalletTownAlone.png', "png_Files/Route01Alone.png",
         "png_Files/PewterCityAlone.png",  "png_Files/Oak's Lab.png",
         "png_Files/YourHouseF1.png", "png_Files/YourHouseF2.png" ] #4
 
-BattleMaps= ['png_Files/_wantsToFight.png','png_Files/_mainBattleScreen.png','png_Files/_selectPokemon.png',
-        'png_Files/_UseItemOrChangePkmn.png','png_Files/_battleSelect.png']
+BattleMaps= ['png_Files/BattleBGEveryStage.png','png_Files/BattleBGMAIN.png','png_Files/PokemonSelectMenu.png',
+        'png_Files/BattleBGBAG.png','png_Files/BattleBGMove.png']
 
 CSV_Maps = [Path("csv_Files/walkable_Pallet_Town_int.csv"), Path("csv_Files/walkable_Route01_int.csv"),
             Path("csv_Files/walkable_PewterCity_int.csv"), Path("csv_Files/walkable_Oak's Lab_int.csv"),
@@ -34,8 +34,6 @@ def fit_surface(surf, w, h):
 
 for i in range(len(BattleMaps)):
     BattleSurfaces[i] = fit_surface(BattleSurfaces[i], 400, 400)
-
-
 
 def init_after_display():
     global BG, WORLD_W, WORLD_H, world_Rect, prevMap

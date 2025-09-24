@@ -16,25 +16,14 @@ from TrainerImgs import TRAINERS
 battle_ui_state = "start"
 clock = GL.clock
 global a,b
+b = None
+battle_active = False
 
 visible_npc_ids = set()
 last_map = None
 last_cam_chunk = None
 turn = 0
-def blit_contain(screen, img, dest_size=(400, 400), fill_color=(0,0,0)):
-    iw, ih = img.get_size()
-    dw, dh = dest_size
-    scale = min(dw/iw, dh/ih)             # contain (fit inside)
-    nw, nh = int(iw*scale), int(ih*scale)
-    scaled = pygame.transform.smoothscale(img, (nw, nh))
 
-    # clear screen so the previous bg never peeks through
-    screen.fill(fill_color)
-
-    # center
-    x = (dw - nw) // 2
-    y = (dh - nh) // 2
-    screen.blit(scaled, (x, y))
 
 def _cam_chunk(rect, size=128):
     return rect.x // size, rect.y // size
@@ -76,7 +65,7 @@ def refresh_npc_visibility(cam):
 
 # put near the top (after globals)
 def end_battle(outcome: str, mainUI):
-    global battle_ui_state, turn, a
+    global battle_ui_state, turn, a, b, battle_active
     if outcome == "win":
         try: mainUI.opponent.battled = True
         except Exception: pass
@@ -91,8 +80,13 @@ def end_battle(outcome: str, mainUI):
     if GL.prevMap is not None:
         GL.BG = GL.prevMap
     GL.useCamera = True
-    try: a.enable()
-    except Exception: pass
+    try:
+        a.enable()
+    except Exception:
+        pass
+
+    b = None  # <-- so the NPC path can be entered for the next trainer
+    battle_active = False
     battle_ui_state = "menu"
     turn = 0
 
@@ -136,22 +130,29 @@ try:
 except Exception:
     # fallback: Red is back index 0 on the original sheet
     RED_BACK_IMG = TRAINERS.back(0, scale_to=(160, 160))
-noPkMnImg = pygame.image.load("png_Files/ui_files/_noPokemonInSlot.png")
-scaledNone = pygame.transform.scale(noPkMnImg, (30, 30))
-AlivePkMnImg = pygame.image.load("png_Files/ui_files/_alivePokemon.png")
-scaledAlive = pygame.transform.scale(AlivePkMnImg, (30, 30))
+
+pokeballbar = pygame.image.load("png_Files/PokeballBar.png")
+pokeballbar = pygame.transform.scale_by(pokeballbar, 2)
+
+pokeballbarE = pygame.transform.rotate(pokeballbar, 180)
+pokeballbarE = pygame.transform.flip(pokeballbarE, False, True)
+
+
+AlivePkMnImg = pygame.image.load("png_Files/pokeballNew.png")
+scaledAlive = pygame.transform.scale(AlivePkMnImg, (20, 20))
 
 # build once near your globals, after TRAINERS is constructed
 RED_IMG = TRAINERS.safe_red_back(scale_to=(160,160))
 
-def screenLogic(now, mainUI):
-    global a, b
+def screenLogic(mainUI):
+    global a, b, battle_active
 
-    pair = GL.interactedWithNPC(now, GL.Entities)
-    if not pair:
+    # prevent double entry
+    if battle_active:
         return
-    a, b = pair
+    battle_active = True
 
+    # bind once; then replace b with the actual Trainer (not the NPC wrapper)
     if isinstance(b, GL.TrainerNPC):
         mainUI.bind_trainers(bnk.player, b.trainer)
         if b.trainer.battled:
@@ -159,8 +160,11 @@ def screenLogic(now, mainUI):
             if GL.prevMap is not None:
                 GL.BG = GL.prevMap
             mainUI.bind_trainers(bnk.player, None)
+            battle_active = False  # reset the guard
             runWorld()
             return
+        b = b.trainer        # <-- IMPORTANT: stop retriggering the isinstance(NPC) check
+
     else:
         mainUI.bind_trainers(bnk.player, b)
 
@@ -186,7 +190,7 @@ def screenLogic(now, mainUI):
     SLIDE_TIME = 600
     TOTAL_TIME = HOLD_TIME + SLIDE_TIME
 
-    start_pos   = pygame.Vector2(20, 120)
+    start_pos   = pygame.Vector2(20, 130)
     offscreen_x = -RED_IMG.get_width() - 10
     end_pos     = pygame.Vector2(offscreen_x, start_pos.y)
 
@@ -195,8 +199,8 @@ def screenLogic(now, mainUI):
 
     t0 = pygame.time.get_ticks()
     while True:
-        now2 = pygame.time.get_ticks()
-        t = now2 - t0
+        now = pygame.time.get_ticks()
+        t = now - t0
         if t >= TOTAL_TIME:
             break
 
@@ -207,7 +211,7 @@ def screenLogic(now, mainUI):
         screen.blit(GL.BG, (0, 0))
         introUI.drawIntro(screen)
 
-        opp_img = getattr(getattr(b, "trainer", None), "battleImg", None)
+        opp_img = b.battleImg if isinstance(b, pokemon.Trainer) else b.frontImg
         if opp_img:
             screen.blit(opp_img, (210, 0))
 
@@ -219,14 +223,14 @@ def screenLogic(now, mainUI):
 
         screen.blit(RED_IMG, trainer_pos)
 
+        screen.blit(pokeballbar, (190, 220))
+        screen.blit(pokeballbarE, (0, 50))
+
         # party markers (unchanged)
-        for i in range(6):
-            screen.blit(scaledNone, (55 + i * 20, 40))
-            screen.blit(scaledNone, (212 + i * 20, 216))
         for i in range(mainUI.user.partySize()):
-            screen.blit(scaledAlive, (212 + i * 20, 216))
+            screen.blit(scaledAlive, (230 + i * 20, 220))
         for i in range(mainUI.opponent.partySize()):
-            screen.blit(scaledAlive, (55 + i * 20, 40))
+            screen.blit(scaledAlive, (155 - i * 20, 50))
 
         pygame.display.flip()
 
@@ -244,21 +248,70 @@ def render_PkMn_moves(ui, events):
     screen.blit(GL.BG, (0, 0))
     ui.sync_from_models()
     choice = ui.drawMoveChoice(screen, events)
+
     pygame.display.flip()
     return choice
 
-def _draw_hp_bar(surf, rect, hp, max_hp):
-    """Tiny helper for a GB-style HP bar."""
-    x, y, w, h = rect
-    pygame.draw.rect(surf, (0, 0, 0), (x-1, y-1, w+2, h+2), 1)      # border
-    if max_hp <= 0:
-        fill_w = 0
+def _lerp_color(a, b, t: float):
+    return (int(a[0] + (b[0] - a[0]) * t),
+            int(a[1] + (b[1] - a[1]) * t),
+            int(a[2] + (b[2] - a[2]) * t))
+
+def _hp_color(pct: float):
+    """
+    Smoothly blend RED -> YELLOW -> GREEN as HP goes 0% -> 100%.
+    """
+    pct = max(0.0, min(1.0, pct))
+    RED     = (237, 28, 36)
+    YELLOW  = (255, 211, 67)
+    GREEN   = (34, 177, 76)
+
+    if pct < 0.5:
+        # 0..0.5  : RED -> YELLOW
+        t = pct / 0.5
+        return _lerp_color(RED, YELLOW, t)
     else:
-        pct = max(0.0, min(1.0, hp / max_hp))
-        fill_w = int(w * pct)
-    # simple color ramp (optional)
-    color = (34, 177, 76) if fill_w > w*0.5 else (255, 201, 14) if fill_w > w*0.2 else (237, 28, 36)
-    pygame.draw.rect(surf, color, (x, y, fill_w, h))
+        # 0.5..1 : YELLOW -> GREEN
+        t = (pct - 0.5) / 0.5
+        return _lerp_color(YELLOW, GREEN, t)
+
+def _shade(c, a=40):  # quick lighten/darken helpers
+    return min(c[0] + a, 255), min(c[1] + a, 255), min(c[2] + a, 255)
+def _dark(c, a=40):
+    return max(c[0] - a, 0), max(c[1] - a, 0), max(c[2] - a, 0)
+
+def _draw_hp_fill(surf, rect, hp, max_hp, *, glossy=True, segmented=False):
+    """
+    Draw ONLY the green→red fill inside `rect`.
+    You should draw your outline image separately (on top).
+
+    glossy=True  : 1px highlight at top + 1px dark line at bottom (GBA vibe)
+    segmented=True: draw subtle vertical separators every 2px (optional)
+    """
+    x, y, w, h = rect
+    if w <= 0 or h <= 0 or max_hp <= 0:
+        return
+
+    pct = max(0.0, min(1.0, hp / float(max_hp)))
+    fill_w = int(w * pct)
+    if fill_w <= 0:
+        return
+
+    base = _hp_color(pct)
+
+    # fill base
+    pygame.draw.rect(surf, base, (x, y, fill_w, h))
+
+    # optional FRLG-ish gloss: light top edge, dark bottom edge
+    if glossy and h >= 3:
+        pygame.draw.line(surf, _shade(base, 55), (x, y), (x + fill_w - 1, y))
+        pygame.draw.line(surf, _dark(base, 55),  (x, y + h - 1), (x + fill_w - 1, y + h - 1))
+
+    # optional subtle segment separators (every 2 px)
+    if segmented and fill_w > 2:
+        sep_col = _dark(base, 30)
+        for sx in range(x + 2, x + fill_w, 2):
+            surf.fill(sep_col, (sx, y + 1, 1, max(1, h - 2)))
 
 def renderHP(ui):
     if ui.user and ui.opponent:
@@ -267,10 +320,14 @@ def renderHP(ui):
             e0 = ui.opponent
         else:
             e0 = ui.opponent.party[0]
-        # adjust these rectangles to your layout
-        _draw_hp_bar(screen, (242, 206, 115, 8), p0.stats["HP"], p0.max_hp)  # your Pokémon
-        _draw_hp_bar(screen, (80,  52, 115, 8), e0.stats["HP"], e0.max_hp)
 
+        img = pygame.image.load("png_Files/HPCover.png").convert_alpha()
+        img = pygame.transform.scale_by(img, 2.2)
+        # adjust these rectangles to your layout
+        _draw_hp_fill(screen, (270, 253, 115, 8), p0.stats["HP"], p0.max_hp, glossy=True, segmented=False)
+        _draw_hp_fill(screen, (80,  53, 115, 8), e0.stats["HP"], e0.max_hp, glossy=True, segmented=False)
+        screen.blit(img, (50, 50))
+        screen.blit(img, (240, 250))
 
 # noinspection PyUnboundLocalVariable
 def render_battle_frame(screen, bg_surface, ui, events):
@@ -291,11 +348,10 @@ def render_battle_frame(screen, bg_surface, ui, events):
         frontImg = ui.opponent.party[0].frontImg
     elif isinstance(ui.opponent, pokemon.Pokemon):
         frontImg = ui.opponent.species.frontImg
-    screen.blit(backImg, (20, 117))
-    screen.blit(frontImg, (210, -20))
-
+    screen.blit(backImg, (20, 140))
+    screen.blit(frontImg, (210, 0))
+    ui.drawContinuousStats(screen)
     choice = ui.drawMainScene(screen, events)
-
     # (Optional) HP bars — only if trainers are bound
       # opponent
     renderHP(ui)
@@ -305,11 +361,13 @@ def render_battle_frame(screen, bg_surface, ui, events):
 def render_move_frame(screen, bg_surface, ui, events):
     screen.blit(bg_surface, (0, 0))
     ui.sync_from_models()
+    backImg = ui.user.party[0].backImg
     if isinstance(ui.opponent, pokemon.Trainer):
         frontImg = ui.opponent.party[0].species.frontImg
     else:
         frontImg = ui.opponent.species.frontImg
-    screen.blit(frontImg, (210, -20))
+    screen.blit(backImg, (20, 140))
+    screen.blit(frontImg, (210, 0))
     choice = ui.drawMovesChoice(screen, events)
     ui.drawContinuousStats(screen)
     renderHP(ui)
@@ -320,7 +378,6 @@ def render_item_frames(screen, bg_surface, ui, events):
     screen.blit(bg_surface, (0, 0))
     ui.sync_from_models()
     choice = ui.drawItemChoice(screen, events)
-    ui.drawMenu(screen)
     pygame.display.flip()
     return choice
 
@@ -362,6 +419,8 @@ def wait_for_move_pick(screen, bg, ui):
         for e in events:
             if e.type == pygame.QUIT:
                 return None
+            if e.type == pygame.KEYDOWN and e.key == pygame.K_q:
+                return 'cancel'
         idx = render_move_frame(screen, bg, ui, events)
         if idx is not None:
             return idx
@@ -769,11 +828,17 @@ if __name__ == '__main__':
             ent.update(keys, dt, now)
 
         colCheck = GL.check_what_your_interacting(GL.player.rect, now)
+        pair = GL.interactedWithNPC(now, GL.Entities)
+        if pair is not None:
+            a, b = pair
+
         if isinstance(colCheck, pokemon.Pokemon):
             GL.gameState = "wild"
             mainUI.bind_trainers(bnk.player, colCheck)
-        if isinstance(mainUI.opponent, pokemon.Pokemon|pokemon.Trainer):
-            screenLogic(now, mainUI)  # pass what it needs
+
+        if GL.gameState == "overworld" and isinstance(b, GL.TrainerNPC) and not battle_active:
+            screenLogic(mainUI)
+        # pass what it needs
 
         # 3) DRAW
         if GL.gameState == "overworld":
