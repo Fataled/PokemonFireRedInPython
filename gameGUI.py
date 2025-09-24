@@ -8,10 +8,9 @@ import pygame
 import pokemon
 import pokemon as pkmn
 
-PlayerHPBAR = pygame.image.load('png_Files/ui_files/_arrowPointerRight.png')
-arrow = pygame.transform.scale(PlayerHPBAR, (20, 20))
+arrowrightoldIG = pygame.image.load('png_Files/ui_files/_arrowPointerRight.png')
+arrow = pygame.transform.scale(arrowrightoldIG, (20, 20))
 pokeball = pygame.image.load('png_Files/pokeballNew.png').convert_alpha()
-#scaledPokeball = pygame.transform.scale(pokeball, (20, 20))
 
 Ad = pygame.image.load('png_Files/ui_files/_arrowPointerDown.png')
 arrowDown = pygame.transform.scale(Ad, (20, 20))
@@ -19,11 +18,11 @@ arrowUp = pygame.transform.rotate(arrowDown, 180)
 arrowLeft = pygame.transform.rotate(arrowUp, 90)
 
 selectImg = pygame.image.load("png_Files/PokemonNotSelected.png")
-selectImg = pygame.transform.scale(selectImg, (235,53))
+selectImg = pygame.transform.scale(selectImg, (245,53))
 selectImg.set_colorkey((0,128,0))
 
 selectedImg = pygame.image.load("png_Files/PokemonSelectedButton.png")
-selectedImg = pygame.transform.scale(selectedImg, (235,53))
+selectedImg = pygame.transform.scale(selectedImg, (245,53))
 selectedImg.set_colorkey((0,128,0))
 
 CancelImg = pygame.image.load("png_Files/CancelNotSelected.png")
@@ -34,8 +33,8 @@ CancelSelectedImg = pygame.image.load("png_Files/CancelSelected.png")
 CancelSelectedImg = pygame.transform.scale_by(CancelSelectedImg, 2)
 CancelSelectedImg.set_colorkey((0,128,0))
 
-PlayerHPBAR = pygame.image.load("png_Files/PlayerHealthBar.png").convert_alpha()
-PlayerHPBAR = pygame.transform.scale_by(PlayerHPBAR, 2)
+arrowrightoldIG = pygame.image.load("png_Files/PlayerHealthBar.png").convert_alpha()
+arrowrightoldIG = pygame.transform.scale_by(arrowrightoldIG, 2)
 
 EnemyHPBAR = pygame.image.load("png_Files/EnemyHPBar.png").convert_alpha()
 EnemyHPBAR = pygame.transform.scale_by(EnemyHPBAR, 2)
@@ -349,9 +348,9 @@ class BattleUI:
         self.opponentPKMNName = Label('?', (29, 26), font_path=font, size=14, color=(0, 0, 0))
         self.opponentPKMNLV   = Label('Lv?', (140, 26), font_path=font, size=14, color=(0, 0, 0))
         self.PKMNName         = Label('?', (219, 225), font_path=font, size=14, color=(0, 0, 0))
-        self.PKMNLV           = Label('Lv?', (330, 225), font_path=font, size=14, color=(0, 0, 0))
-        self.PKMNHP           = Label('0', (240, 265), font_path=font, size=14, color=(0, 0, 0))
-        self.PKMNMAXHP        = Label('0', (310, 265), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNLV           = Label('Lv?', (320, 225), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNHP           = Label('0', (230, 265), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNMAXHP        = Label('0', (270, 265), font_path=font, size=14, color=(0, 0, 0))
 
         # example menu widgets
         self.Fight = Button('', (200, 310, 90, 30),
@@ -376,8 +375,8 @@ class BattleUI:
 
         self.pp = Label("PP         /", (280, 322), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
         self.moveType = Label('', (320,362), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
-        self.movePP = Label('', (310,322), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
-        self.moveMaxPP = Label('', (360,322), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.movePP = Label('', (310,322), font_path="fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+        self.moveMaxPP = Label('', (360,322), font_path="fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
 
         self._battleWidgets: List[Union[Button, Label]] = [
             self.opponentPKMNName, self.opponentPKMNLV,
@@ -416,7 +415,7 @@ class BattleUI:
             return
 
         self.PKMNHP.set_text(str(p0.stats["HP"]))
-        self.PKMNMAXHP.set_text(str(p0.max_hp))
+        self.PKMNMAXHP.set_text("/" +str(p0.max_hp))
         self.PKMNName.set_text(p0.nickname if p0.nickname else p0.name)
         self.PKMNLV.set_text(f'Lv{pkmn.Pokemon.level_from_xp(p0)}')
         self.opponentPKMNName.set_text(e0.name)
@@ -433,7 +432,7 @@ class BattleUI:
         self._rebuild_item_widgets()
 
     def drawContinuousStats(self, screen: pygame.Surface) -> None:
-        screen.blit(PlayerHPBAR, (190, 220))
+        screen.blit(arrowrightoldIG, (190, 220))
         screen.blit(EnemyHPBAR, (20, 20))
         for w in self._usefulWidgets:
             w.draw(screen)
@@ -598,8 +597,6 @@ class BattleUI:
             next_btn.set_text(arrowUp)
             self._itemWidgets.append(next_btn)
 
-
-
     def _rebuild_party_widgets(self) -> None:
         self._selectPkMnWidgets.clear()
         if not self.user:
@@ -616,8 +613,22 @@ class BattleUI:
                 hover_bg= selectedImg
                 # return index on click
             )
+            hpLbL = Label(
+                f"{mon.stats['HP']}/{mon.max_hp}",
+                (x+145, (y+35) + i * 60),
+                font_path='fonts/PKMN RBYGSC.ttf',
+                size=12
+            )
+            lvLbL = Label(
+                f"Lv {mon.level_from_xp()}",
+            (x+55, (y+35) + i * 60),
+                font_path="fonts/PKMN RBYGSC.ttf",
+                size=12
+            )
             btn.set_text(mon.nickname if mon.nickname else mon.name, alignPos="midleft", container=btn.rect, margin=35)
             self._selectPkMnWidgets.append(btn)
+            self._selectPkMnWidgets.append(hpLbL)
+            self._selectPkMnWidgets.append(lvLbL)
         cancel = Button("", (285, 335, 112, 48),bg=CancelImg, on_click=lambda: 'cancel',font_path="fonts/PKMN RBYGSC.ttf",size=12, hover_bg= CancelSelectedImg)
         self._selectPkMnWidgets.append(cancel)
 

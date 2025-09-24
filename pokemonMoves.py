@@ -228,6 +228,187 @@ MOVES.update({
     "Twineedle":     M("Twineedle", "Bug", "Physical",    25, 100, 20, 20, "Hits twice; Poison 0.20"),
     "Pin Missile":   M("Pin Missile", "Bug", "Physical",  25, 95, 20, 20, "Hits 2-5 times"),
 })
+# ------------------------------------------------------------
+# MOVES: more Gen-1 staples (to cover 102–151 learnsets)
+# ------------------------------------------------------------
+MOVES.update({
+    # --- Core Psychic suite ---
+    "Psychic":      M("Psychic", "Psychic", "Special", 90, 100, 10, 10, "Lower SpD 0.10"),
+    "Psywave":      M("Psywave", "Psychic", "Special", 0, 100, 15, 15, "Deals random damage ~0.5x–1.5x level"),
+    "Hypnosis":     M("Hypnosis", "Psychic", "Status", 0, 60, 20, 20, "Sleep 1.0"),
+    "Dream Eater":  M("Dream Eater", "Psychic", "Special", 100, 100, 15, 15, "Heals 0.50 (target must be asleep)"),
+    "Barrier":      M("Barrier", "Psychic", "Status", 0, 100, 20, 20, SharpSelfDefRaise),
+    "Reflect":      M("Reflect", "Psychic", "Status", 0, 100, 20, 20, "Halves physical damage 5 turns"),
+    "Recover":      M("Recover", "Psychic", "Status", 0, 100, 10, 10, "Heals 0.50"),
+    "Teleport":     M("Teleport", "Psychic", "Status", 0, 100, 20, 20, "Switch out / escape (trainer AI can use)"),
+    "Amnesia":      M("Amnesia", "Psychic", "Status", 0, 100, 20, 20, SharpSelfSpDRaise),
+    "Meditate":     M("Meditate", "Psychic", "Status", 0, 100, 40, 40, SelfAtkRaise),
+    "Kinesis":      M("Kinesis", "Psychic", "Status", 0, 80, 15, 15, "Lowers target Accuracy by 1."),
+
+    # --- Ghost / fixed-damage / lick ---
+    "Night Shade":  M("Night Shade", "Ghost", "Special", 0, 100, 15, 15, "Deals damage equal to user's level"),
+    "Lick":         M("Lick", "Ghost", "Physical", 30, 100, 30, 30, "Paralyze 0.30"),
+
+    # --- Poison line (Koffing/Weezing, Grimer/Muk, etc.) ---
+    "Smog":         M("Smog", "Poison", "Special", 30, 70, 20, 20, "Poison 0.40"),
+    "Sludge":       M("Sludge", "Poison", "Special", 65, 100, 20, 20, "Poison 0.30"),
+    "Acid Armor":   M("Acid Armor", "Poison", "Status", 0, 100, 40, 40, SharpSelfDefRaise),
+
+    # --- Rock / Ground (Rhyhorn line, Aerodactyl, etc.) ---
+    "Rock Throw":   M("Rock Throw", "Rock", "Physical", 50, 90, 15, 15),
+    "Rock Slide":   M("Rock Slide", "Rock", "Physical", 75, 90, 10, 10),
+    "Bone Club":    M("Bone Club", "Ground", "Physical", 65, 85, 20, 20, "Flinch 0.10"),
+    "Bonemerang":   M("Bonemerang", "Ground", "Physical", 50, 90, 10, 10, "Hits twice"),
+
+    # --- Shellder/Cloyster / Water & Ice extras ---
+    "Clamp":        M("Clamp", "Water", "Physical", 35, 85, 10, 10, "Traps 4–5 turns"),
+    "Withdraw":     M("Withdraw", "Water", "Status", 0, 100, 40, 40, SelfDefRaise),
+    "Waterfall":    M("Waterfall", "Water", "Physical", 80, 100, 15, 15),
+    "Aurora Beam":  M("Aurora Beam", "Ice", "Special", 65, 100, 20, 20, "Lower Atk 0.10"),
+    "Mist":         M("Mist", "Ice", "Status", 0, 100, 30, 30, "Prevents stat drops 5 turns"),
+    "Crabhammer":   M("Crabhammer", "Water", "Physical", 100, 90, 10, 10, "High crit"),
+    "Spike Cannon": M("Spike Cannon", "Normal", "Physical", 20, 100, 15, 15, "Hits 2–5 times"),
+
+    # --- Elemental punches & martial arts (Hitmons, Electabuzz, Magmar, Jynx) ---
+    "Fire Punch":   M("Fire Punch", "Fire", "Physical", 75, 100, 15, 15, "Burn 0.10"),
+    "Ice Punch":    M("Ice Punch", "Ice", "Physical", 75, 100, 15, 15, "Freeze 0.10"),
+    "Thunder Punch":M("Thunder Punch", "Electric", "Physical", 75, 100, 15, 15, "Paralyze 0.10"),
+    "Submission":   M("Submission", "Fighting", "Physical", 80, 80, 25, 25, "Recoil 0.25"),
+    "Karate Chop":  M("Karate Chop", "Fighting", "Physical", 50, 100, 25, 25, "High crit"),
+    "Jump Kick":    M("Jump Kick", "Fighting", "Physical", 70, 95, 10, 10, "Crash damage on miss"),
+    "Rolling Kick": M("Rolling Kick", "Fighting", "Physical", 60, 85, 15, 15, "Flinch 0.30"),
+    "Lovely Kiss":  M("Lovely Kiss", "Normal", "Status", 0, 75, 10, 10, "Sleep 1.0"),
+
+    # --- Normal assortment (Kangaskhan, Chansey line, Tauros, Porygon, Ditto, etc.) ---
+    "Mega Punch":   M("Mega Punch", "Normal", "Physical", 80, 85, 20, 20),
+    "Mega Kick":    M("Mega Kick", "Normal", "Physical", 120, 75, 5, 5),
+    "Comet Punch":  M("Comet Punch", "Normal", "Physical", 18, 85, 15, 15, "Hits 2–5 times"),
+    "Headbutt":     M("Headbutt", "Normal", "Physical", 70, 100, 15, 15, "Flinch 0.30"),
+    "Stomp":        M("Stomp", "Normal", "Physical", 65, 100, 20, 20, "Flinch 0.30"),
+    "Slam":         M("Slam", "Normal", "Physical", 80, 75, 20, 20),
+    "Bind":         M("Bind", "Normal", "Physical", 15, 85, 20, 20, "Traps 4–5 turns"),
+    "Pay Day":      M("Pay Day", "Normal", "Physical", 40, 100, 20, 20, "Scatters coins"),
+    "Sonic Boom":   M("Sonic Boom", "Normal", "Special", 0, 90, 20, 20, "Deals 20 HP fixed"),
+    "Self-Destruct":M("Self-Destruct", "Normal", "Physical", 200, 100, 5, 5, "User faints"),
+    "Explosion":    M("Explosion", "Normal", "Physical", 250, 100, 5, 5, "User faints"),
+    "Smokescreen":  M("Smokescreen", "Normal", "Status", 0, 100, 20, 20, "Lowers target Accuracy by 1."),
+    "Egg Bomb":     M("Egg Bomb", "Normal", "Physical", 100, 75, 10, 10),
+    "Barrage":      M("Barrage", "Normal", "Physical", 15, 85, 20, 20, "Hits 2–5 times"),
+    "ViceGrip":     M("ViceGrip", "Normal", "Physical", 55, 100, 30, 30),
+    "Splash":       M("Splash", "Normal", "Status", 0, 100, 40, 40, "No effect"),
+    "Transform":    M("Transform", "Normal", "Status", 0, 100, 10, 10, "Transforms into the target"),
+    "Sharpen":      M("Sharpen", "Normal", "Status", 0, 100, 30, 30, SelfAtkRaise),
+    "Conversion":   M("Conversion", "Normal", "Status", 0, 100, 30, 30, "Changes user's type to a move it knows"),
+
+    # --- Accuracy control via HM Flash (Gen-1 behavior) ---
+    "Flash":        M("Flash", "Normal", "Status", 0, 70, 20, 20, "Lowers target Accuracy by 1."),
+})
+# ==============================
+# Deduplicate and finalize MOVES
+# ==============================
+
+import re
+from collections import defaultdict
+
+def _norm_key(name: str) -> str:
+    # normalize: remove spaces & hyphens, lowercase
+    return re.sub(r"[\s\-]+", "", name).casefold()
+
+def _is_standard_effect(eff) -> bool:
+    # Prefer StageEffect objects over strings; prefer our compact "Status 0.XX" over prose
+    if isinstance(eff, StageEffect):
+        return True
+    if isinstance(eff, str):
+        # heuristic: compact tokens like "Paralyze 0.30", "Freeze 0.10", "OHKO 1.0", etc.
+        return bool(re.search(r"\b(?:Burn|Freeze|Paralyze|Poison|Sleep|OHKO|Confuse|Heals|Flinch|Priority|Rampage|Traps|Lower|Raises)\b", eff))
+    return False
+
+def _name_score(name: str) -> tuple[int, int, int]:
+    """
+    Higher is better.
+    1) prefer Title Case words
+    2) prefer names with spaces over run-ons
+    3) shorter is slightly better
+    """
+    words = name.split()
+    title_ok = int(all(w[:1].isupper() and w[1:].islower() for w in words if w))
+    has_space = int(" " in name)
+    return title_ok, has_space, -len(name)
+
+def _pick_better(a: PokemonMove, b: PokemonMove) -> PokemonMove:
+    # Prefer standardized/structured effect
+    a_std, b_std = _is_standard_effect(a.effect), _is_standard_effect(b.effect)
+    if a_std != b_std:
+        return a if a_std else b
+    # Prefer higher accuracy (safer); then higher PP; then higher base power for damage moves
+    if a.accuracy != b.accuracy:
+        return a if a.accuracy > b.accuracy else b
+    if a.power_points != b.power_points:
+        return a if a.power_points > b.power_points else b
+    if a.base_power != b.base_power:
+        return a if a.base_power > b.base_power else b
+    # As a last resort, keep the newer-looking one (arbitrary but deterministic)
+    return b
+
+# Group by normalized keys
+_buckets: dict[str, list[tuple[str, PokemonMove]]] = defaultdict(list)
+for name, move in list(MOVES.items()):
+    _buckets[_norm_key(name)].append((name, move))
+
+# Preferred canonical names for a few well-known Gen-1 oddities
+PREFERRED_NAMES = {
+    _norm_key("Poison Powder"): "Poison Powder",
+    _norm_key("Sleep Powder"): "Sleep Powder",
+    _norm_key("Thunder Shock"): "Thunder Shock",
+    _norm_key("Double Slap"): "Double Slap",
+    _norm_key("Ice Beam"): "Ice Beam",
+    _norm_key("Self-Destruct"): "Self-Destruct",
+    _norm_key("Vice Grip"): "Vice Grip",  # vs "ViceGrip"
+}
+
+NEW_MOVES: dict[str, PokemonMove] = {}
+ALIASES: dict[str, str] = {}  # alias -> canonical key present in NEW_MOVES
+
+for key, name_moves in _buckets.items():
+    # pick display name
+    if key in PREFERRED_NAMES:
+        canon_name = PREFERRED_NAMES[key]
+    else:
+        # choose the "nicest" looking among variants
+        canon_name = max((nm for nm, _ in name_moves), key=_name_score)
+
+    # pick best move definition among variants
+    best_move = name_moves[0][1]
+    for _, mv in name_moves[1:]:
+        best_move = _pick_better(best_move, mv)
+
+    # ensure the best move's .name matches the canonical display name
+    object.__setattr__(best_move, "name", canon_name)  # dataclass is frozen, adjust safely
+
+    NEW_MOVES[canon_name] = best_move
+
+    # fill aliases for all variant spellings to the canonical
+    for alias, _ in name_moves:
+        if alias != canon_name:
+            ALIASES[alias] = canon_name
+
+# Replace MOVES with the deduped version
+removed_count = len(MOVES) - len(NEW_MOVES)
+MOVES = NEW_MOVES
+
+# Optional: resolve lookups through aliases (transparent access)
+class _AliasDict(dict):
+    def __getitem__(self, k):
+        return super().__getitem__(ALIASES.get(k, k))
+    def get(self, k, default=None):
+        return super().get(ALIASES.get(k, k), default)
+    def __contains__(self, k):
+        return dict.__contains__(self, ALIASES.get(k, k))
+
+MOVES = _AliasDict(MOVES)
+
+print(f"[pokemonMoves] Dedup complete: removed {removed_count} duplicates, "
+      f"{len(ALIASES)} aliases preserved. Total unique moves: {len(MOVES)}")
 
 
 

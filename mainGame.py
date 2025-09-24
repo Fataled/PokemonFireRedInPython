@@ -85,7 +85,8 @@ def end_battle(outcome: str, mainUI):
     except Exception:
         pass
 
-    b = None  # <-- so the NPC path can be entered for the next trainer
+    b = None
+    mainUI.bind_trainers(bnk.player, b)# <-- so the NPC path can be entered for the next trainer
     battle_active = False
     battle_ui_state = "menu"
     turn = 0
@@ -157,6 +158,8 @@ def screenLogic(mainUI):
         mainUI.bind_trainers(bnk.player, b.trainer)
         if b.trainer.battled:
             print("you already beat me")
+            b = None
+            mainUI.bind_trainers(bnk.player, b)
             if GL.prevMap is not None:
                 GL.BG = GL.prevMap
             mainUI.bind_trainers(bnk.player, None)
@@ -349,7 +352,10 @@ def render_battle_frame(screen, bg_surface, ui, events):
     elif isinstance(ui.opponent, pokemon.Pokemon):
         frontImg = ui.opponent.species.frontImg
     screen.blit(backImg, (20, 140))
+    screen.blit(backImg, (20, 140))
     screen.blit(frontImg, (210, 0))
+    bar = pygame.image.load('png_Files/MainUIBaNewr.png').convert_alpha()
+    screen.blit(bar, (0, 290))
     ui.drawContinuousStats(screen)
     choice = ui.drawMainScene(screen, events)
     # (Optional) HP bars — only if trainers are bound

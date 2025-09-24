@@ -1,5 +1,4 @@
 from __future__ import annotations
-import re
 import random
 from itertools import chain
 from math import floor
@@ -312,7 +311,16 @@ class Pokemon:
             self.stats['HP'] = 0
 
 
+
 # --- creation helper ---
+def ranomizeIvs():
+    randomIvs = DEFAULT_IVS.copy()
+    for i in randomIvs:
+        Iv = random.randint(0, 31)
+        randomIvs[i] = Iv
+
+    return randomIvs
+
 def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
                   nickname: Optional[str] = None, nature: Optional[str] = None, shiny = False) -> Pokemon:
     sp = POKEDEX[name]
@@ -327,9 +335,11 @@ def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
     front = sp.shinyFront if shiny else sp.frontImg
     back = sp.shinyBack if shiny else sp.backImg
 
+    Ivs = ranomizeIvs()
+
     pkmn = Pokemon(
         species=sp, xp=0, shiny=shiny, frontImg=front, backImg=back, moves=ms,
-        nickname=nickname, nature=nature
+        nickname=nickname, nature=nature, ivs=Ivs
 
     )
 
@@ -388,11 +398,14 @@ def createWildPokemon(name: str, LzZone: int, shiny = False) -> Pokemon:
     front = sp.shinyFront if shiny else sp.frontImg
     back = sp.shinyBack if shiny else sp.backImg
 
+    Ivs = ranomizeIvs()
+
     pkmn = Pokemon(
         species=sp, xp=0,
         shiny=shiny,
         nature=nature,
-        frontImg=front, backImg=back
+        frontImg=front, backImg=back,
+        ivs=Ivs
     )
 
     min_xp = LzZone * 100
@@ -642,8 +655,11 @@ class Trainer:
         Assumes Species has: evolves_at: Optional[int], evolves_to: Optional[str]
         """
         for p in self.party:
-            ea = getattr(p.species, "evolves_at", None)
-            et = getattr(p.species, "evolves_to", None)
+            if isinstance(p.species.evolves_at, int):
+                ea = getattr(p.species, "evolves_at", None)
+                et = getattr(p.species, "evolves_to", None)
+            if isinstance(p.species.evolves_to, str):
+                return
 
             # skip if no level-based evolution
             if ea is None or et is None:

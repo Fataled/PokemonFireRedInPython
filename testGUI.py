@@ -12,9 +12,11 @@ BGA = pygame.transform.scale(
     (SCREEN_W, SCREEN_H)
 )
 
-BG = pygame.image.load('png_Files/BattleBGEveryStage.png').convert_alpha()
+BG = pygame.image.load('png_Files/PokemonSelectMenu.png').convert_alpha()
+BG = pygame.transform.scale(BG, (SCREEN_W, SCREEN_H))
 
-
+bar = pygame.image.load('png_Files/PokemonNotSelected.png').convert_alpha()
+bar = pygame.transform.scale(bar, (245,53))
 
 pokeballbar = pygame.image.load("png_Files/PokeballBar.png")
 pokeballbar = pygame.transform.scale_by(pokeballbar, 2)
@@ -65,19 +67,20 @@ def main():
 
         # --- draw ---
         screen.blit(BG, (0, 0))
+        screen.blit(bar, (160, 25))
        # screen.blit(PkMnBackFrames(0,11), (20, 120))
-        screen.blit(pokeballbar, (190, 220))
-        screen.blit(pokeballbarE, (0, 50))
+        #screen.blit(pokeballbar, (190, 220))
+        #screen.blit(pokeballbarE, (0, 50))
         for i in range(5):
             screen.blit(scaledAlive, (230 + i * 20, 220))
         for i in range(5):
             screen.blit(scaledAlive, (155 - i * 20, 50))
-        btn.draw(screen)
-        btn2.draw(screen)
-        btn3.draw(screen)
-        txt.draw(screen)
-        txt2.draw(screen)
-        txt0.draw(screen)
+        #btn.draw(screen)
+        #btn2.draw(screen)
+        #btn3.draw(screen)
+        #txt.draw(screen)
+        #txt2.draw(screen)
+        #txt0.draw(screen)
         #selectPkMn0.draw(screen)
         #PkMnLv0.draw(screen)
         #PkMnHP0.draw(screen)# then labels               # then buttons           # then labels               # then buttons
