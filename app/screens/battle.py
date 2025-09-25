@@ -63,7 +63,7 @@ class BattleScene:
             m.recompute_effective_stats()
 
         # intro slide of Red
-        GL.BG = GL.BattleSurfaces[0]
+        GL.BG = GL.BATTLE_SURFACES[0]
         introUI = gs.GUI.IntroUI(gs.b)
 
         HOLD_TIME, SLIDE_TIME = 300, 600
@@ -92,11 +92,11 @@ class BattleScene:
             gs.screen.blit(gs.assets["pokeballbar"], (190, 220))
             gs.screen.blit(gs.assets["pokeballbarE"], (0, 50))
             for i in range(ui.user.partySize()):
-                gs.screen.blit(gs.assets["alive"], (230 + i * 20, 220))
+                gs.screen.blit(gs.assets["pokeball"], (230 + i * 20, 220))
             for i in range(ui.opponent.partySize()):
-                gs.screen.blit(gs.assets["alive"], (155 - i * 20, 50))
+                gs.screen.blit(gs.assets["pokeball"], (155 - i * 20, 50))
             pygame.display.flip()
-        GL.BG = GL.BattleSurfaces[1]
+        GL.BG = GL.BATTLE_SURFACES[1]
 
     def end_battle(self, outcome: str):
         gs = self.gs; GL = gs.GL
@@ -189,7 +189,7 @@ class BattleScene:
             return
 
         if gs.battle_ui_state == "menu":
-            GL.BG = GL.BattleSurfaces[1]
+            GL.BG = GL.BATTLE_SURFACES[1]
             choice = self.wait_for_battle_choice()
             if choice is None: return
             if   choice == 1: gs.battle_ui_state = "fight"
@@ -199,7 +199,7 @@ class BattleScene:
             return
 
         if gs.battle_ui_state == "party":
-            GL.BG = GL.BattleSurfaces[2]
+            GL.BG = GL.BATTLE_SURFACES[2]
             self._ensure_party_widgets()
             idx = self.wait_for_party_pick()
             if idx is None: return
@@ -210,11 +210,11 @@ class BattleScene:
                 ui.user.party[0].recompute_effective_stats()
                 ui.opponent.party[0].recompute_effective_stats()
                 ui.clearSelectPkMn(); ui.rebuild_move_widgets(); ui.sync_from_models()
-                GL.BG = GL.BattleSurfaces[1]
+                GL.BG = GL.BATTLE_SURFACES[1]
                 self._pause("after_switch"); self._next_phase(); return
 
         if gs.battle_ui_state == "bag":
-            GL.BG = GL.BattleSurfaces[3]
+            GL.BG = GL.BATTLE_SURFACES[3]
             item = self.wait_for_item_pick()
             if item is None: return
             if item == 'cancel': gs.battle_ui_state = 'menu'; return
@@ -223,7 +223,7 @@ class BattleScene:
                     print("You can't catch another Trainer's Pokémon.")
                     return
                 if item.itemType == 'potion':
-                    GL.BG = GL.BattleSurfaces[2]
+                    GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
                     target = self.wait_for_party_pick()
                     if target is None: return
@@ -232,12 +232,12 @@ class BattleScene:
                         mon = ui.user.party[target]  # or chosen index you just healed/revived
                         mon.recompute_effective_stats()
                         ui.sync_from_models()
-                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
+                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BATTLE_SURFACES[1]
                         self._pause("after_switch"); self._next_phase(); return
                     else:
                         gs.battle_ui_state = 'menu'; return
                 if item.itemType == 'revive':
-                    GL.BG = GL.BattleSurfaces[2]
+                    GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
                     target = self.wait_for_party_pick()
                     if target is None: return
@@ -247,11 +247,11 @@ class BattleScene:
                         mon = ui.user.party[target]  # or chosen index you just healed/revived
                         mon.recompute_effective_stats()
                         ui.sync_from_models()
-                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
+                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BATTLE_SURFACES[1]
                         self._pause("after_switch"); self._next_phase(); return
 
         if gs.battle_ui_state == "fight":
-            GL.BG = GL.BattleSurfaces[4]
+            GL.BG = GL.BATTLE_SURFACES[4]
             idx = self.wait_for_move_pick()
 
             you = ui.user.party[0]; foe = ui.opponent.party[0]
@@ -289,7 +289,7 @@ class BattleScene:
                 self._pause("after_hit"); self._next_phase(); return
 
         if gs.battle_ui_state == "AI turn":
-            GL.BG = GL.BattleSurfaces[1]
+            GL.BG = GL.BATTLE_SURFACES[1]
             render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, self.gs.pokemon)
             you = ui.user.party[0]; foe = ui.opponent.party[0]
 
@@ -298,8 +298,6 @@ class BattleScene:
                 self._pause("after_hit")
                 self._next_phase()
                 return
-            if foe.check_paralysis():
-                ui.sync_from_models(); self._pause("after_hit"); self._next_phase(); return
 
             # AI turn:
             mv = random.randrange(len(foe.moves))
@@ -324,7 +322,7 @@ class BattleScene:
                 if self.gs.pokemon.did_party_die(ui.user):
                     self.end_battle("loss"); return
                 else:
-                    GL.BG = GL.BattleSurfaces[2]
+                    GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
                     idx = self.wait_for_party_pick()
                     if isinstance(idx, int):
@@ -333,7 +331,7 @@ class BattleScene:
                         ui.user.party[0].recompute_effective_stats()
                         ui.opponent.party[0].recompute_effective_stats()
                         ui.rebuild_party_widgets(); ui.rebuild_move_widgets(); ui.clearSelectPkMn()
-                        GL.BG = GL.BattleSurfaces[1]
+                        GL.BG = GL.BATTLE_SURFACES[1]
                         ui.sync_from_models()
                         self._pause("after_switch"); gs.battle_ui_state = 'start'; return
                     return
@@ -362,7 +360,7 @@ class BattleScene:
             self._pause("between_turns"); return
 
         if gs.battle_ui_state == 'menu':
-            GL.BG = GL.BattleSurfaces[1]
+            GL.BG = GL.BATTLE_SURFACES[1]
             choice = self.wait_for_battle_choice()
             if choice is None: return
             if   choice == 1: gs.battle_ui_state = 'fight'
@@ -373,7 +371,7 @@ class BattleScene:
             return
 
         if gs.battle_ui_state == 'party':
-            GL.BG = GL.BattleSurfaces[2]
+            GL.BG = GL.BATTLE_SURFACES[2]
             self._ensure_party_widgets()
             idx = self.wait_for_party_pick()
             if idx is None: return
@@ -384,11 +382,11 @@ class BattleScene:
                 ui.user.party[0].recompute_effective_stats()
                 ui.opponent.party[0].recompute_effective_stats()
                 ui.clearSelectPkMn(); ui.rebuild_move_widgets(); ui.sync_from_models()
-                GL.BG = GL.BattleSurfaces[1]
+                GL.BG = GL.BATTLE_SURFACES[1]
                 self._pause('after_switch'); self._next_phase(); return
 
         if gs.battle_ui_state == 'bag':
-            GL.BG = GL.BattleSurfaces[3]
+            GL.BG = GL.BATTLE_SURFACES[3]
             item = self.wait_for_item_pick()
             if item is None: return
             if item == 'cancel': gs.battle_ui_state = 'menu'; return
@@ -400,7 +398,7 @@ class BattleScene:
                         self._pause('after_hit'); self._next_phase()
                     return
                 if item.itemType == 'potion':
-                    GL.BG = GL.BattleSurfaces[2]
+                    GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
                     target = self.wait_for_party_pick()
                     if target is None: return
@@ -409,12 +407,12 @@ class BattleScene:
                         mon = ui.user.party[target]  # or chosen index you just healed/revived
                         mon.recompute_effective_stats()
                         ui.sync_from_models()
-                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
+                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BATTLE_SURFACES[1]
                         self._pause('after_switch'); self._next_phase(); return
                     else:
                         gs.battle_ui_state = 'menu'; return
                 if item.itemType == 'revive':
-                    GL.BG = GL.BattleSurfaces[2]
+                    GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
                     target = self.wait_for_party_pick()
                     if target is None: return
@@ -424,19 +422,18 @@ class BattleScene:
                         mon = ui.user.party[target]  # or chosen index you just healed/revived
                         mon.recompute_effective_stats()
                         ui.sync_from_models()
-                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
+                        ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BATTLE_SURFACES[1]
                         self._pause('after_switch'); self._next_phase(); return
 
         if gs.battle_ui_state == 'fight':
-            GL.BG = GL.BattleSurfaces[4]
+            GL.BG = GL.BATTLE_SURFACES[4]
             idx = self.wait_for_move_pick()
 
             you = ui.user.party[0]; foe = ui.opponent
 
             if you.tick_status_start_of_turn():
                 ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
-            if you.check_paralysis():
-                ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
+
 
             if idx is None: return
             if idx == 'cancel': gs.battle_ui_state = 'menu'; return
@@ -451,14 +448,12 @@ class BattleScene:
                 self._pause('after_hit'); self._next_phase(); return
 
         if gs.battle_ui_state == 'AI turn':
-            GL.BG = GL.BattleSurfaces[1]
+            GL.BG = GL.BATTLE_SURFACES[1]
             render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, self.gs.pokemon)
 
             you = ui.user.party[0]; foe = ui.opponent
 
             if foe.tick_status_start_of_turn():
-                ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
-            if foe.check_paralysis():
                 ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
 
             mv = random.randrange(len(foe.moves))
@@ -472,13 +467,13 @@ class BattleScene:
                 if self.gs.pokemon.did_party_die(ui.user):
                     self.end_battle('loss'); GL.last_wild_at = pygame.time.get_ticks(); return
                 else:
-                    GL.BG = GL.BattleSurfaces[2]
+                    GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
                     idx = self.wait_for_party_pick()
                     if isinstance(idx, int):
                         ui.user.swap_pokemon(idx, interactive=False)
                         ui.rebuild_party_widgets(); ui.rebuild_move_widgets(); ui.clearSelectPkMn()
-                        GL.BG = GL.BattleSurfaces[1]
+                        GL.BG = GL.BATTLE_SURFACES[1]
                         ui.sync_from_models()
                         self._pause('after_switch'); gs.battle_ui_state = 'start'; return
                     return

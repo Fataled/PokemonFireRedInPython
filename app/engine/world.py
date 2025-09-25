@@ -321,7 +321,8 @@ ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
 
 NPCs = [npc1, ProfOak]
 for npc in NPCs:
-    npc.disable()
+    pass
+    #npc.disable()
 
 Entities = [player, npc1, ProfOak]
 ALL_CHARACTERS.add(player, npc1)
@@ -426,3 +427,85 @@ def interactedWithNPC(now_ms: int, group) -> Optional[tuple]:
         return pair
     return None
 
+def _now_ms() -> int:
+    return pygame.time.get_ticks()
+
+def transition_iris_close(screen: pygame.Surface,
+                          duration_ms: int = 500,
+                          center: tuple[int, int] | None = None,
+                          color: tuple[int, int, int] = (0, 0, 0)) -> None:
+    """
+    Animate an 'iris close' (circle shrinks to black).
+    Blocks until done. Safe to call mid-scene; it pumps events.
+    """
+    if screen is None:
+        return
+    W, H = screen.get_width(), screen.get_height()
+    cx, cy = center or (W // 2, H // 2)
+
+    # max radius: cover corners
+    max_r = int(( (max(cx, W - cx))**2 + (max(cy, H - cy))**2 )**0.5)
+
+    start = _now_ms()
+    end = start + max(1, int(duration_ms))
+    overlay = pygame.Surface((W, H), pygame.SRCALPHA)
+
+    while True:
+        now = _now_ms()
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT:
+                pygame.quit(); raise SystemExit
+
+        t = 0.0 if end == start else max(0.0, min(1.0, (now - start) / (end - start)))
+        # radius goes from max_r -> 0
+        r = int(max_r * (1.0 - t))
+
+        overlay.fill((0, 0, 0, 0))
+        # fill black, then punch a transparent circle "window"
+        overlay.fill((*color, 255))
+        pygame.draw.circle(overlay, (0, 0, 0, 0), (cx, cy), max(1, r))
+
+        # blit overlay on top of whatever is already on screen
+        screen.blit(overlay, (0, 0))
+        pygame.display.flip()
+
+        if now >= end:
+            break
+
+def transition_iris_open(screen: pygame.Surface,
+                         duration_ms: int = 500,
+                         center: tuple[int, int] | None = None,
+                         color: tuple[int, int, int] = (0, 0, 0)) -> None:
+    """
+    Animate an 'iris open' (circle grows from black).
+    Blocks until done. Pumps events.
+    """
+    if screen is None:
+        return
+    W, H = screen.get_width(), screen.get_height()
+    cx, cy = center or (W // 2, H // 2)
+
+    max_r = int(( (max(cx, W - cx))**2 + (max(cy, H - cy))**2 )**0.5)
+
+    start = _now_ms()
+    end = start + max(1, int(duration_ms))
+    overlay = pygame.Surface((W, H), pygame.SRCALPHA)
+
+    while True:
+        now = _now_ms()
+        for e in pygame.event.get():
+            if e.type == pygame.QUIT:
+                pygame.quit(); raise SystemExit
+
+        t = 0.0 if end == start else max(0.0, min(1.0, (now - start) / (end - start)))
+        # radius goes 0 -> max_r
+        r = int(max_r * t)
+
+        overlay.fill((*color, 255))
+        pygame.draw.circle(overlay, (0, 0, 0, 0), (cx, cy), max(1, r))
+
+        screen.blit(overlay, (0, 0))
+        pygame.display.flip()
+
+        if now >= end:
+            break

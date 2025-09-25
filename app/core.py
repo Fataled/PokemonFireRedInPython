@@ -20,12 +20,12 @@ def run():
     pygame.display.set_caption(CAPTION)
     clock = pygame.time.Clock()
 
-    assets = load_all()
-
     gs = GameState(
         screen=screen, clock=clock,
         GL=GL, GUI=GUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS
     )
+
+    gs.assets = load_all()
 
     # === REQUIRED DEFAULTS so later code doesn't AttributeError ===
     gs.b = None                   # current battle opponent (TrainerNPC or wild Pokemon)

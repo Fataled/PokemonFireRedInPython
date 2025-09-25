@@ -792,7 +792,7 @@ class IntroUI:
         opponent_entity: anything that has .trainer with a .name (your NPC, etc.)
         """
         self.b = opponent_entity
-        font = "fonts/PKMN RBYGSC.ttf"
+        font = "app/data/fonts/PKMN RBYGSC.ttf"
         # multi-line label example
         self.opponentName = Label(f'{self.b.name if pkmn.Trainer else self.b.name()} wants\nto fight', (20, 310),
                                   size=24, color=(0, 0, 0), font_path=font)
