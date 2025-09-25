@@ -41,7 +41,7 @@ def all_feet_collisions(group):
 
 #Character creator
 class Character(pygame.sprite.Sprite):
-    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None,  name= Optional[str] | None, dialogue = Optional[str]|None):
+    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None,  name= Optional[str] | None, dialogue = Optional[str]|None, spoken: Optional[bool]=None):
         super().__init__(ALL_CHARACTERS)
         self.name = name
         self._trainer = None
@@ -59,6 +59,7 @@ class Character(pygame.sprite.Sprite):
         self.mask = pygame.mask.from_surface(self.image)
         self.mapID = mapID
         self.dialogue = dialogue
+        self.spoken = spoken
 
         # movement/anim bookkeeping
         self._moving = False

@@ -1,0 +1,849 @@
+from __future__ import annotations
+
+import random
+from itertools import chain
+from math import floor
+from typing import Iterable, Iterator, List, Sequence, get_origin
+
+from app.game import pkmnItems
+# ---- external registries you already have ----
+from app.game.pokeDex import *  # provides POKEDEX, Species, etc.
+from pokemonMoves import PokemonMove, StageEffect  # and your MOVES/MOVES dicts if needed
+
+# --- type chart + constants ---
+type_chart = {
+    "Normal":  {"Rock": 0.5, "Ghost": 0.0, "Steel": 0.5},
+    "Fire":    {"Fire": 0.5, "Water": 0.5, "Grass": 2.0, "Ice": 2.0, "Bug": 2.0, "Rock": 0.5, "Dragon": 0.5, "Steel": 2.0},
+    "Water":   {"Fire": 2.0, "Water": 0.5, "Grass": 0.5, "Ground": 2.0, "Rock": 2.0, "Dragon": 0.5},
+    "Electric":{"Water": 2.0, "Electric": 0.5, "Grass": 0.5, "Ground": 0.0, "Flying": 2.0, "Dragon": 0.5},
+    "Grass":   {"Fire": 0.5, "Water": 2.0, "Grass": 0.5, "Poison": 0.5, "Ground": 2.0, "Flying": 0.5,
+                "Bug": 0.5, "Rock": 2.0, "Dragon": 0.5, "Steel": 0.5},
+    "Ice":     {"Fire": 0.5, "Water": 0.5, "Grass": 2.0, "Ice": 0.5, "Ground": 2.0, "Flying": 2.0,
+                "Dragon": 2.0, "Steel": 0.5},
+    "Fighting":{"Normal": 2.0, "Ice": 2.0, "Poison": 0.5, "Flying": 0.5, "Psychic": 0.5,
+                "Bug": 0.5, "Rock": 2.0, "Ghost": 0.0, "Dark": 2.0, "Steel": 2.0, "Fairy": 0.5},
+    "Poison":  {"Grass": 2.0, "Poison": 0.5, "Ground": 0.5, "Rock": 0.5, "Ghost": 0.5, "Steel": 0.0, "Fairy": 2.0},
+    "Ground":  {"Fire": 2.0, "Electric": 2.0, "Grass": 0.5, "Poison": 2.0, "Flying": 0.0, "Bug": 0.5, "Rock": 2.0, "Steel": 2.0},
+    "Flying":  {"Electric": 0.5, "Grass": 2.0, "Fighting": 2.0, "Bug": 2.0, "Rock": 0.5, "Steel": 0.5},
+    "Psychic": {"Fighting": 2.0, "Poison": 2.0, "Psychic": 0.5, "Dark": 0.0, "Steel": 0.5},
+    "Bug":     {"Fire": 0.5, "Fighting": 0.5, "Poison": 0.5, "Flying": 0.5, "Psychic": 2.0,
+                "Ghost": 0.5, "Dark": 2.0, "Steel": 0.5, "Fairy": 0.5, "Grass": 2.0},
+    "Rock":    {"Fire": 2.0, "Ice": 2.0, "Fighting": 0.5, "Ground": 0.5, "Flying": 2.0, "Bug": 2.0, "Steel": 0.5},
+    "Ghost":   {"Normal": 0.0, "Psychic": 2.0, "Ghost": 2.0, "Dark": 0.5},
+    "Dragon":  {"Dragon": 2.0, "Steel": 0.5, "Fairy": 0.0},
+    "Dark":    {"Fighting": 0.5, "Psychic": 2.0, "Ghost": 2.0, "Dark": 0.5, "Fairy": 0.5},
+    "Steel":   {"Fire": 0.5, "Water": 0.5, "Electric": 0.5, "Ice": 2.0, "Rock": 2.0, "Steel": 0.5, "Fairy": 2.0},
+    "Fairy":   {"Fire": 0.5, "Fighting": 2.0, "Poison": 0.5, "Dragon": 2.0, "Dark": 2.0, "Steel": 0.5},
+}
+
+NATURES = {
+    "Hardy": {"increase": None, "decrease": None, "mult": {"up": 1.0, "down": 1.0}},
+    "Lonely": {"increase": "Atk", "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Brave": {"increase": "Atk", "decrease": "Spe", "mult": {"up": 1.1, "down": 0.9}},
+    "Adamant": {"increase": "Atk", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Naughty": {"increase": "Atk", "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+    "Bold": {"increase": "Def", "decrease": "Atk", "mult": {"up": 1.1, "down": 0.9}},
+    "Docile": {"increase": None, "decrease": None, "mult": {"up": 1.0, "down": 1.0}},
+    "Relaxed": {"increase": "Def", "decrease": "Spe", "mult": {"up": 1.1, "down": 0.9}},
+    "Impish": {"increase": "Def", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Lax": {"increase": "Def", "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+    "Timid": {"increase": "Spe", "decrease": "Atk", "mult": {"up": 1.1, "down": 0.9}},
+    "Hasty": {"increase": "Spe", "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Serious": {"increase": None, "decrease": None, "mult": {"up": 1.0, "down": 1.0}},
+    "Jolly": {"increase": "Spe", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Naive": {"increase": "Spe", "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+    "Modest": {"increase": "SpA", "decrease": "Atk", "mult": {"up": 1.1, "down": 0.9}},
+    "Mild": {"increase": "SpA", "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Quiet": {"increase": "SpA", "decrease": "Spe", "mult": {"up": 1.1, "down": 0.9}},
+    "Bashful": {"increase": None, "decrease": None, "mult": {"up": 1.0, "down": 1.0}},
+    "Rash": {"increase": "SpA", "decrease": "SpD", "mult": {"up": 1.1, "down": 0.9}},
+    "Calm": {"increase": "SpD", "decrease": "Atk", "mult": {"up": 1.1, "down": 0.9}},
+    "Gentle": {"increase": "SpD", "decrease": "Def", "mult": {"up": 1.1, "down": 0.9}},
+    "Sassy": {"increase": "SpD", "decrease": "Spe", "mult": {"up": 1.1, "down": 0.9}},
+    "Careful": {"increase": "SpD", "decrease": "SpA", "mult": {"up": 1.1, "down": 0.9}},
+    "Quirky": {"increase": None, "decrease": None, "mult": {"up": 1.0, "down": 1.0}},
+}
+DEFAULT_IVS = {"HP": 0, "Atk": 0, "Def": 0, "SpA": 0, "SpD": 0, "Spe": 0}
+STAT_KEYS = ("HP", "Atk", "SpA", "Def", "SpD", "Spe")
+levelCap = 100
+
+Status_Conditions = {
+    "Burn": False, "Sleep": 0, "Paralyze": False, "Poison": False, "Frozen": 0, "Flinch": 0, "Confusion": 0
+}
+
+# expand StatChanges to include accuracy/evasion and a crit stage
+StatChanges = {"Atk": 0, "Def": 0, "SpA": 0, "SpD": 0, "Spe": 0, "Acc": 0, "Eva": 0}
+# --- math helpers ---
+def clamp(value: float, min_value: float, max_value: float) -> float:
+    return max(min(value, max_value), min_value)
+
+def _floor(x: float) -> int:
+    return int(x // 1)
+
+def calc_hp(base: int, L: int, IV: int = 0) -> int:
+    return _floor(((2 * base + IV) * L) / 100) + L + 10
+
+def calc_stat(base: int, L: int, IV: int = 0) -> int:
+    core = _floor(((2 * base + IV) * L) / 100) + 5
+    return _floor(core)
+
+# --- stage helpers (stats vs. accuracy/evasion use different formulas) ---
+def stage_mult_stat(stage: int) -> float:
+    # -6..+6 ; stats: (2+st)/2  or  2/(2-st)
+    stage = max(-6, min(6, stage))
+    return (2 + stage) / 2 if stage >= 0 else 2 / (2 - stage)
+
+def stage_mult_acc_eva(stage: int) -> float:
+    # -6..+6 ; accuracy/evasion: (3+st)/3 or 3/(3-st)
+    stage = max(-6, min(6, stage))
+    return (3 + stage) / 3 if stage >= 0 else 3 / (3 - stage)
+
+
+
+
+# ---------- MoveSet ----------
+from dataclasses import dataclass
+
+@dataclass(slots=True)
+class LearnedMove:
+    move: PokemonMove
+    pp: int
+    max_pp: int
+
+    @classmethod
+    def from_move(cls, mv: PokemonMove) -> "LearnedMove":
+        # copy starting PP from the move’s defined power_points
+        start_pp = getattr(mv, "power_points", 0) or 0
+        return cls(move=mv, pp=start_pp, max_pp=start_pp)
+
+
+class MoveSet:
+    __slots__ = ("_data",)
+    MAX = 4
+
+    def __init__(self, moves: Iterable[PokemonMove | LearnedMove] = ()):
+        self._data: list[LearnedMove] = []
+        for m in moves:
+            self.add(m)
+
+    def __iter__(self) -> Iterator[LearnedMove]:
+        return iter(self._data)
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+    def __getitem__(self, i: int) -> LearnedMove:
+        return self._data[i]
+
+    def __contains__(self, m: PokemonMove | LearnedMove) -> bool:
+        name = (m.move.name if isinstance(m, LearnedMove) else m.name)
+        return any(lm.move.name == name for lm in self._data)
+
+    def add(self, m: PokemonMove | LearnedMove) -> None:
+        if len(self._data) >= self.MAX:
+            raise ValueError("Move limit reached. Forget or replace a move first.")
+        lm = m if isinstance(m, LearnedMove) else LearnedMove.from_move(m)
+        # de-dupe by name
+        if lm not in self:
+            self._data.append(lm)
+
+    def remove(self, index: int) -> LearnedMove:
+        return self._data.pop(index)
+
+    def replace(self, index: int, m: PokemonMove | LearnedMove) -> None:
+        lm = m if isinstance(m, LearnedMove) else LearnedMove.from_move(m)
+        self._data[index] = lm
+
+    def to_list(self) -> list[LearnedMove]:
+        return list(self._data)
+
+    def to_names(self) -> list[str]:
+        return [lm.move.name for lm in self._data]
+
+# ---------- Pokemon ----------
+@dataclass(slots=True)
+class Pokemon:
+    species: "Species"
+    xp: int
+    frontImg: pygame.Surface
+    backImg: pygame.Surface
+    shiny: bool = False
+    max_hp: int = 0
+    moves: MoveSet = field(default_factory=MoveSet)
+    base_stats: dict[str, int] = field(default_factory=dict)
+    stats: dict[str, float] = field(default_factory=dict)
+    ivs: dict[str, int] = field(default_factory=lambda: DEFAULT_IVS.copy())
+    statusConditions: dict[str, bool | int] = field(default_factory=lambda: Status_Conditions.copy())
+    ability: Optional[str] = None
+    nickname: Optional[str] = None
+    nature: Optional[str] = None
+    effStats: dict[str, float] = field(default_factory=dict)
+    statChanges: dict[str, int] = field(default_factory=lambda: StatChanges.copy())
+    crit_stage: int = 0
+
+    def __post_init__(self):
+        if not self.base_stats:
+            self.base_stats = dict(self.species.stats())
+        # normalize keys
+        normalized: dict[str, int] = {}
+        for k, v in self.base_stats.items():
+            if k not in STAT_KEYS:
+                raise KeyError(f"Unknown stat '{k}'. Use one of {STAT_KEYS}.")
+            if not isinstance(v, int) or v < 0:
+                raise TypeError(f"Stat '{k}' must be a non-negative int")
+            normalized[k] = v
+        for k in STAT_KEYS:
+            normalized.setdefault(k, 0)
+        self.base_stats = normalized
+
+        if self.ability is None and getattr(self.species, "ability", None):
+            self.ability = self.species.ability
+
+        # initialize computed stats
+        self.recompute_effective_stats()
+        self.effStats = self.stats.copy()
+
+    @property
+    def name(self):
+        return self.species.name
+
+        # --- convenience APIs for moves ---
+
+    def get_move(self, index: int) -> LearnedMove:
+        return self.moves[index]
+
+    def spend_pp(self, index: int, amount: int = 1) -> bool:
+        lm = self.get_move(index)
+        if lm.pp < amount:
+            return False
+        lm.pp -= amount
+        return True
+
+    def restore_pp(self, index: int, amount: int) -> None:
+        lm = self.get_move(index)
+        lm.pp = min(lm.max_pp, lm.pp + amount)
+
+    def add_move(self, mv: PokemonMove) -> bool:
+        """Append if room and not duplicate. Returns True if learned."""
+        if mv in self.moves:
+            return False
+        if len(self.moves) < MoveSet.MAX:
+            self.moves.add(mv)
+            return True
+        return False
+
+    def replace_move(self, index: int, mv: PokemonMove) -> None:
+        self.moves.replace(index, mv)
+
+        # --- level / learning loop now in the instance ---
+
+    def level_up(self, gain: int = 1, on_learn_move=None) -> None:
+        """
+        Levels this Pokémon (by XP steps of 100) and triggers learn checks
+        for each level crossed. Keeps your current XP-based curve.
+        If on_learn_move is provided, it's a callback:
+            (pokemon, new_move: PokemonMove, moves: MoveSet) -> int | None
+            return -1 to append (if room),
+                   0..3 to replace that index,
+                   None to skip learning
+        """
+        old_level = self.level_from_xp()
+        self.xp = min(self.xp + gain * 100, levelCap * 100)
+        self.recompute_effective_stats()
+        self.apply_nature()
+        self.recompute_effective_stats()
+
+        new_level = self.level_from_xp()
+        for L in range(old_level + 1, new_level + 1):
+            self._try_learn_moves_at_level(L, on_learn_move=on_learn_move)
+
+    def _default_learn_prompt(self, new_move: PokemonMove) -> Optional[int]:
+        # Safe CLI fallback; replace with UI popup in your game
+        print(f"\n{self.name} wants to learn {new_move.name}.")
+        if len(self.moves) < MoveSet.MAX:
+            ans = input("Learn it? (y/n): ").strip().lower()
+            return -1 if ans.startswith("y") else None
+        print("But it already knows 4 moves. Which move should be forgotten?")
+        for i, n in enumerate(self.moves.to_names(), start=1):
+            print(f"{i}. {n}")
+        print("0. Cancel")
+        while True:
+            raw = input("Enter number to replace (or 0 to cancel): ").strip()
+            if raw == "0":
+                return None
+            try:
+                idx = int(raw) - 1
+            except ValueError:
+                continue
+            if 0 <= idx < len(self.moves):
+                return idx
+
+    def _try_learn_moves_at_level(self, level: int, on_learn_move=None) -> None:
+        learnset = getattr(self.species, "moves_lvl", {}) or {}
+        to_learn = list(learnset.get(level, ()))
+        if not to_learn:
+            return
+
+        chooser = on_learn_move or (lambda p, mv, ms: self._default_learn_prompt(mv))
+        for mv in to_learn:
+            # skip if already known
+            if mv in self.moves:
+                continue
+            decision = chooser(self, mv, self.moves)
+            if decision is None:
+                continue
+            if decision == -1:
+                # append if room
+                if len(self.moves) < MoveSet.MAX:
+                    self.moves.add(mv)
+            else:
+                if 0 <= decision < len(self.moves):
+                    self.replace_move(decision, mv)
+
+    def level_from_xp(self) -> int:
+        return min(levelCap, self.xp // 100 + 1)
+
+    def add_xp(self, amount: int) -> None:
+        self.xp = max(0, min(self.xp + amount, levelCap * 100))
+
+    def xp_to_next_level(self) -> int:
+        lvl = self.level_from_xp()
+        return 0 if lvl >= levelCap else (lvl * 100) - self.xp
+
+    def apply_nature(self) -> None:
+        if not self.nature or self.nature not in NATURES:
+            return
+        data = NATURES[self.nature]
+        up, down = data["increase"], data["decrease"]
+        mult_up, mult_down = data["mult"]["up"], data["mult"]["down"]
+        s = self.stats.copy()
+        if up in s:
+            s[up] = _floor(s[up] * mult_up)
+        if down in s:
+            s[down] = _floor(s[down] * mult_down)
+        self.stats.update(s)
+        self.effStats = self.stats.copy()
+
+    def recompute_effective_stats(self) -> None:
+        # start from base 'stats' (already has nature applied by your code)
+        eff = {
+            "HP": self.stats["HP"],
+            "Atk": self.stats["Atk"],
+            "Def": self.stats["Def"],
+            "SpA": self.stats["SpA"],
+            "SpD": self.stats["SpD"],
+            "Spe": self.stats["Spe"],
+        }
+        # apply stat stages
+        for key in ("Atk", "Def", "SpA", "SpD", "Spe"):
+            st = int(self.statChanges.get(key, 0))
+            eff[key] = max(1, int(eff[key] * stage_mult_stat(st)))
+
+        # status effects folded *after* stages (typical handling):
+        # Burn: halve Attack unless Guts
+        if self.statusConditions.get("Burn") and getattr(self, "ability", None) != "Guts":
+            eff["Atk"] = max(1, eff["Atk"] // 2)
+
+        # Paralysis: halve or quarter speed (games vary). Use 50% here.
+        if self.statusConditions.get("Paralyze"):
+            eff["Spe"] = max(1, int(eff["Spe"] * 0.5))
+
+        self.effStats = eff
+
+    def applyStatStages(self, stat: str, stage: int, target: Optional["Pokemon"] = None):
+        stage = max(-6, min(6, stage))
+        if target is None:
+            self.statChanges[stat] = stage
+        else:
+            target.statChanges[stat] = stage
+        # after updating stages, recompute effective
+        (target or self).recompute_effective_stats()
+
+    def tick_status_start_of_turn(self) -> bool:
+        sleep_left = int(self.statusConditions.get('Sleep', 0) or 0)
+        frozen_left = int(self.statusConditions.get('Frozen', 0) or 0)
+
+        if sleep_left > 0:
+            sleep_left -= 1
+            self.statusConditions['Sleep'] = sleep_left
+            return True  # loses action this turn
+
+        if frozen_left > 0:
+            # stays frozen unless thawed by fire hit elsewhere
+            return True
+
+        # 25% fully paralyzed
+        if self.statusConditions.get('Paralyze', False) and random.random() < 0.25:
+            return True
+
+        return False
+
+    def tick_status_end_of_turn(self) -> None:
+        # choose 1/16 chip (classic gens)
+        dot = 1.0 / 16.0
+        if self.statusConditions.get('Burn'):
+            self.stats['HP'] = int(self.stats['HP'] - dot * self.max_hp)
+        if self.statusConditions.get('Poison'):
+            self.stats['HP'] = int(self.stats['HP'] - dot * self.max_hp)
+        self.stats['HP'] = max(0, self.stats['HP'])
+
+# --- helpers ---
+def ranomizeIvs() -> dict[str, int]:
+    randomIvs = DEFAULT_IVS.copy()
+    for k in randomIvs:
+        randomIvs[k] = random.randint(0, 31)
+    return randomIvs
+
+def createPokemon(name: str, moveset: list[PokemonMove] | MoveSet,
+                  nickname: Optional[str] = None, nature: Optional[str] = None, shiny: bool = False) -> Pokemon:
+    sp = POKEDEX[name]
+    if nature is None:
+        nature = random.choice(list(NATURES.keys()))
+    ms = moveset if isinstance(moveset, MoveSet) else MoveSet(moveset)
+
+    if not shiny and random.randint(1, 8192) == 1:
+        shiny = True
+
+    front = sp.shinyFront if shiny else sp.frontImg
+    back = sp.shinyBack if shiny else sp.backImg
+
+    pkmn = Pokemon(
+        species=sp, xp=0, shiny=shiny, frontImg=front, backImg=back, moves=ms,
+        nickname=nickname, nature=nature, ivs=ranomizeIvs()
+    )
+    pkmn.apply_nature()
+    pkmn.effStats = pkmn.stats.copy()
+    return pkmn
+
+def clamp_stage(x: int) -> int:
+    return max(-6, min(6, x))
+
+def apply_effect_structured(effect: StageEffect | str | None, attacker: Pokemon, target: Pokemon):
+    if isinstance(effect, StageEffect):
+        who = attacker if effect.target == "user" else target
+        who.statChanges[effect.stat] = clamp_stage(who.statChanges.get(effect.stat, 0) + effect.delta)
+        attacker.applyStatStages(effect.stat, who.statChanges[effect.stat], who if who is not attacker else attacker)
+        return True
+    return False
+
+def levelup_pool(species, level: int) -> List[PokemonMove]:
+    pool = list(chain.from_iterable(
+        moves for lvl, moves in getattr(species, "moves_lvl", {}).items() if lvl <= level
+    ))
+    seen = set()
+    unique: List[PokemonMove] = []
+    for mv in pool:
+        if mv.name not in seen:
+            unique.append(mv)
+            seen.add(mv.name)
+    return unique
+
+def pick_random_levelup_moves(species, level: int, k: int = 2, rng: random.Random | None = None) -> List[PokemonMove]:
+    pool = levelup_pool(species, level)
+    if not pool:
+        return []
+    r = rng or random
+    k = min(k, len(pool))
+    return r.sample(pool, k)
+
+def createWildPokemon(name: str, LzZone: int, shiny: bool = False) -> Pokemon:
+    sp = POKEDEX[name]
+    nature = random.choice(list(NATURES.keys()))
+
+    if not shiny and random.randint(1, 8192) == 1:
+        shiny = True
+
+    front = sp.shinyFront if shiny else sp.frontImg
+    back = sp.shinyBack if shiny else sp.backImg
+
+    pkmn = Pokemon(
+        species=sp, xp=0, shiny=shiny, nature=nature, frontImg=front, backImg=back, ivs=ranomizeIvs()
+    )
+
+    # randomize zone-based level via XP
+    min_xp = LzZone * 100
+    max_xp = (LzZone + 10) * 100
+    pkmn.add_xp(random.randint(min_xp, max_xp))
+    pkmn.recompute_effective_stats()
+
+    # moves: level-up + a couple TMs up to 4 total
+    ms = MoveSet(pick_random_levelup_moves(sp, pkmn.level_from_xp(), k=2))
+    tm_list = list(getattr(sp, "moves_tm", []))
+    random.shuffle(tm_list)
+    for tm in tm_list:
+        if len(ms) >= MoveSet.MAX:
+            break
+        if tm not in ms:
+            ms.add(tm)
+    pkmn.moves = ms
+
+    pkmn.apply_nature()
+    pkmn.effStats = pkmn.stats.copy()
+    return pkmn
+
+# ---------- Damage helpers ----------
+def protect(dmg: float, target: Pokemon):
+    target.stats['HP'] += int(dmg)
+
+def recoil(dmg: float, percentage: float) -> float:
+    return dmg * percentage
+
+def burnPkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Burn'] = True
+        target.recompute_effective_stats()
+
+def paralyzePkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Paralyze'] = True
+        target.recompute_effective_stats()
+
+def sleepPkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Sleep'] = random.randint(2, 5)
+
+def freezePkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Frozen'] = 1
+
+def poisonPkMn(target: Pokemon, chance: float):
+    if random.random() < chance:
+        target.statusConditions['Poison'] = True
+
+
+def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
+    if move.type in attacker.species.types:
+        return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
+    return 1.0
+
+def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float:
+    chart = chart or type_chart
+    row = chart.get(move.type, {})
+    mult = 1.0
+    for def_type in target.species.types:
+        mult *= row.get(def_type, 1.0)
+    return mult
+
+def _compute_hit(move: PokemonMove, attacker: Pokemon, target: Pokemon) -> bool:
+    # Moves with 0 accuracy are treated as "always hit" here
+    base_acc = getattr(move, "accuracy", 100) or 0
+    if base_acc == 0:
+        return True
+
+    acc_st = int(attacker.statChanges.get("Acc", 0))
+    eva_st = int(target.statChanges.get("Eva", 0))
+    acc_mult = stage_mult_acc_eva(acc_st)
+    eva_mult = stage_mult_acc_eva(eva_st)
+    chance = base_acc * (acc_mult / eva_mult)
+    chance = max(1.0, min(100.0, chance))
+    return (random.random() * 100.0) <= chance
+
+def _crit_multiplier(attacker: Pokemon, move: PokemonMove) -> float:
+    # simple crit stage table; you can tweak to your liking
+    # stage 0: 1/24, 1: 1/8, 2: 1/2, >=3: guaranteed
+    extra = 0
+    if isinstance(getattr(move, "effect", None), str) and "HighCrit" in move.effect:
+        extra += 1
+    st = max(0, attacker.crit_stage + extra)
+    if st >= 3:
+        return 1.5
+    roll = random.random()
+    if st == 2:
+        return 1.5 if roll < 0.5 else 1.0
+    if st == 1:
+        return 1.5 if roll < (1/8) else 1.0
+    # stage 0
+    return 1.5 if roll < (1/24) else 1.0
+
+def damageCalcs(level: int, power: int, A: float, D: float) -> int:
+    s1 = floor((2 * level) / 5) + 2
+    s2 = floor(s1 * power * A / max(1, D))
+    s3 = floor(s2 / 50)
+    return s3 + 2
+
+def _normalize_move(m: PokemonMove | LearnedMove) -> tuple[PokemonMove, Optional[LearnedMove]]:
+    if isinstance(m, LearnedMove):
+        return m.move, m
+    return m, None
+
+def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedMove) -> int:
+    base_move, learned = _normalize_move(move)
+
+    # --- PP guard (on learned move only) ---
+    if learned is not None:
+        if learned.pp <= 0:
+            print(f"{attacker.name} has no PP left for {base_move.name}!")
+            return 0
+    # (if you want Struggle: detect 'all moves pp == 0' and branch)
+
+    attacker.recompute_effective_stats()
+    target.recompute_effective_stats()
+
+    # Accuracy/evasion check (uses your helper)
+    if not _compute_hit(base_move, attacker, target):
+        if learned is not None:
+            learned.pp = max(0, learned.pp - 1)  # PP consumed on miss
+        print(f"{attacker.name}'s {base_move.name} missed!")
+        return 0
+
+    is_physical = (getattr(base_move, "category", "") == "Physical")
+    A = attacker.effStats["Atk"] if is_physical else attacker.effStats["SpA"]
+    D = target.effStats["Def"] if is_physical else target.effStats["SpD"]
+
+    level = attacker.level_from_xp()
+    power = getattr(base_move, "base_power", getattr(base_move, "power", 0))
+    base_dmg = damageCalcs(level, power, A, D)
+
+    rand = random.randint(85, 100) / 100.0
+    stab = stab_power(base_move, attacker)
+    type_mult = effectiveness(base_move, target)
+    crit_mult = _crit_multiplier(attacker, base_move)
+
+    modifier = rand * stab * type_mult * crit_mult
+
+    # thaw on fire hit
+    if target.statusConditions.get("Frozen") and base_move.type == 'Fire':
+        target.statusConditions['Frozen'] = 0
+
+    # side effects (string or StageEffect)
+    if not apply_effect_structured(base_move.effect, attacker, target):
+        if isinstance(base_move.effect, str):
+            try:
+                word, value = base_move.effect.split(" ")
+                value = float(value)
+            except Exception:
+                word, value = base_move.effect, None
+            if "Recoil" in word and value is not None:
+                attacker.stats['HP'] = max(0, int(attacker.stats['HP'] - recoil(base_dmg, value)))
+            elif "Burn" in word and value is not None:
+                burnPkMn(target, value)
+            elif "Poison" in word and value is not None:
+                poisonPkMn(target, value)
+            elif "Paralyze" in word and value is not None:
+                paralyzePkMn(target, value)
+            elif "Sleep" in word and value is not None:
+                sleepPkMn(target, value)
+            elif "Freeze" in word and value is not None:
+                freezePkMn(target, value)
+
+    # spend PP last
+    if learned is not None:
+        learned.pp = max(0, learned.pp - 1)
+
+    return max(1, floor(base_dmg * modifier))
+
+def ui_learn_callback(p: Pokemon, new_move: PokemonMove, ms: MoveSet) -> Optional[int]:
+    # Return -1 to append (if room), 0..3 to replace, or None to skip.
+    # Example: try to append, otherwise replace the first move.
+    return -1 if len(ms) < MoveSet.MAX else 0
+
+# ---------- Trainer ----------
+class Trainer:
+    def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None,
+                 battled: Optional[bool] = False, battleImg: Optional[pygame.Surface] = None,
+                 bag: Optional[dict[pkmnItems.Items, int]] = None) -> None:
+        self.name = name
+        self.party = party
+        self.box = box or []
+        self.battled = battled
+        self.battleImg = battleImg
+        self.bag = bag or {}
+
+    @property
+    def party(self) -> list[Pokemon]:
+        return self._party
+
+    @party.setter
+    def party(self, value: Sequence[Pokemon]) -> None:
+        if get_origin(value) is not None:
+            raise TypeError("Pass a real sequence of Pokemon instances, not a typing alias.")
+        if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
+            raise TypeError("party must be a sequence of Pokemon instances")
+        seq = list(value)
+        for i, p in enumerate(seq):
+            if not hasattr(p, "name"):
+                raise TypeError(f"party[{i}] missing required Pokemon attributes")
+        self._party = seq
+
+    def partySize(self) -> int:
+        return len(self._party)
+
+    def swap_pokemon(self, idx: int | None = None, interactive: bool = True) -> bool | None:
+        if idx is not None:
+            if not (0 <= idx < len(self.party)):
+                return False
+            if self.party[idx].stats["HP"] <= 0:
+                return False
+            if idx != 0:
+                self.party[0], self.party[idx] = self.party[idx], self.party[0]
+            return True
+
+        if not interactive:
+            for i, p in enumerate(self.party):
+                if p.stats["HP"] > 0:
+                    if i != 0:
+                        self.party[0], self.party[i] = self.party[i], self.party[0]
+                    return True
+            return False
+
+        # CLI fallback
+        alive = [(i, p) for i, p in enumerate(self.party) if p.stats["HP"] > 0]
+        if not alive:
+            print("No Pokémon available!")
+            return False
+
+        while True:
+            print("\nPick a starting Pokémon:")
+            print("0. Cancel")
+            for j, (_i, p) in enumerate(alive, start=1):
+                print(f"{j}. {p.name} (HP: {p.stats['HP']})")
+            raw = input(f"Enter a number 1-{len(alive)} (or q to cancel): ").strip().lower()
+            if raw in {"q", "quit", "0"}:
+                return False
+            try:
+                choice = int(raw) - 1
+            except ValueError:
+                print("Please enter a number.")
+                continue
+            if not (0 <= choice < len(alive)):
+                print("Out of range.")
+                continue
+            idx = alive[choice][0]
+            if idx != 0:
+                self.party[0], self.party[idx] = self.party[idx], self.party[0]
+            return True
+
+    def add_pokemon(self, pokemon: Pokemon):
+        if not isinstance(pokemon, Pokemon):
+            raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
+        self.party.append(pokemon)
+
+    def remove_pokemon(self, pokemon: Pokemon):
+        if not isinstance(pokemon, Pokemon):
+            raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
+        self.party.remove(pokemon)
+
+    def move_to_box(self, pokemon: Pokemon):
+        if not isinstance(pokemon, Pokemon):
+            raise TypeError(f"pokemon must be Pokemon, got {type(pokemon).__name__}")
+        if pokemon not in self.party:
+            raise IndexError(f"pokemon[{pokemon}] not in your party")
+        self.box.append(pokemon)
+        self.party.remove(pokemon)
+
+    def party_wiped(self) -> bool:
+        return not any(p.stats["HP"] > 0 for p in self.party)
+
+    def ai_send_next(self) -> Optional[Pokemon]:
+        for i, p in enumerate(self.party):
+            if p and p.stats["HP"] > 0:
+                self.swap_pokemon(i, False)
+                return self.party[0]
+        return None
+
+    def evolvePkMn(self):
+        for p in self.party:
+            ea = getattr(p.species, "evolves_at", None)
+            et = getattr(p.species, "evolves_to", None)
+            if ea is None or et is None:
+                continue
+            if p.level_from_xp() >= ea:
+                old_max = getattr(p, "max_hp", 0) or None
+                old_hp = p.stats.get("HP", None) if getattr(p, "stats", None) else None
+                ratio = (old_hp / old_max) if (old_hp is not None and old_max) else 1.0
+                p.species = POKEDEX[et]
+                try:
+                    p.base_stats = dict(p.species.stats())
+                except Exception:
+                    pass
+                p.recompute_effective_stats()
+                if old_max and old_hp is not None:
+                    p.stats["HP"] = max(1, int(round(p.max_hp * max(0.0, min(1.0, ratio)))))
+                shiny = p.shiny
+                p.frontImg = POKEDEX[et].shinyFront if shiny else POKEDEX[et].frontImg
+                p.backImg  = POKEDEX[et].shinyBack  if shiny else POKEDEX[et].backImg
+
+    def catchPkMn(self, pokemon: Pokemon, ballChosen: pkmnItems.Items) -> bool | None:
+        from app.engine import world as Gl
+        if Gl.gameState == 'battle':
+            print("You cannot catch another Trainer's Pokémon.")
+            return None
+        if ballChosen.itemType != 'pokeball':
+            print(f"not a pokeball, {ballChosen.itemType}")
+            return None
+
+        count = self.bag.get(ballChosen, 0)
+        if count <= 0:
+            self.bag[ballChosen] = 0
+            print(f"You have no {ballChosen.name}")
+            return None
+
+        # spend the ball
+        self.bag[ballChosen] = count - 1
+
+        catchRate = pokemon.species.catchRate
+        rng = (catchRate * (ballChosen.catchRateModifier or 1.0)) / 225.0
+
+        if random.random() < rng:
+            if self.partySize() < 6:
+                self.add_pokemon(pokemon)
+            else:
+                self.move_to_box(pokemon)
+            return True
+        return False
+
+    def healPkMn(self, potionChosen: pkmnItems.Items, chosenPokemon: int = 0):
+        if potionChosen.itemType != 'potion':
+            return
+        count = self.bag.get(potionChosen, 0)
+        if count <= 0:
+            self.bag[potionChosen] = 0
+            return
+
+        mon = self.party[chosenPokemon]
+        healed = False
+        if potionChosen.healPercentage is not None:
+            healAmount = int(mon.max_hp * (potionChosen.healPercentage / 100.0))
+            mon.stats["HP"] = int(clamp(mon.stats["HP"] + healAmount, 0, mon.max_hp))
+            healed = True
+        elif potionChosen.healValue is not None:
+            mon.stats["HP"] = int(clamp(mon.stats["HP"] + potionChosen.healValue, 0, mon.max_hp))
+            healed = True
+
+        if healed:
+            self.bag[potionChosen] = count - 1
+
+    def revivePkMn(self, reviveChosen: pkmnItems.Items, chosenPokemon: int):
+        if reviveChosen.itemType != 'revive':
+            return
+        count = self.bag.get(reviveChosen, 0)
+        if count <= 0:
+            self.bag[reviveChosen] = 0
+            return
+        mon = self.party[chosenPokemon]
+        if mon.stats["HP"] != 0:
+            return
+        if reviveChosen.name.lower() == 'max revive':
+            mon.stats["HP"] = mon.max_hp
+        else:
+            mon.stats["HP"] = int(mon.max_hp * 0.5)
+        self.bag[reviveChosen] = count - 1
+
+def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon]:
+    if pokemon.stats["HP"] <= 0:
+        # try to send next; if none, return None
+        if not trainer.swap_pokemon(None, False):
+            return None
+        return trainer.party[0]
+    return pokemon
+
+def did_party_die(trainer: Trainer) -> bool:
+    party = [p for p in getattr(trainer, "party", []) if p is not None]
+    if not party:
+        return True
+    if not any(p.stats["HP"] > 0 for p in party):
+        return True
+    if party[0].stats["HP"] <= 0:
+        nxt = check_if_pokemon_ded(party[0], trainer)
+        return nxt is None
+    return False

@@ -5,38 +5,37 @@ import math
 from typing import Optional, List, Tuple, Union
 import pygame
 
-import pokemon
-import pokemon as pkmn
+from app.game import pokemon, pokemon as pkmn
 
-arrowrightoldIG = pygame.image.load('png_Files/ui_files/_arrowPointerRight.png')
+arrowrightoldIG = pygame.image.load('app/data/png_Files/ui_files/_arrowPointerRight.png')
 arrow = pygame.transform.scale(arrowrightoldIG, (20, 20))
-pokeball = pygame.image.load('png_Files/pokeballNew.png').convert_alpha()
+pokeball = pygame.image.load('app/data/png_Files/pokeballNew.png').convert_alpha()
 
-Ad = pygame.image.load('png_Files/ui_files/_arrowPointerDown.png')
+Ad = pygame.image.load('app/data/png_Files/ui_files/_arrowPointerDown.png')
 arrowDown = pygame.transform.scale(Ad, (20, 20))
 arrowUp = pygame.transform.rotate(arrowDown, 180)
 arrowLeft = pygame.transform.rotate(arrowUp, 90)
 
-selectImg = pygame.image.load("png_Files/PokemonNotSelected.png")
+selectImg = pygame.image.load("app/data/png_Files/PokemonNotSelected.png")
 selectImg = pygame.transform.scale(selectImg, (245,53))
 selectImg.set_colorkey((0,128,0))
 
-selectedImg = pygame.image.load("png_Files/PokemonSelectedButton.png")
+selectedImg = pygame.image.load("app/data/png_Files/PokemonSelectedButton.png")
 selectedImg = pygame.transform.scale(selectedImg, (245,53))
 selectedImg.set_colorkey((0,128,0))
 
-CancelImg = pygame.image.load("png_Files/CancelNotSelected.png")
+CancelImg = pygame.image.load("app/data/png_Files/CancelNotSelected.png")
 CancelImg = pygame.transform.scale_by(CancelImg, 2)
 CancelImg.set_colorkey((0,128,0))
 
-CancelSelectedImg = pygame.image.load("png_Files/CancelSelected.png")
+CancelSelectedImg = pygame.image.load("app/data/png_Files/CancelSelected.png")
 CancelSelectedImg = pygame.transform.scale_by(CancelSelectedImg, 2)
 CancelSelectedImg.set_colorkey((0,128,0))
 
-arrowrightoldIG = pygame.image.load("png_Files/PlayerHealthBar.png").convert_alpha()
+arrowrightoldIG = pygame.image.load("app/data/png_Files/PlayerHealthBar.png").convert_alpha()
 arrowrightoldIG = pygame.transform.scale_by(arrowrightoldIG, 2)
 
-EnemyHPBAR = pygame.image.load("png_Files/EnemyHPBar.png").convert_alpha()
+EnemyHPBAR = pygame.image.load("app/data/png_Files/EnemyHPBar.png").convert_alpha()
 EnemyHPBAR = pygame.transform.scale_by(EnemyHPBAR, 2)
 
 _VALID_ANCHORS = {
@@ -136,6 +135,104 @@ class Label:
             pygame.draw.rect(surf, self.bg, self.rect)
         surf.blit(self.image, self.rect)
 
+class AnimatedLabel:
+    def __init__(self, text: str, pos: Tuple[int, int], *,
+                 font_path: Optional[str] = None, size: int = 24,
+                 color: Tuple[int, int, int] = (0, 0, 0), bg: Optional[Tuple[int, int, int, int]] = None,
+                 reveal_time: int = 50):
+        """
+        bg=None -> transparent. Otherwise pass RGB or RGBA.
+        """
+        self.font_path = font_path
+        self.size = size
+        self.color = color
+        self.bg = bg
+
+        self.font = _mkfont(font_path, size)
+        self.text = text
+        self.image = self.font.render(text, True, color)
+        self.rect = self.image.get_rect(topleft=pos)
+        self.visible = True
+        self.cover = pygame.draw.rect()
+        self.reveal_time = reveal_time
+        self.next_fire_ms = 0
+        self.revealed_pixels = 0
+        self.done = False
+
+
+    # --- API ---
+    def set_text(self, text: str) -> None:
+        if text != self.text:
+            self.text = text
+            self.image = self.font.render(self.text, True, self.color)
+            self.rect.size = self.image.get_size()
+
+    def set_font(self, *, font_path: Optional[str] = None, size: Optional[int] = None) -> None:
+        if font_path is not None:
+            self.font_path = font_path
+        if size is not None:
+            self.size = size
+        self.font = _mkfont(self.font_path, self.size)
+        self.image = self.font.render(self.text, True, self.color)
+        self.rect.size = self.image.get_size()
+
+    def set_color(self, color: Tuple[int, int, int]) -> None:
+        self.color = color
+        self.image = self.font.render(self.text, True, self.color)
+
+    def set_visible(self, vis: bool) -> None:
+        self.visible = vis
+
+    def set_position(self, topleft: Tuple[int, int]) -> None:
+        self.rect.topleft = topleft
+
+    def draw(self, surf: pygame.Surface) -> None:
+        if not self.visible:
+            return
+        if self.bg is not None:
+            pygame.draw.rect(surf, self.bg, self.rect)
+        surf.blit(self.image, self.rect)
+
+    def animateText(self, surf, now_ms) -> bool:
+        """
+        Typewriter reveal using a cover-rect. Assumes:
+          - self.rect: pygame.Rect bounding the text
+          - self.bg:   background color to use as the 'cover'
+          - self.reveal_time: interval in ms (e.g., 50)
+          - self.next_fire_ms: next reveal timestamp (init once: now+reveal_time)
+          - self.revealed_pixels: starts at 0
+          - self.done: False at start; becomes True when fully revealed
+          - self.draw(surf): draws the FULL text inside self.rect
+        """
+
+        # --- 1) UPDATE (advance progress before drawing) ---
+        if not self.done:
+            # optional catch-up if a frame stalls; cap to avoid long blocking
+            steps = 0
+            while now_ms >= self.next_fire_ms and steps < 4:
+                self.revealed_pixels = min(self.revealed_pixels + 1, self.rect.width)
+                self.next_fire_ms += self.reveal_time
+                steps += 1
+                if self.revealed_pixels >= self.rect.width:
+                    self.done = True
+                    break
+
+        # --- 2) DRAW (background → full text → cover of unrevealed part) ---
+        # clear the widget region so we don't get ghosting artifacts
+        surf.fill(self.bg, self.rect)
+
+        # draw the full text (we hide the unrevealed portion with the cover)
+        self.draw(surf)
+
+        # compute cover rect to hide the RIGHT side (unrevealed) for L→R reveal
+        revealed = self.revealed_pixels
+        unrevealed = self.rect.width - revealed
+        if unrevealed > 0:
+            cover_left = self.rect.left + revealed
+            cover_rect = (cover_left, self.rect.top, unrevealed, self.rect.height)
+            pygame.draw.rect(surf, self.bg, cover_rect)
+
+        return self.done
 
 # ---------- Button ----------
 class Button:
@@ -359,24 +456,24 @@ class BattleUI:
                             hover_mode="continuous", on_leave=lambda: self.Fight.set_text(""), hover_bg=None)
 
         self.PkMn = Button('', (200, 350, 90, 30),
-                          font_path="fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda: 2, bg=None,
+                           font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda: 2, bg=None,
                            on_hover=lambda: self.PkMn.set_text(arrow, alignPos="midleft", container=self.PkMn.rect, margin=0),
-                           hover_mode="continuous", on_leave=lambda: self.PkMn.set_text(""),hover_bg=None)
+                           hover_mode="continuous", on_leave=lambda: self.PkMn.set_text(""), hover_bg=None)
 
         self.Bag = Button('', (300, 310, 90, 30),
-                    font_path="fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 3, bg=None,
+                          font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 3, bg=None,
                           on_hover=lambda: self.Bag.set_text(arrow, alignPos="midleft", container=self.Bag.rect, margin=0),
-                          hover_mode="continuous", on_leave=lambda: self.Bag.set_text(""),hover_bg=None)
+                          hover_mode="continuous", on_leave=lambda: self.Bag.set_text(""), hover_bg=None)
 
         self.Run = Button('', (300, 350, 90, 30),
-                    font_path="fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 4,bg=None,
+                          font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 4, bg=None,
                           on_hover=lambda: self.Run.set_text(arrow, alignPos="midleft", container=self.Run.rect, margin=0),
-                          hover_mode="continuous", on_leave=lambda: self.Run.set_text(""),hover_bg=None)
+                          hover_mode="continuous", on_leave=lambda: self.Run.set_text(""), hover_bg=None)
 
-        self.pp = Label("PP         /", (280, 322), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
-        self.moveType = Label('', (320,362), font_path="fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
-        self.movePP = Label('', (310,322), font_path="fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
-        self.moveMaxPP = Label('', (360,322), font_path="fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+        self.pp = Label("PP         /", (280, 322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.moveType = Label('', (320,362), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.movePP = Label('', (310,322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+        self.moveMaxPP = Label('', (360,322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
 
         self._battleWidgets: List[Union[Button, Label]] = [
             self.opponentPKMNName, self.opponentPKMNLV,
@@ -407,7 +504,7 @@ class BattleUI:
             return
 
         # Local import to avoid circulars at module import-time
-        import pokemon as pkmn
+        import app.game.pokemon as pkmn
 
         p0 = self.user.party[0]
 
@@ -563,19 +660,19 @@ class BattleUI:
                 (x, y + i * row_h, 270, 25),
                 on_click=(lambda it=item: it),  # return the item object
                 bg=None,
-                font_path="fonts/PKMN RBYGSC.ttf",
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
                 size=14
             )
             lbl = Label(f"x{qty}",
                         (300,90 + i * row_h),
-                        font_path="fonts/PKMN RBYGSC.ttf",
+                        font_path="app/data/fonts/PKMN RBYGSC.ttf",
                         size=12
-            )
+                        )
             self._itemWidgets.append(btn)
             self._itemWidgets.append(lbl)
 
         cancel = Button("", (285, 335, 112, 48), bg=CancelImg, on_click=lambda: 'cancel',
-                        font_path="fonts/PKMN RBYGSC.ttf", size=12, hover_bg=CancelSelectedImg)
+                        font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg=CancelSelectedImg)
         self._itemWidgets.append(cancel)
         # --- Nav buttons + page indicator ---
         # positions under the list
@@ -614,7 +711,7 @@ class BattleUI:
                 (x, y + i * 60, 235, 53),
                 on_click=(lambda idx=i: idx) ,
                 bg=selectImg,
-                font_path="fonts/PKMN RBYGSC.ttf",
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
                 size=12,
                 hover_bg= selectedImg
                 # return index on click
@@ -622,20 +719,20 @@ class BattleUI:
             hpLbL = Label(
                 f"{mon.stats['HP']}/{mon.max_hp}",
                 (x+145, (y+35) + i * 60),
-                font_path='fonts/PKMN RBYGSC.ttf',
+                font_path='app/data/fonts/PKMN RBYGSC.ttf',
                 size=12
             )
             lvLbL = Label(
                 f"Lv {mon.level_from_xp()}",
             (x+55, (y+35) + i * 60),
-                font_path="fonts/PKMN RBYGSC.ttf",
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
                 size=12
             )
             btn.set_text(mon.nickname if mon.nickname else mon.name, alignPos="midleft", container=btn.rect, margin=35)
             self._selectPkMnWidgets.append(btn)
             self._selectPkMnWidgets.append(hpLbL)
             self._selectPkMnWidgets.append(lvLbL)
-        cancel = Button("", (285, 335, 112, 48),bg=CancelImg, on_click=lambda: 'cancel',font_path="fonts/PKMN RBYGSC.ttf",size=12, hover_bg= CancelSelectedImg)
+        cancel = Button("", (285, 335, 112, 48), bg=CancelImg, on_click=lambda: 'cancel', font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg= CancelSelectedImg)
         self._selectPkMnWidgets.append(cancel)
 
     def _rebuild_move_widgets(self) -> None:
@@ -662,7 +759,7 @@ class BattleUI:
             btn = Button(
                 f"{getattr(move, 'name', '?')}",
                 (x, y, btn_w, btn_h),
-                font_path='fonts/PKMN RBYGSC.ttf',
+                font_path='app/data/fonts/PKMN RBYGSC.ttf',
                 size=12,
                 on_click=(lambda idx=i: idx),  # select by index
                 on_hover=(lambda idx=i: self._preview_type(idx)), # update label on hover
