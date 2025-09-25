@@ -388,12 +388,16 @@ class BattleUI:
         self._selectpkMnMoveWidgets: List[Union[Button, Label]] = []# built after bindV]
         self._usefulWidgets: List[Union[Button, Label]] = [self.opponentPKMNName, self.opponentPKMNLV, self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP]
 
+    def selectPkMnLen(self):
+        return len(self._selectPkMnWidgets)
+
     # Bind the models when you have them (e.g., after collision)
     def bind_trainers(self, user: pkmn.Trainer, opponent: pkmn.Trainer| pkmn.Pokemon | None = None) -> None:
         self.user = user
         self.opponent = opponent
         self._rebuild_party_widgets()
         self._rebuild_move_widgets()
+        self._rebuild_item_widgets()
         self.sync_from_models()
         # fill labels from models
 
@@ -437,6 +441,9 @@ class BattleUI:
         for w in self._usefulWidgets:
             w.draw(screen)
 
+    def clearSelectPkMn(self):
+        self._selectPkMnWidgets.clear()
+
     def drawMainScene(self, screen: pygame.Surface, events: List[pygame.event.Event]) -> Optional[int]:
         result = None
 
@@ -478,7 +485,6 @@ class BattleUI:
     def drawPkMnSwap(self, screen: pygame.Surface, events: List[pygame.event.Event]) -> Optional[int]:
         """Feed events to party buttons, draw them, and return selected index (or None)."""
         result = None
-
 
         # handle events first
         for w in self._selectPkMnWidgets:

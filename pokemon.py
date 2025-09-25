@@ -655,11 +655,8 @@ class Trainer:
         Assumes Species has: evolves_at: Optional[int], evolves_to: Optional[str]
         """
         for p in self.party:
-            if isinstance(p.species.evolves_at, int):
-                ea = getattr(p.species, "evolves_at", None)
-                et = getattr(p.species, "evolves_to", None)
-            if isinstance(p.species.evolves_to, str):
-                return
+            ea = getattr(p.species, "evolves_at", None)
+            et = getattr(p.species, "evolves_to", None)
 
             # skip if no level-based evolution
             if ea is None or et is None:

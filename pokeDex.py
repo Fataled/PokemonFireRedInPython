@@ -36,7 +36,7 @@ class Species:
     base_spd: int
     base_spe: int
     catchRate: float
-    evolves_at: int | str | None = None
+    evolves_at: int | None = None
     evolves_to: str | None = None
     ability: str | None = None
 
@@ -569,7 +569,7 @@ POKEDEX.update({
         "Pikachu", ("Electric",),
         35, 55, 50, 40, 50, 90,
         190.0,
-        "Thunder Stone", "Raichu", None,
+        20, "Raichu", None,
         moves_lvl={
             1:  _moves("Thunder Shock","Growl"),
             9:  _moves("Thunder Wave"),

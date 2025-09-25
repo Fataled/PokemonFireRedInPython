@@ -23,7 +23,7 @@ ash_charmander.add_xp(4000)
 ash_bulbasaur.add_xp(4000)
 ellisonLapras.add_xp(10000)
 rithvikGengar.add_xp(10000)
-simonePikachu.add_xp(10000)
+simonePikachu.add_xp(3000)
 allaineVaporeon.add_xp(10000)
 
 player = pkmn.Trainer("Ash", [simonePikachu, ash_charmander, pkmn.createWildPokemon("Blastoise", 30), pkmn.createWildPokemon("Squirtle", 30)], [], None, TRAINERS.back(TRAINER_BACK_IDX["red"]), {items.pokeball: 5, items.potion: 5, items.revive: 5, items.maxRevive: 1})
