@@ -368,6 +368,8 @@ def render_move_frame(screen, bg_surface, ui, events):
         frontImg = ui.opponent.species.frontImg
     screen.blit(backImg, (20, 140))
     screen.blit(frontImg, (210, 0))
+    overlay = pygame.image.load('png_Files/BattleUIOverlay.png').convert_alpha()
+    screen.blit(overlay, (0, 293))
     choice = ui.drawMovesChoice(screen, events)
     ui.drawContinuousStats(screen)
     renderHP(ui)
