@@ -15,8 +15,6 @@ def renderHP(screen, ui, assets):
         screen.blit(assets["hp_cover"], (240, 250))
 
 
-
-
 def render_battle_frame(screen, bg_surface, ui, events, assets, pokemon):
     screen.blit(bg_surface, (0, 0))
     ui.sync_from_models()
@@ -40,9 +38,6 @@ def render_battle_frame(screen, bg_surface, ui, events, assets, pokemon):
     pygame.display.flip()
     return choice
 
-
-
-
 def render_move_frame(screen, bg_surface, ui, events, assets, pokemon):
     screen.blit(bg_surface, (0, 0))
     ui.sync_from_models()
@@ -59,9 +54,6 @@ def render_move_frame(screen, bg_surface, ui, events, assets, pokemon):
     renderHP(screen, ui, assets)
     pygame.display.flip()
     return choice
-
-
-
 
 def render_item_frames(screen, bg_surface, ui, events):
     screen.blit(bg_surface, (0, 0))

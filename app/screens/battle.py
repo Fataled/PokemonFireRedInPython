@@ -185,6 +185,7 @@ class BattleScene:
             else: gs.turn_order = random.choice((("menu","AI turn"),("AI turn","menu")))
             gs.turn_phase = 0
             gs.battle_ui_state = gs.turn_order[0]
+            ui.rebuild_move_widgets()
             self._pause("between_turns")
             return
 
@@ -252,9 +253,9 @@ class BattleScene:
 
         if gs.battle_ui_state == "fight":
             GL.BG = GL.BATTLE_SURFACES[4]
+            you = ui.user.party[0]
+            foe = ui.opponent.party[0]
             idx = self.wait_for_move_pick()
-
-            you = ui.user.party[0]; foe = ui.opponent.party[0]
 
             if you.tick_status_start_of_turn():
                 ui.sync_from_models(); self._pause("after_hit"); self._next_phase(); return
@@ -290,8 +291,10 @@ class BattleScene:
 
         if gs.battle_ui_state == "AI turn":
             GL.BG = GL.BATTLE_SURFACES[1]
+            you = ui.user.party[0]
+            foe = ui.opponent.party[0]
             render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, self.gs.pokemon)
-            you = ui.user.party[0]; foe = ui.opponent.party[0]
+
 
             if foe.tick_status_start_of_turn():
                 ui.sync_from_models()
@@ -427,9 +430,11 @@ class BattleScene:
 
         if gs.battle_ui_state == 'fight':
             GL.BG = GL.BATTLE_SURFACES[4]
+            you = ui.user.party[0]
+            foe = ui.opponent
             idx = self.wait_for_move_pick()
 
-            you = ui.user.party[0]; foe = ui.opponent
+
 
             if you.tick_status_start_of_turn():
                 ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
@@ -480,3 +485,4 @@ class BattleScene:
 
             foe.tick_status_end_of_turn(); you.tick_status_end_of_turn()
             ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
+

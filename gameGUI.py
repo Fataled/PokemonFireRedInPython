@@ -615,24 +615,20 @@ class BattleUI:
         return result
 
     def _preview_type(self, idx: int) -> None:
-        if not (self.user and self.user.party): return
         mon = self.user.party[0]
-        if not (0 <= idx < len(mon.moves)): return
-        mv = mon.moves[idx]
-        self.moveType.set_text(str(getattr(mv, "type", "?")))
-        self.movePP.set_text(str(getattr(mv, "power_points", "?")))
-        self.moveMaxPP.set_text(str(getattr(mv, "max_pp", "?")))
+        if 0 <= idx < len(mon.moves):
+            slot = mon.moves[idx]
+            mv, cur_pp, max_pp = _ui_move_parts(slot)
+            typ = getattr(mv, "type", "—")
+
+
+            self.moveType.set_text(str(typ))
+            self.pp.set_text(f"PP {cur_pp} / {max_pp}")
+            for lab in (self.moveType, self.pp):
+                if hasattr(lab, "render"): lab.render()
 
     #--- Extra API ---
-    def disable_battle_widgets(self):
-        for w in self._battleWidgets:
-            if isinstance(w, Button):
-                w.set_enabled(False)  # uses the method above
 
-    def enable_battle_widgets(self):
-        for w in self._battleWidgets:
-            if isinstance(w, Button):
-                w.set_enabled(True)
 
     def _rebuild_item_widgets(self) -> None:
         self._itemWidgets.clear()
@@ -741,36 +737,37 @@ class BattleUI:
             return
 
         mon = self.user.party[0]
-        moves = list(mon.moves)  # MoveSet is iterable
+        moves = list(getattr(mon, "moves", ()))[:4]
 
-        # 2×2 grid: 1 2 / 3 4
-        cols = 2
-        gap  = 20
-        start_x, start_y = 30, 310
-        btn_w, btn_h = 90, 30
+        cols, gap = 2, 10
+        start_x, start_y = 15, 310
+        btn_w, btn_h = 100, 36
 
-        for i, move in enumerate(moves):
-            row = i // cols
-            col = i %  cols
+        for i, slot in enumerate(moves):
+            row, col = divmod(i, cols)
             x = start_x + col * (btn_w + gap)
             y = start_y + row * (btn_h + gap)
 
-            # Button text = TYPE only
-            btn = Button(
-                f"{getattr(move, 'name', '?')}",
-                (x, y, btn_w, btn_h),
-                font_path='app/data/fonts/PKMN RBYGSC.ttf',
-                size=12,
-                on_click=(lambda idx=i: idx),  # select by index
-                on_hover=(lambda idx=i: self._preview_type(idx)), # update label on hover
-                bg=None,
-                hover_bg=None# uncomment for transparent buttons
-            )
-            self._selectpkMnMoveWidgets.append(btn)
-            self._selectpkMnMoveWidgets.append(self.pp)
-        # set an initial preview ONCE (slot 0), not inside the loop
-        self._preview_type(0)
+            mv, cur_pp, max_pp = _ui_move_parts(slot)
+            name = getattr(mv, "name", "—")
+            text = f"{name}"
 
+            btn = Button(
+                text, (x, y, btn_w, btn_h),
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                size=12,
+                on_click=(lambda idx=i: idx),
+                on_hover=(lambda idx=i: self._preview_type(idx)),
+                bg=None, hover_bg=None
+            )
+            # keep the ORIGINAL slot (wrapper) so click/PP logic is accurate
+            btn.userdata = slot
+            self._selectpkMnMoveWidgets.append(btn)
+
+            if hasattr(btn, "rebuild"): btn.rebuild()
+
+        if moves:
+            self._preview_type(0)
 
     def rebuild_move_widgets(self) -> None:
         self._rebuild_move_widgets()
@@ -799,3 +796,21 @@ class IntroUI:
 
     def drawIntro(self, screen: pygame.Surface) -> None:
         self.opponentName.draw(screen)
+
+# helpers (place near your UI code)
+def _ui_move_parts(slot):
+    """
+    Accepts either a PokemonMove or a LearnedMove.
+    Returns (move_obj, cur_pp, max_pp)
+    """
+    # wrapper from your screenshot: LearnedMove(move=PokemonMove(...), pp=..., max_pp=...)
+    if hasattr(slot, "move"):
+        mv = slot.move
+        cur_pp = getattr(slot, "pp", getattr(mv, "current_pp", getattr(mv, "max_pp", 0)))
+        max_pp = getattr(slot, "max_pp", getattr(mv, "max_pp", cur_pp))
+        return mv, cur_pp, max_pp
+    else:
+        mv = slot
+        cur_pp = getattr(mv, "current_pp", getattr(mv, "max_pp", 0))
+        max_pp = getattr(mv, "max_pp", cur_pp)
+        return mv, cur_pp, max_pp
