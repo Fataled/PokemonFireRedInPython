@@ -54,7 +54,7 @@ class Character(pygame.sprite.Sprite):
         self.speed = speed
         self.world_rect = world_rect
         self.pos = pygame.Vector2(pos)
-        self.image = self.anims[self.state][self.frame_i].convert_alpha()
+        self.image = self.anims[self.state][self.frame_i]
         self.rect = self.image.get_rect(topleft=pos)
         self.mask = pygame.mask.from_surface(self.image)
         self.mapID = mapID

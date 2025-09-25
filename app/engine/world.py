@@ -178,7 +178,7 @@ def PkMnBackFrames(i: int):
 def row_frames(i: int):
     TILE_W, TILE_H = 17, 25
     SCALE = 1
-    sheet_img = pygame.image.load(str(PNG_DIR / "ColorPlayableandUnplayable.png")).convert_alpha()
+    sheet_img = pygame.image.load(str(PNG_DIR / "ColorPlayableandUnplayable.png"))
     sheet_img.set_colorkey((255, 127, 39))
     sheet = SpriteSheetModifier(sheet_img, tile_w=TILE_W, tile_h=TILE_H)
     return sheet.slice_row(row=i, start_col=0, count=None, scale=SCALE)

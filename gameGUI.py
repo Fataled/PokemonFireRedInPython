@@ -9,7 +9,7 @@ from app.game import pokemon, pokemon as pkmn
 
 arrowrightoldIG = pygame.image.load('app/data/png_Files/ui_files/_arrowPointerRight.png')
 arrow = pygame.transform.scale(arrowrightoldIG, (20, 20))
-pokeball = pygame.image.load('app/data/png_Files/pokeballNew.png').convert_alpha()
+pokeball = pygame.image.load('app/data/png_Files/pokeballNew.png')
 
 Ad = pygame.image.load('app/data/png_Files/ui_files/_arrowPointerDown.png')
 arrowDown = pygame.transform.scale(Ad, (20, 20))
@@ -32,10 +32,10 @@ CancelSelectedImg = pygame.image.load("app/data/png_Files/CancelSelected.png")
 CancelSelectedImg = pygame.transform.scale_by(CancelSelectedImg, 2)
 CancelSelectedImg.set_colorkey((0,128,0))
 
-arrowrightoldIG = pygame.image.load("app/data/png_Files/PlayerHealthBar.png").convert_alpha()
+arrowrightoldIG = pygame.image.load("app/data/png_Files/PlayerHealthBar.png")
 arrowrightoldIG = pygame.transform.scale_by(arrowrightoldIG, 2)
 
-EnemyHPBAR = pygame.image.load("app/data/png_Files/EnemyHPBar.png").convert_alpha()
+EnemyHPBAR = pygame.image.load("app/data/png_Files/EnemyHPBar.png")
 EnemyHPBAR = pygame.transform.scale_by(EnemyHPBAR, 2)
 
 _VALID_ANCHORS = {
@@ -441,7 +441,7 @@ class BattleUI:
         self._item_page = 0
 
         # HUD labels (start as placeholders; filled after bind)
-        font = "fonts/PKMN RBYGSC.ttf"  # or None for system font
+        font = "app/data/fonts/PKMN RBYGSC.ttf"  # or None for system font
         self.opponentPKMNName = Label('?', (29, 26), font_path=font, size=14, color=(0, 0, 0))
         self.opponentPKMNLV   = Label('Lv?', (140, 26), font_path=font, size=14, color=(0, 0, 0))
         self.PKMNName         = Label('?', (219, 225), font_path=font, size=14, color=(0, 0, 0))

@@ -8,8 +8,6 @@ from .screens.battle import BattleScene
 
 # Imports of your original modules happen here, once
 from .engine import world as GL
-
-GL.init_after_display()
 import gameGUI as GUI
 from .game import roster as bnk, pkmnItems, pokemon
 from app.spriteRelated.TrainerImgs import get_trainers, TRAINER_FRONT_IDX, TRAINER_BACK_IDX
@@ -28,6 +26,17 @@ def run():
         screen=screen, clock=clock,
         GL=GL, GUI=GUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS
     )
+
+    # === REQUIRED DEFAULTS so later code doesn't AttributeError ===
+    gs.b = None                   # current battle opponent (TrainerNPC or wild Pokemon)
+    gs.battle_active = False
+    gs.battle_ui_state = "start"
+    gs.turn = 0
+    gs.turn_phase = 0
+    gs.turn_order = ("menu", "AI turn")
+    gs.next_ready_time = 0
+    GL.init_after_display()
+
     GL.clock = clock  # keep compatibility
 
     # build persistent UI once

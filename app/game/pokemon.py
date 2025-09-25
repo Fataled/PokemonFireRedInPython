@@ -8,7 +8,7 @@ from typing import Iterable, Iterator, List, Sequence, get_origin
 from app.game import pkmnItems
 # ---- external registries you already have ----
 from app.game.pokeDex import *  # provides POKEDEX, Species, etc.
-from pokemonMoves import PokemonMove, StageEffect  # and your MOVES/MOVES dicts if needed
+from app.game.pokemonMoves import PokemonMove, StageEffect  # and your MOVES/MOVES dicts if needed
 
 # --- type chart + constants ---
 type_chart = {
@@ -98,8 +98,65 @@ def stage_mult_acc_eva(stage: int) -> float:
     stage = max(-6, min(6, stage))
     return (3 + stage) / 3 if stage >= 0 else 3 / (3 - stage)
 
+# --- stat math (baseline only) ---
+def recompute_stats(p, keep_hp_ratio: bool = True) -> None:
+    """
+    Recompute raw stats from species base stats + IVs at the Pokémon's current level.
+    - NO nature, NO stages, NO status are applied here. Do those in:
+        p.apply_nature(); p.recompute_effective_stats()
+    - By default, preserves current HP percentage when max HP changes.
 
+    Args:
+        p: Pokemon instance (expects .base_stats, .ivs, .level_from_xp(), .stats dict)
+        keep_hp_ratio: if True, preserve HP% when max_hp changes; else set HP to full.
+    """
+    # pull bases/ivs defensively
+    base = getattr(p, "base_stats", {}) or {}
+    ivs  = getattr(p, "ivs", {}) or {}
 
+    # ensure required keys exist
+    for k in ("HP", "Atk", "Def", "SpA", "SpD", "Spe"):
+        base[k] = int(base.get(k, 0) or 0)
+        ivs[k]  = int(ivs.get(k, 0)  or 0)
+
+    # determine level (supports either xp-based or fallback .level)
+    if hasattr(p, "level_from_xp") and callable(p.level_from_xp):
+        L = int(p.level_from_xp())
+    else:
+        L = int(getattr(p, "level", 1) or 1)
+
+    # remember old HP/max for ratio preservation
+    old_max = int(getattr(p, "max_hp", 0) or 0)
+    old_hp  = None
+    if hasattr(p, "stats") and isinstance(getattr(p, "stats"), dict):
+        old_hp = getattr(p, "stats").get("HP", None)
+
+    # compute baseline (EVs assumed 0; add later if you introduce EVs)
+    new_max = calc_hp(base["HP"], L, ivs["HP"])
+    atk = calc_stat(base["Atk"], L, ivs["Atk"])
+    dfn = calc_stat(base["Def"], L, ivs["Def"])
+    spa = calc_stat(base["SpA"], L, ivs["SpA"])
+    spd = calc_stat(base["SpD"], L, ivs["SpD"])
+    spe = calc_stat(base["Spe"], L, ivs["Spe"])
+
+    # ensure stats dict exists
+    if not hasattr(p, "stats") or not isinstance(p.stats, dict):
+        p.stats = {}
+
+    # write new baseline stats
+    p.max_hp = int(new_max)
+    p.stats["Atk"] = int(atk)
+    p.stats["Def"] = int(dfn)
+    p.stats["SpA"] = int(spa)
+    p.stats["SpD"] = int(spd)
+    p.stats["Spe"] = int(spe)
+
+    # HP handling
+    if keep_hp_ratio and old_max > 0 and old_hp is not None:
+        ratio = max(0.0, min(1.0, float(old_hp) / float(old_max)))
+        p.stats["HP"] = max(0, int(round(p.max_hp * ratio)))
+    else:
+        p.stats["HP"] = int(p.max_hp)
 
 # ---------- MoveSet ----------
 from dataclasses import dataclass
@@ -200,8 +257,10 @@ class Pokemon:
             self.ability = self.species.ability
 
         # initialize computed stats
-        self.recompute_effective_stats()
+        self.apply_nature()
         self.effStats = self.stats.copy()
+        self.recompute_effective_stats()
+
 
     @property
     def name(self):
@@ -324,8 +383,20 @@ class Pokemon:
         self.stats.update(s)
         self.effStats = self.stats.copy()
 
+    # in app/game/pokemon.py
+
     def recompute_effective_stats(self) -> None:
-        # start from base 'stats' (already has nature applied by your code)
+        # --- DEFENSIVE INIT: make sure self.stats has the 6 core keys ---
+        if not isinstance(self.stats, dict) or not all(
+                k in self.stats for k in ("HP", "Atk", "Def", "SpA", "SpD", "Spe")):
+            # populate missing stats from current level/base/IVs
+            recompute_stats(self)
+            if not isinstance(self.stats, dict):
+                self.stats = {}
+            # after recompute_stats we should have them; if not, set sane fallbacks
+            for k in ("HP", "Atk", "Def", "SpA", "SpD", "Spe"):
+                self.stats.setdefault(k, 1)
+
         eff = {
             "HP": self.stats["HP"],
             "Atk": self.stats["Atk"],
@@ -334,17 +405,15 @@ class Pokemon:
             "SpD": self.stats["SpD"],
             "Spe": self.stats["Spe"],
         }
-        # apply stat stages
+
+        # apply stages
         for key in ("Atk", "Def", "SpA", "SpD", "Spe"):
             st = int(self.statChanges.get(key, 0))
             eff[key] = max(1, int(eff[key] * stage_mult_stat(st)))
 
-        # status effects folded *after* stages (typical handling):
-        # Burn: halve Attack unless Guts
+        # statuses after stages
         if self.statusConditions.get("Burn") and getattr(self, "ability", None) != "Guts":
             eff["Atk"] = max(1, eff["Atk"] // 2)
-
-        # Paralysis: halve or quarter speed (games vary). Use 50% here.
         if self.statusConditions.get("Paralyze"):
             eff["Spe"] = max(1, int(eff["Spe"] * 0.5))
 

@@ -35,7 +35,7 @@ ash_charmander = pkmn.createPokemon(
 )
 ash_bulbasaur = pkmn.createPokemon(
     "Bulbasaur",
-    [PMOVES["Sleep Powder"], PMOVES["Growl"], PMOVES["Ember"], PMOVES["PoisonPowder"]],
+    [PMOVES["Sleep Powder"], PMOVES["Growl"], PMOVES["Ember"], PMOVES["Poison Powder"]],
 )
 blue_charmander = pkmn.createPokemon("Charmander", [PMOVES["Tackle"]])
 blue_bulbasaur = pkmn.createPokemon("Bulbasaur", [PMOVES["Tackle"]])
@@ -44,8 +44,8 @@ venasaur_test = pkmn.createPokemon("Venusaur", [PMOVES["Tackle"], PMOVES["SolarB
 # Elite-ish demo lineup
 ellisonLapras = pkmn.createPokemon("Lapras", [PMOVES["Harden"], PMOVES["Water Gun"], PMOVES["Ice Beam"], PMOVES["Body Slam"]])
 allaineVaporeon = pkmn.createPokemon("Vaporeon", [PMOVES["Water Gun"], PMOVES["Ice Beam"], PMOVES["Body Slam"], PMOVES["Swift"]])
-rithvikGengar = pkmn.createPokemon("Gengar", [PMOVES["Dream Eater"], PMOVES["Hyper Beam"], PMOVES["Thunderbolt"], PMOVES["Psychic"]], shiny=True)
-simonePikachu = pkmn.createPokemon("Pikachu", [PMOVES["Thunderbolt"], PMOVES["Growl"], PMOVES["Quick Attack"], PMOVES["Toxic"]])
+rithvikGengar = pkmn.createPokemon("Gengar", [PMOVES["Night Shade"], PMOVES["Hyper Beam"], PMOVES["Thunderbolt"], PMOVES["Tackle"]], shiny=True)
+simonePikachu = pkmn.createPokemon("Pikachu", [PMOVES["Thunderbolt"], PMOVES["Growl"], PMOVES["Quick Attack"], PMOVES["Tackle"]])
 
 # XP to bump levels for testing
 ash_charmander.add_xp(4000)
