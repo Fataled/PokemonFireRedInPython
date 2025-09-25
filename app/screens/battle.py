@@ -36,7 +36,7 @@ class BattleScene:
 
     def _ensure_party_widgets(self):
         ui = self.gs.mainUI
-        if not getattr(ui, "_selectPkMnWidgets", None) or ui.selectPkMnLen() == 13:
+        if not getattr(ui, "_selectPkMnWidgets", None) or ui.selectPkMnLen() != ui.user.partySize():
             ui.rebuild_party_widgets()
 
     # ---- transitions / setup ----
@@ -52,6 +52,15 @@ class BattleScene:
             self.gs.pokemon.recompute_stats(m); m.apply_nature()
         for m in ui.opponent.party:
             self.gs.pokemon.recompute_stats(m); m.apply_nature()
+        # at start of a battle (after apply_nature()):
+        for m in ui.user.party:
+            self.gs.pokemon.recompute_stats(m)
+            m.apply_nature()
+            m.recompute_effective_stats()
+        for m in ui.opponent.party:
+            self.gs.pokemon.recompute_stats(m)
+            m.apply_nature()
+            m.recompute_effective_stats()
 
         # intro slide of Red
         GL.BG = GL.BattleSurfaces[0]
@@ -197,6 +206,9 @@ class BattleScene:
             if idx == 'cancel': gs.battle_ui_state = 'menu'; return
             if isinstance(idx, int):
                 ui.user.swap_pokemon(idx, interactive=False)
+                # after any swap (both player & AI paths), before resuming:
+                ui.user.party[0].recompute_effective_stats()
+                ui.opponent.party[0].recompute_effective_stats()
                 ui.clearSelectPkMn(); ui.rebuild_move_widgets(); ui.sync_from_models()
                 GL.BG = GL.BattleSurfaces[1]
                 self._pause("after_switch"); self._next_phase(); return
@@ -217,6 +229,9 @@ class BattleScene:
                     if target is None: return
                     if target != 'cancel':
                         self.gs.pokemon.Trainer.healPkMn(ui.user, item, target)
+                        mon = ui.user.party[target]  # or chosen index you just healed/revived
+                        mon.recompute_effective_stats()
+                        ui.sync_from_models()
                         ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
                         self._pause("after_switch"); self._next_phase(); return
                     else:
@@ -229,6 +244,9 @@ class BattleScene:
                     if target == 'cancel': gs.battle_ui_state = 'menu'; return
                     if isinstance(target, int):
                         self.gs.pokemon.Trainer.revivePkMn(ui.user, item, target)
+                        mon = ui.user.party[target]  # or chosen index you just healed/revived
+                        mon.recompute_effective_stats()
+                        ui.sync_from_models()
                         ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
                         self._pause("after_switch"); self._next_phase(); return
 
@@ -240,14 +258,18 @@ class BattleScene:
 
             if you.tick_status_start_of_turn():
                 ui.sync_from_models(); self._pause("after_hit"); self._next_phase(); return
-            if you.check_paralysis():
-                ui.sync_from_models(); self._pause("after_hit"); self._next_phase(); return
 
             if idx is None: return
             if idx == 'cancel': gs.battle_ui_state = 'menu'; return
 
             if isinstance(idx, int):
-                dmg = self.gs.pokemon.finalDamage(you, foe, you.moves[idx])
+                lm = you.moves[idx]  # LearnedMove
+                if lm.pp <= 0:
+                    # TODO: replace with your UI message system
+                    print(f"{you.name} has no PP left for {lm.move.name}!")
+                    self._pause("after_hit")
+                    return
+                dmg = self.gs.pokemon.finalDamage(you, foe, lm)
                 foe.stats["HP"] -= dmg
                 ui.sync_from_models()
                 if foe.stats["HP"] <= 0:
@@ -255,6 +277,9 @@ class BattleScene:
                     self._pause("after_ko")
                     if not self.gs.pokemon.did_party_die(ui.opponent):
                         ui.opponent.swap_pokemon(interactive=False)
+                        # after any swap (both player & AI paths), before resuming:
+                        ui.user.party[0].recompute_effective_stats()
+                        ui.opponent.party[0].recompute_effective_stats()
                         ui.rebuild_party_widgets(); ui.rebuild_move_widgets(); ui.sync_from_models()
                         self._pause("after_switch")
                         gs.battle_ui_state = 'start'
@@ -269,14 +294,27 @@ class BattleScene:
             you = ui.user.party[0]; foe = ui.opponent.party[0]
 
             if foe.tick_status_start_of_turn():
-                if not self.gs.pokemon.did_party_die(ui.opponent):
-                    ui.opponent.swap_pokemon(interactive=False)
-                ui.sync_from_models(); self._pause("after_hit"); self._next_phase(); return
+                ui.sync_from_models()
+                self._pause("after_hit")
+                self._next_phase()
+                return
             if foe.check_paralysis():
                 ui.sync_from_models(); self._pause("after_hit"); self._next_phase(); return
 
+            # AI turn:
             mv = random.randrange(len(foe.moves))
-            dmg = self.gs.pokemon.finalDamage(foe, you, foe.moves[mv])
+            lm = foe.moves[mv]
+            if lm.pp <= 0:
+                # pick the next move with PP, or skip
+                usable = [i for i, m in enumerate(foe.moves.to_list()) if m.pp > 0]
+                if not usable:
+                    # Optional: Struggle hook goes here
+                    self._pause("after_hit")
+                    self._next_phase()
+                    return
+                mv = random.choice(usable)
+                lm = foe.moves[mv]
+            dmg = self.gs.pokemon.finalDamage(foe, you, lm)
             you.stats["HP"] -= dmg
             ui.sync_from_models()
 
@@ -291,6 +329,9 @@ class BattleScene:
                     idx = self.wait_for_party_pick()
                     if isinstance(idx, int):
                         ui.user.swap_pokemon(idx, interactive=False)
+                        # after any swap (both player & AI paths), before resuming:
+                        ui.user.party[0].recompute_effective_stats()
+                        ui.opponent.party[0].recompute_effective_stats()
                         ui.rebuild_party_widgets(); ui.rebuild_move_widgets(); ui.clearSelectPkMn()
                         GL.BG = GL.BattleSurfaces[1]
                         ui.sync_from_models()
@@ -339,6 +380,9 @@ class BattleScene:
             if idx == 'cancel': gs.battle_ui_state = 'menu'; return
             if isinstance(idx, int):
                 ui.user.swap_pokemon(idx, interactive=False)
+                # after any swap (both player & AI paths), before resuming:
+                ui.user.party[0].recompute_effective_stats()
+                ui.opponent.party[0].recompute_effective_stats()
                 ui.clearSelectPkMn(); ui.rebuild_move_widgets(); ui.sync_from_models()
                 GL.BG = GL.BattleSurfaces[1]
                 self._pause('after_switch'); self._next_phase(); return
@@ -362,6 +406,9 @@ class BattleScene:
                     if target is None: return
                     if target != 'cancel':
                         self.gs.pokemon.Trainer.healPkMn(ui.user, item, target)
+                        mon = ui.user.party[target]  # or chosen index you just healed/revived
+                        mon.recompute_effective_stats()
+                        ui.sync_from_models()
                         ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
                         self._pause('after_switch'); self._next_phase(); return
                     else:
@@ -374,6 +421,9 @@ class BattleScene:
                     if target == 'cancel': gs.battle_ui_state = 'menu'
                     elif isinstance(target, int):
                         self.gs.pokemon.Trainer.revivePkMn(ui.user, item, target)
+                        mon = ui.user.party[target]  # or chosen index you just healed/revived
+                        mon.recompute_effective_stats()
+                        ui.sync_from_models()
                         ui.clearSelectPkMn(); ui.sync_from_models(); GL.BG = GL.BattleSurfaces[1]
                         self._pause('after_switch'); self._next_phase(); return
 
