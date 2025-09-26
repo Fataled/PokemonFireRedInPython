@@ -36,6 +36,7 @@ def run():
         screen=screen, clock=clock,
         GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS
     )
+    gs.battle_scene = BattleScene(gs)
 
     gs.assets = load_all()
     gs.cutscene = None
@@ -150,9 +151,9 @@ def run():
         if GL.gameState == "overworld":
             run_overworld(gs)  # draws world, no flip
         elif GL.gameState == "battle":
-            battle_scene.trainer_battle_tick()  # ensure this doesn't flip
+            gs.battle_scene.trainer_battle_tick()  # ensure this doesn't flip
         elif GL.gameState == "wild":
-            battle_scene.wild_battle_tick()  # ensure this doesn't flip
+            gs.battle_scene.wild_battle_tick()  # ensure this doesn't flip
 
         # draw cutscene ON TOP (no extra flip here)
         if gs.cutscene and not gs.cutscene.is_finished():

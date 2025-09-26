@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import math
-from typing import Callable, List, Any, Tuple
+from typing import Callable, List, Any
 
 import pygame
+
 
 def _resolve_npc(gs, ref):
     # object already?
@@ -99,9 +100,37 @@ class Wait(Action):
     def start(self, gs): self.t = 0
     def update(self, gs, dt, now): self.t += dt; return self.t >= self.ms
 
+_NOT_SET = object()
+
 class WaitForFlag(Action):
-    def __init__(self, name: str, value=True): self.name, self.value = name, value
-    def update(self, gs, dt, now): return gs.flags.get(self.name) == self.value
+    def __init__(self, name: str, value=_NOT_SET, predicate=None):
+        """
+        - If predicate is given, we finish when predicate(cur_value) is truthy.
+        - Else if value is provided (not _NOT_SET), we finish when cur_value == value.
+        - Else (default), we finish when cur_value is truthy.
+        """
+        self.name = name
+        self.value = value
+        self.predicate = predicate
+
+    def update(self, gs, dt, now):
+        # get the flag safely whether you use gs.flags or gs.get_flag()
+        if hasattr(gs, "flags"):
+            cur = gs.flags.get(self.name)
+        elif hasattr(gs, "get_flag"):
+            cur = gs.get_flag(self.name)
+        else:
+            cur = None
+
+        if self.predicate is not None:
+            return bool(self.predicate(cur))
+
+        if self.value is not _NOT_SET:
+            return cur == self.value
+
+        # default: any truthy value
+        return bool(cur)
+
 
 class PauseText(Action):
     blocking = False
@@ -188,3 +217,45 @@ class TextDyn(Action):
     def update(self, gs, dt, now): return self._inner.update(gs, dt, now)
     def handle_event(self, gs, e): self._inner.handle_event(gs, e)
     def draw(self, gs, surf): self._inner.draw(gs, surf)
+
+class NPCState(Action):
+    """
+    Toggle an NPC's enabled/visible state once.
+    npc_ref: id/name or object
+    showNPC: True -> enable/show, False -> disable/hide
+    """
+    def __init__(self, npc_ref, showNPC: bool):
+        self.npc_ref = npc_ref
+        self.showNPC = bool(showNPC)
+        self.npc = None
+        self._done = False
+    # If you want this to never block Parallel(), set:
+    blocking = False  # optional — Sequence will still proceed since we finish instantly
+
+    def start(self, gs):
+        self.npc = _resolve_npc(gs, self.npc_ref)
+        if self.npc is None:
+            raise RuntimeError(f"NPCState: could not resolve NPC from {self.npc_ref!r}")
+
+        if self.showNPC:
+            # prefer explicit API if present
+            if hasattr(self.npc, "enable"):
+                self.npc.enable()
+            else:
+                setattr(self.npc, "enabled", True)
+                setattr(self.npc, "visible", True)
+        else:
+            if hasattr(self.npc, "disable"):
+                # keep your signature if you rely on it
+                try:
+                    self.npc.disable(True, True)
+                except TypeError:
+                    self.npc.disable()
+            else:
+                setattr(self.npc, "enabled", False)
+                setattr(self.npc, "visible", False)
+
+        self._done = True  # we finish immediately
+
+    def update(self, gs, dt_ms, now_ms):
+        return self._done  # instant actio

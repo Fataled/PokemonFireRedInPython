@@ -1,7 +1,8 @@
 import random
 import pygame
 from dataclasses import dataclass
-
+from app.ui.widgets import Label
+from app.game.pokemon import Trainer
 from ..config import PACE, now_ms
 from ..ui.battle_views import (
     render_battle_frame, render_move_frame, render_item_frames
@@ -10,6 +11,7 @@ from ..ui.battle_views import (
 @dataclass
 class BattleScene:
     gs: any
+    on_end = None
 
     def __post_init__(self):
         GL = self.gs.GL
@@ -44,6 +46,9 @@ class BattleScene:
         gs = self.gs; GL = gs.GL
         ui = gs.mainUI
 
+        if ui.user.did_party_die():
+            return
+
         GL.transition_iris_close(gs.screen, duration_ms=500, center=(gs.screen.get_width()//2, gs.screen.get_height()//2))
         gs.a.disable()
         GL.gameState = "battle"; GL.useCamera = False
@@ -64,7 +69,6 @@ class BattleScene:
 
         # intro slide of Red
         GL.BG = GL.BATTLE_SURFACES[0]
-        introUI = gs.GUI.IntroUI(gs.b)
 
         HOLD_TIME, SLIDE_TIME = 300, 600
         TOTAL = HOLD_TIME + SLIDE_TIME
@@ -74,7 +78,8 @@ class BattleScene:
         end_pos     = pygame.Vector2(off_x, start_pos.y)
 
         def ease_out_cubic(u: float) -> float:
-            u = max(0.0, min(1.0, u)); return 1.0 - (1.0 - u) ** 3
+            u = max(0.0, min(1.0, u))
+            return 1.0 - (1.0 - u) ** 3
 
         t0 = pygame.time.get_ticks()
         while True:
@@ -84,7 +89,7 @@ class BattleScene:
                 if e.type == pygame.QUIT:
                     pygame.quit(); raise SystemExit
             gs.screen.blit(GL.BG, (0,0))
-            introUI.drawIntro(gs.screen)
+            gs.mainUI.drawIntro(gs.screen)
             opp_img = gs.b.battleImg if hasattr(gs.b, 'battleImg') else getattr(gs.b, 'frontImg', None)
             if opp_img: gs.screen.blit(opp_img, (210, 0))
             pos = start_pos if t < HOLD_TIME else start_pos.lerp(end_pos, ease_out_cubic((t-HOLD_TIME)/SLIDE_TIME))
@@ -101,14 +106,23 @@ class BattleScene:
     def end_battle(self, outcome: str):
         gs = self.gs; GL = gs.GL
         ui = gs.mainUI
+        gs.last_battle_result = outcome
+        if callable(self.on_end):
+            try:
+                self.on_end(outcome)
+            except Exception as e:
+                print("Battle on_end error:", e)
         if outcome == "win":
             try: ui.opponent.battled = True
             except Exception: pass
         elif outcome == "capture":
+            GL.last_wild_at = now_ms
             print(f"You caught {getattr(ui.opponent, 'name', '??')}")
         elif outcome == "escape":
+            GL.last_wild_at = now_ms
             print("You got away safely.")
         elif outcome == "loss":
+            GL.last_battle_at = now_ms
             print("You blacked out!")
 
         GL.gameState = "overworld"
@@ -124,6 +138,7 @@ class BattleScene:
         gs.battle_active = False
         gs.battle_ui_state = "start"
         gs.turn = 0
+
 
     # ---- waits ----
     def wait_for_battle_choice(self):
@@ -486,3 +501,17 @@ class BattleScene:
             foe.tick_status_end_of_turn(); you.tick_status_end_of_turn()
             ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
 
+# ---------- Intro UI ----------
+class IntroUI:
+    def __init__(self, opponent_entity):
+        """
+        opponent_entity: anything that has .trainer with a .name (your NPC, etc.)
+        """
+        self.b = opponent_entity
+        font = "app/data/fonts/PKMN RBYGSC.ttf"
+        # multi-line label example
+        self.opponentName = Label(f'{self.b.name if Trainer else self.b.name()} wants\nto fight', (20, 310),
+                                  size=24, color=(0, 0, 0), font_path=font)
+
+    def drawIntro(self, screen: pygame.Surface) -> None:
+        self.opponentName.draw(screen)

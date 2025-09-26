@@ -103,10 +103,11 @@ class StarterMenu:
             # app/ui/starter_menu.py (ensure these lookups exist)
             name = getattr(self.options[i], "name", None) or getattr(self.options[i], "species", "???")
             sprite = getattr(self.options[i], "frontImg", None) or getattr(self.options[i], "icon", None)
+            sprite = pygame.transform.scale_by(sprite, 0.8)
 
             name_surf = self.name_font.render(str(name), True, (20,20,20))
             screen.blit(name_surf, (rect.centerx - name_surf.get_width()//2, rect.bottom - 26))
-            screen.blit(sprite,(rect.centerx - sprite.get_width()//2, rect.bottom))
+            screen.blit(sprite,(rect.centerx - sprite.get_width()//2, rect.bottom - 150))
         # 5) help
         help_text = self.help_font.render("←/→ choose   Z/Enter confirm   X/Esc cancel", True, (40,40,40))
         screen.blit(help_text, (self.panel.centerx - help_text.get_width()//2, self.panel.bottom - 24))

@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import List, Optional, Union
+
+import pygame
 
 # External game modules expected by existing codebase
 from app.game.pokemon import Pokemon, Trainer
-from .widgets import Label, AnimatedLabel, Button
-
-from pathlib import Path
-import pygame
+from .widgets import Label, Button
 
 # Base folders resolved from this file's location
 _UI_DIR   = Path(__file__).resolve().parent          # app/ui
@@ -75,6 +75,10 @@ class BattleUI:
         self.PKMNLV           = Label('Lv?', (320, 225), font_path=font, size=14, color=(0, 0, 0))
         self.PKMNHP           = Label('0', (230, 265), font_path=font, size=14, color=(0, 0, 0))
         self.PKMNMAXHP        = Label('0', (270, 265), font_path=font, size=14, color=(0, 0, 0))
+        self.opponentNameBegin = Label(
+            self.opponent.name if self.opponent else "?",
+            (20, 310), font_path=font, size=14, color=(0, 0, 0)
+        )
 
         # example menu widgets
         self.Fight = Button('', (200, 310, 90, 30),
@@ -155,6 +159,10 @@ class BattleUI:
         tp = self._total_pages()
         self._item_page = max(0, min(self._item_page + delta, tp - 1))
         self._rebuild_item_widgets()
+
+    def drawIntro(self, screen: pygame.Surface) -> None:
+        self.opponentNameBegin.draw(screen)
+
 
     def drawContinuousStats(self, screen: pygame.Surface) -> None:
         screen.blit(PlayerHPBar, (190, 220))
@@ -403,23 +411,6 @@ class BattleUI:
         self._rebuild_item_widgets()
 
 
-
-
-
-# ---------- Intro UI ----------
-class IntroUI:
-    def __init__(self, opponent_entity):
-        """
-        opponent_entity: anything that has .trainer with a .name (your NPC, etc.)
-        """
-        self.b = opponent_entity
-        font = "app/data/fonts/PKMN RBYGSC.ttf"
-        # multi-line label example
-        self.opponentName = Label(f'{self.b.name if Trainer else self.b.name()} wants\nto fight', (20, 310),
-                                  size=24, color=(0, 0, 0), font_path=font)
-
-    def drawIntro(self, screen: pygame.Surface) -> None:
-        self.opponentName.draw(screen)
 
 # helpers (place near your UI code)
 def _ui_move_parts(slot):

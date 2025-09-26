@@ -316,8 +316,8 @@ player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130),
 npc1 = TrainerNPC(
     trainer=bnk.karam,
     battled=False,
-    anim_surfs=build_anim_surfs(row_frames(5), Animations),
-    waypoints=[(100, 200)],
+    anim_surfs=build_anim_surfs(row_frames(2), Animations),
+    waypoints=[(100, 230)],
     anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
     mapID='OakLab',
     id="npc1",                      # <-- set an id you’ll use in scripts
@@ -327,8 +327,8 @@ npc1 = TrainerNPC(
 
 
 ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
-                        waypoints=[(100, 30)],
-                        anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
+                        waypoints=[(100, 30)  ],
+                        anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
                         mapID='OakLab', dialogue=[""], name='Prof. Oak')
 
 
@@ -389,7 +389,7 @@ PORTAL_MAP = {
     3: (3, (95, 170)),        # to OakLab
     4: (5, (385, 40)),        # to HomeF2
     5: (2, (365, 620)),       # to PewterCity
-    6: (0, (200, 20)),        # back to PalletTown
+    6: (0, (240, 215)),        # back to PalletTown
     7: (4, (100, 100)),       # to HomeF1
     8: (0, (102, 130)),       # back to PalletTown (alt)
     9: (4, (300, 30)),        # to HomeF1 (alt)
@@ -425,7 +425,6 @@ def check_what_your_interacting(rect: pygame.Rect, now_ms: int) -> Optional[pkmn
         if random.randrange(256) < ENCOUNTER_RATE_256:
             rng = random.randrange(len(ROUTE01_WILDS))
             wild = pkmn.createWildPokemon(ROUTE01_WILDS[rng], 0)
-            last_wild_at = now_ms
             return wild
     return None
 
@@ -438,7 +437,6 @@ def interactedWithNPC(now_ms: int, group) -> Optional[tuple]:
         return None
     pair = first_feet_collision(group)
     if pair:
-        last_battle_at = now_ms
         return pair
     return None
 

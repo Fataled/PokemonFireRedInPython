@@ -79,7 +79,7 @@ blue = pkmn.Trainer(
 
 karam = pkmn.Trainer(
     "Karam",
-    [pkmn.createWildPokemon('Sandshrew', 30), pkmn.createWildPokemon("Blastoise", 30), pkmn.createWildPokemon("Squirtle", 30), pkmn.createWildPokemon("Bulbasaur", 30)],
+    [],
     [],
     False,
     TRAINERS.front(TRAINER_FRONT_IDX['rival_early']),
