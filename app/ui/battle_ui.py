@@ -1,353 +1,440 @@
 from __future__ import annotations
 
-import pygame
-from typing import List, Optional, Tuple, Callable
+import math
+from typing import List, Optional, Union
 
 # External game modules expected by existing codebase
-import gameGUI as GUI  # expects GUI.Button, GUI.Label/AnimatedLabel (optional)
-from pokemon import Pokemon, Trainer  # type: ignore
+from app.game.pokemon import Pokemon, Trainer
+from .widgets import Label, AnimatedLabel, Button
 
-# ——————————————————————————————————————————————————————————
-# BattleUI (continuation)
-# Notes
-# - This file finishes the BattleUI class you started.
-# - It focuses on: drawing panels, HP bars, party grid (2x2), move grid (2x2) showing TYPE ONLY,
-#   event handling for menu -> move -> (optional) target selection, and swapping to party.
-# - Hook points are provided for the outer battle loop (e.g., trainerBattle.startBattle()).
-# - Keep surfaces small & fast; no blocking loops inside draw().
-# - Feel free to rename or wire these callbacks to your existing systems.
-# ——————————————————————————————————————————————————————————
+from pathlib import Path
+import pygame
 
+# Base folders resolved from this file's location
+_UI_DIR   = Path(__file__).resolve().parent          # app/ui
+_APP_DIR  = _UI_DIR.parent                            # app
+_DATA_DIR = _APP_DIR / "data"                         # app/data
+_PNG_DIR  = _DATA_DIR / "png_Files"                   # app/data/png_Files
+_UI_PNG   = _PNG_DIR / "ui_files"                     # app/data/png_Files/ui_files
+_FONTS    = _DATA_DIR / "fonts"                       # app/data/fonts
 
-def draw_hp_bar(surf: pygame.Surface, rect: pygame.Rect, cur: int, maxv: int) -> None:
-    cur = max(0, min(cur, maxv))
-    # border
-    pygame.draw.rect(surf, (0, 0, 0), rect, 1)
-    # fill
-    if maxv <= 0:
-        frac = 0.0
-    else:
-        frac = cur / maxv
-    inner = rect.inflate(-2, -2)
-    fill_w = int(inner.w * frac)
-    # color by health fraction
-    if frac > 0.5:
-        color = (0, 200, 0)
-    elif frac > 0.2:
-        color = (240, 200, 0)
-    else:
-        color = (220, 40, 40)
-    if fill_w > 0:
-        pygame.draw.rect(surf, color, (inner.x, inner.y, fill_w, inner.h))
+def _load(path: Path, *, alpha=True):
+    surf = pygame.image.load(str(path))
+    return surf
 
+def _load_scaled(path: Path, size, *, alpha=True):
+    img = _load(path, alpha=alpha)
+    return pygame.transform.scale(img, size)
+
+def _load_scaled_by(path: Path, factor, *, alpha=True):
+    img = _load(path, alpha=alpha)
+    return pygame.transform.scale_by(img, factor)
+
+arrowrightoldIG = _load(_UI_PNG / "_arrowPointerRight.png")
+arrow           = pygame.transform.scale(arrowrightoldIG, (20, 20))
+
+pokeball        = _load(_PNG_DIR / "pokeballNew.png")
+
+Ad              = _load(_UI_PNG / "_arrowPointerDown.png")
+arrowDown       = pygame.transform.scale(Ad, (20, 20))
+arrowUp         = pygame.transform.rotate(arrowDown, 180)
+arrowLeft       = pygame.transform.rotate(arrowUp, 90)
+
+selectImg       = _load(_PNG_DIR / "PokemonNotSelected.png", alpha=True)
+selectImg       = pygame.transform.scale(selectImg, (245, 53))
+selectImg.set_colorkey((0, 128, 0))
+
+selectedImg     = _load(_PNG_DIR / "PokemonSelectedButton.png", alpha=True)
+selectedImg     = pygame.transform.scale(selectedImg, (245, 53))
+selectedImg.set_colorkey((0, 128, 0))
+
+CancelImg       = _load_scaled_by(_PNG_DIR / "CancelNotSelected.png", 2, alpha=True)
+CancelImg.set_colorkey((0, 128, 0))
+
+CancelSelectedImg = _load_scaled_by(_PNG_DIR / "CancelSelected.png", 2, alpha=True)
+CancelSelectedImg.set_colorkey((0, 128, 0))
+
+PlayerHPBar     = _load_scaled_by(_PNG_DIR / "PlayerHealthBar.png", 2, alpha=True)
+
+EnemyHPBAR      = _load_scaled_by(_PNG_DIR / "EnemyHPBar.png", 2, alpha=True)
+
+PAGE_SIZE = 5
 
 class BattleUI:
-    """
-    A lightweight, stateful UI for turn-based battles. You can:
-      - Show player/opponent panels
-      - Show 2x2 command menu (Fight/Bag/Pokémon/Run)
-      - Show a 2x2 grid of moves (TYPE only, per your request)
-      - Show a 2x2 grid of party slots (1 2 / 3 4)
-    Events are handled via handle_event(); draw() paints current state.
-    """
+    def __init__(self):
+        # trainers are bound later to avoid circular imports
+        self.user: Optional[Trainer] = None
+        self.opponent: Optional[Trainer | Pokemon] = None
+        self._item_page = 0
 
-    MENU_ITEMS = ("Fight", "Bag", "Pokémon", "Run")
+        # HUD labels (start as placeholders; filled after bind)
+        font = "app/data/fonts/PKMN RBYGSC.ttf"  # or None for system font
+        self.opponentPKMNName = Label('?', (29, 26), font_path=font, size=14, color=(0, 0, 0))
+        self.opponentPKMNLV   = Label('Lv?', (140, 26), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNName         = Label('?', (219, 225), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNLV           = Label('Lv?', (320, 225), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNHP           = Label('0', (230, 265), font_path=font, size=14, color=(0, 0, 0))
+        self.PKMNMAXHP        = Label('0', (270, 265), font_path=font, size=14, color=(0, 0, 0))
 
-    def __init__(self, user: Trainer, opponent: Trainer):
-        self.user: Trainer = user
-        self.opponent: Trainer = opponent
+        # example menu widgets
+        self.Fight = Button('', (200, 310, 90, 30),
+                             font_path=font, size=16, bg= None ,on_click=lambda: 1,
+                            on_hover=lambda: self.Fight.set_text(arrow, alignPos="midleft", container=self.Fight.rect, margin=0),
+                            hover_mode="continuous", on_leave=lambda: self.Fight.set_text(""), hover_bg=None)
 
-        # Rendering state
-        self.state: str = "menu"  # menu | moves | party | bag | run_confirm | locked
-        self.message: Optional[str] = None
+        self.PkMn = Button('', (200, 350, 90, 30),
+                           font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda: 2, bg=None,
+                           on_hover=lambda: self.PkMn.set_text(arrow, alignPos="midleft", container=self.PkMn.rect, margin=0),
+                           hover_mode="continuous", on_leave=lambda: self.PkMn.set_text(""), hover_bg=None)
 
-        # Widgets
-        self._menu_buttons: List[GUI.Button] = []
-        self._move_buttons: List[GUI.Button] = []
-        self._party_buttons: List[GUI.Button] = []
+        self.Bag = Button('', (300, 310, 90, 30),
+                          font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 3, bg=None,
+                          on_hover=lambda: self.Bag.set_text(arrow, alignPos="midleft", container=self.Bag.rect, margin=0),
+                          hover_mode="continuous", on_leave=lambda: self.Bag.set_text(""), hover_bg=None)
 
-        # Selections (consumed by outer battle loop)
-        self.pending_action: Optional[Tuple[str, int]] = None  # ("move", idx) or ("party", idx) or ("run", 0)
+        self.Run = Button('', (300, 350, 90, 30),
+                          font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 4, bg=None,
+                          on_hover=lambda: self.Run.set_text(arrow, alignPos="midleft", container=self.Run.rect, margin=0),
+                          hover_mode="continuous", on_leave=lambda: self.Run.set_text(""), hover_bg=None)
 
-        # Layout cache
-        self._screen_size = (400, 400)  # update if your game uses different
-        self._rebuild_menu_widgets()
-        self._rebuild_move_widgets()
+        self.pp = Label("PP         /", (280, 322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.moveType = Label('', (320,362), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.movePP = Label('', (310,322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+        self.moveMaxPP = Label('', (360,322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+
+        self._battleWidgets: List[Union[Button, Label]] = [
+            self.opponentPKMNName, self.opponentPKMNLV,
+            self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP,
+            self.Fight, self.PkMn, self.Bag, self.Run
+        ]
+        self._itemWidgets: List[Union[Button, Label]] = []
+        self._selectPkMnWidgets: List[Union[Button, Label]] = []
+        self._selectpkMnMoveWidgets: List[Union[Button, Label]] = []# built after bindV]
+        self._usefulWidgets: List[Union[Button, Label]] = [self.opponentPKMNName, self.opponentPKMNLV, self.PKMNName, self.PKMNLV, self.PKMNHP, self.PKMNMAXHP]
+
+    def selectPkMnLen(self):
+        return len(self._selectPkMnWidgets)
+
+    # Bind the models when you have them (e.g., after collision)
+    def bind_trainers(self, user: Trainer, opponent: Trainer| Pokemon | None = None) -> None:
+        self.user = user
+        self.opponent = opponent
         self._rebuild_party_widgets()
+        self._rebuild_move_widgets()
+        self._rebuild_item_widgets()
+        self.sync_from_models()
+        # fill labels from models
 
-    # ——— Public API ———
-    def set_message(self, text: Optional[str]) -> None:
-        self.message = text
-
-    def lock(self) -> None:
-        """Prevent inputs (e.g., while animating)."""
-        self.state = "locked"
-
-    def unlock_to_menu(self) -> None:
-        if self.message:
-            self.message = None
-        self.state = "menu"
-
-    def unlock_to_moves(self) -> None:
-        self.state = "moves"
-
-    def draw(self, screen: pygame.Surface) -> None:
-        W, H = screen.get_size()
-        self._screen_size = (W, H)
-
-        screen.fill((240, 240, 240))
-        self._draw_sides(screen)
-        self._draw_bottom_panel(screen)
-
-        if self.state == "menu":
-            for b in self._menu_buttons:
-                b.draw(screen)
-        elif self.state == "moves":
-            self._rebuild_move_widgets()  # in case moves changed
-            for b in self._move_buttons:
-                b.draw(screen)
-        elif self.state == "party":
-            self._rebuild_party_widgets()  # in case party changed
-            for b in self._party_buttons:
-                b.draw(screen)
-        elif self.state == "run_confirm":
-            # Very simple confirm text; wire into your own confirm UI if desired.
-            self._draw_center_text(screen, "Attempt to run? Press Enter to confirm, Esc to cancel.")
-        # locked: nothing extra (bottom panel still visible)
-
-        if self.message:
-            self._draw_message_box(screen, self.message)
-
-    def handle_event(self, ev: pygame.event.Event) -> None:
-        if self.state == "locked":
+    def sync_from_models(self) -> None:
+        """Update HUD labels from current models. Safe to call every frame."""
+        if not (self.user and self.opponent):
             return
 
-        if self.state == "menu":
-            for b in self._menu_buttons:
-                b.handle_event(ev)
-        elif self.state == "moves":
-            for b in self._move_buttons:
-                b.handle_event(ev)
-        elif self.state == "party":
-            for b in self._party_buttons:
-                b.handle_event(ev)
-        elif self.state == "run_confirm":
-            if ev.type == pygame.KEYDOWN:
-                if ev.key == pygame.K_RETURN:
-                    self.pending_action = ("run", 0)
-                    self.state = "locked"
-                elif ev.key == pygame.K_ESCAPE:
-                    self.state = "menu"
+        p0 = self.user.party[0]
 
-    def consume_action(self) -> Optional[Tuple[str, int]]:
-        """Pop and return any player choice made by the UI."""
-        act = self.pending_action
-        self.pending_action = None
-        return act
+        if isinstance(self.opponent, Pokemon):
+            e0 = self.opponent
+        elif isinstance(self.opponent, Trainer):
+            e0 = self.opponent.party[0]
+        else:
+            return
 
-    # ——— Drawing helpers ———
-    def _draw_sides(self, screen: pygame.Surface) -> None:
-        W, H = self._screen_size
-        # Opponent panel (top-left)
-        opp_rect = pygame.Rect(20, 20, W // 2 - 40, 60)
-        pygame.draw.rect(screen, (220, 220, 220), opp_rect)
-        pygame.draw.rect(screen, (0, 0, 0), opp_rect, 1)
-        try:
-            foe = self.opponent.party[0]
-            self._draw_mon_header(screen, opp_rect, foe, is_player=False)
-        except Exception:
-            pass
+        self.PKMNHP.set_text(str(p0.stats["HP"]))
+        self.PKMNMAXHP.set_text("/" +str(p0.max_hp))
+        self.PKMNName.set_text(p0.nickname if p0.nickname else p0.name)
+        self.PKMNLV.set_text(f'Lv{Pokemon.level_from_xp(p0)}')
+        self.opponentPKMNName.set_text(e0.name)
+        self.opponentPKMNLV.set_text(f'Lv{Pokemon.level_from_xp(e0)}')
 
-        # Player panel (bottom-right)
-        pl_rect = pygame.Rect(W // 2 + 20, H // 2 + 10, W // 2 - 40, 70)
-        pygame.draw.rect(screen, (220, 220, 220), pl_rect)
-        pygame.draw.rect(screen, (0, 0, 0), pl_rect, 1)
-        try:
-            me = self.user.party[0]
-            self._draw_mon_header(screen, pl_rect, me, is_player=True)
-        except Exception:
-            pass
+    def _total_pages(self) -> int:
+        n = len(self.user.bag)  # dict like {Item: qty}
+        return max(1, math.ceil(n / PAGE_SIZE))
 
-    def _draw_mon_header(self, screen: pygame.Surface, rect: pygame.Rect, mon: Pokemon, *, is_player: bool) -> None:
-        # Name & LV
-        font = pygame.font.SysFont(None, 18)
-        name = getattr(mon, "name", getattr(mon.species, "name", "???"))
-        lvl = getattr(mon, "level", getattr(mon, "lvl", 1))
-        txt = f"{name} Lv{lvl}"
-        screen.blit(font.render(txt, True, (20, 20, 20)), (rect.x + 8, rect.y + 6))
+    def _nav_items(self, delta: int) -> None:
+        """delta = -1 for prev, +1 for next"""
+        tp = self._total_pages()
+        self._item_page = max(0, min(self._item_page + delta, tp - 1))
+        self._rebuild_item_widgets()
 
-        # HP bar (player side visible; foe optional)
-        if is_player:
-            cur = getattr(mon, "HP", 0)
-            mx = getattr(mon, "MaxHP", max(1, cur))
-            hp_rect = pygame.Rect(rect.x + 8, rect.y + 30, rect.w - 16, 12)
-            draw_hp_bar(screen, hp_rect, cur, mx)
-            hp_label = font.render(f"HP: {cur}/{mx}", True, (30, 30, 30))
-            screen.blit(hp_label, (hp_rect.x, hp_rect.y - 16))
+    def drawContinuousStats(self, screen: pygame.Surface) -> None:
+        screen.blit(PlayerHPBar, (190, 220))
+        screen.blit(EnemyHPBAR, (20, 20))
+        for w in self._usefulWidgets:
+            w.draw(screen)
 
-    def _draw_bottom_panel(self, screen: pygame.Surface) -> None:
-        W, H = self._screen_size
-        panel = pygame.Rect(0, H - 110, W, 110)
-        pygame.draw.rect(screen, (245, 245, 245), panel)
-        pygame.draw.line(screen, (0, 0, 0), (0, panel.y), (W, panel.y), 1)
+    def clearSelectPkMn(self):
+        self._selectPkMnWidgets.clear()
 
-        # Menu labels when applicable
-        if self.state == "menu":
-            font = pygame.font.SysFont(None, 20)
-            hint = font.render("Choose an action:", True, (10, 10, 10))
-            screen.blit(hint, (12, panel.y + 8))
-        elif self.state == "moves":
-            font = pygame.font.SysFont(None, 20)
-            hint = font.render("Choose a move:", True, (10, 10, 10))
-            screen.blit(hint, (12, panel.y + 8))
-        elif self.state == "party":
-            font = pygame.font.SysFont(None, 20)
-            hint = font.render("Choose a Pokémon:", True, (10, 10, 10))
-            screen.blit(hint, (12, panel.y + 8))
+    def drawMainScene(self, screen: pygame.Surface, events: List[pygame.event.Event]) -> Optional[int]:
+        result = None
 
-    def _draw_message_box(self, screen: pygame.Surface, text: str) -> None:
-        W, H = self._screen_size
-        box = pygame.Rect(10, H - 105, W - 20, 100)
-        pygame.draw.rect(screen, (255, 255, 255), box)
-        pygame.draw.rect(screen, (0, 0, 0), box, 1)
-        font = pygame.font.SysFont(None, 18)
-        # Basic wrap
-        lines = []
-        words = text.split()
-        line = ""
-        for w in words:
-            test = f"{line} {w}".strip()
-            if font.size(test)[0] < box.w - 12:
-                line = test
-            else:
-                lines.append(line)
-                line = w
-        if line:
-            lines.append(line)
-        y = box.y + 8
-        for ln in lines[:4]:
-            screen.blit(font.render(ln, True, (15, 15, 15)), (box.x + 8, y))
-            y += 20
+        for w in self._battleWidgets:
+            if isinstance(w, Button):
+                for e in events:
+                    w.handle_event(e)
+                if w.last_click_result is not None and result is None:
+                    result = w.last_click_result
+                    w.last_click_result = None  # consume once
 
-    def _draw_center_text(self, screen: pygame.Surface, text: str) -> None:
-        W, H = self._screen_size
-        font = pygame.font.SysFont(None, 20)
-        surf = font.render(text, True, (20, 20, 20))
-        screen.blit(surf, surf.get_rect(center=(W // 2, H // 2)))
+        # draw
 
-    # ——— Widgets ———
-    def _rebuild_menu_widgets(self) -> None:
-        self._menu_buttons.clear()
-        W, H = self._screen_size
-        # 2x2 grid in the bottom panel
-        panel_y = H - 110
-        grid = [
-            pygame.Rect(W - 200, panel_y + 10, 90, 36),
-            pygame.Rect(W - 100, panel_y + 10, 90, 36),
-            pygame.Rect(W - 200, panel_y + 56, 90, 36),
-            pygame.Rect(W - 100, panel_y + 56, 90, 36),
-        ]
-        labels = list(self.MENU_ITEMS)
+        for w in self._battleWidgets:
+            w.draw(screen)
 
-        def on_click_factory(idx: int) -> Callable[[], None]:
-            def _cb() -> None:
-                lab = labels[idx]
-                if lab == "Fight":
-                    self.state = "moves"
-                elif lab == "Bag":
-                    self.state = "bag"  # You can open your Bag UI here
-                elif lab == "Pokémon":
-                    self.state = "party"
-                elif lab == "Run":
-                    self.state = "run_confirm"
-            return _cb
 
-        for i, r in enumerate(grid):
-            b = GUI.Button(labels[i], r, on_click=on_click_factory(i))
-            self._menu_buttons.append(b)
+        return result
 
-    def _rebuild_move_widgets(self) -> None:
-        self._move_buttons.clear()
-        W, H = self._screen_size
-        panel_y = H - 110
-        # 2x2 grid of move buttons, label is TYPE only
-        grid = [
-            pygame.Rect(12, panel_y + 30, 140, 32),
-            pygame.Rect(12 + 150, panel_y + 30, 140, 32),
-            pygame.Rect(12, panel_y + 30 + 38, 140, 32),
-            pygame.Rect(12 + 150, panel_y + 30 + 38, 140, 32),
-        ]
+    def drawMovesChoice(self, screen, events):
+        result = None
 
-        moves = getattr(self.user.party[0], "moves", []) if self.user.party else []
+        for b in self._selectpkMnMoveWidgets:
+            if isinstance(b, Button):
+                for e in events:
+                    b.handle_event(e)
+                if b.last_click_result is not None and result is None:
+                    result = b.last_click_result
+                    b.last_click_result = None
+                b.draw(screen)
 
-        def click_move(idx: int) -> Callable[[], None]:
-            def _cb() -> None:
-                self.pending_action = ("move", idx)
-                self.state = "locked"  # outer loop performs the move, then calls unlock_to_menu()
-            return _cb
+        # draw the single type label
+        self.moveType.draw(screen)
+        self.movePP.draw(screen)
+        self.moveMaxPP.draw(screen)
+        self.pp.draw(screen)
+        return result
 
-        for i in range(4):
-            if i < len(moves) and moves[i] is not None:
-                mv = moves[i]
-                label = getattr(mv, "type", "---")
-            else:
-                mv = None
-                label = "— — —"
-            b = GUI.Button(label, grid[i], on_click=click_move(i))
-            self._move_buttons.append(b)
+    def drawPkMnSwap(self, screen: pygame.Surface, events: List[pygame.event.Event]) -> Optional[int]:
+        """Feed events to party buttons, draw them, and return selected index (or None)."""
+        result = None
+
+        # handle events first
+        for w in self._selectPkMnWidgets:
+            if isinstance(w, Button):
+                for e in events:
+                    w.handle_event(e)
+                if w.last_click_result is not None and result is None:
+                    result = w.last_click_result
+                    w.last_click_result = None  # consume once
+
+        # draw
+        for w in self._selectPkMnWidgets:
+            w.draw(screen)
+
+        return result
+
+    def drawItemChoice(self, screen: pygame.Surface, events: List[pygame.event.Event]) -> Optional[int]:
+        result = None
+
+        for w in self._itemWidgets:
+            if isinstance(w, Button):
+                for e in events:
+                    w.handle_event(e)
+                if w.last_click_result is not None and result is None:
+                    result = w.last_click_result
+                    w.last_click_result = None
+
+        for w in self._itemWidgets:
+            w.draw(screen)
+
+        return result
+
+    def _preview_type(self, idx: int) -> None:
+        mon = self.user.party[0]
+        if 0 <= idx < len(mon.moves):
+            slot = mon.moves[idx]
+            mv, cur_pp, max_pp = _ui_move_parts(slot)
+            typ = getattr(mv, "type", "—")
+
+
+            self.moveType.set_text(str(typ))
+            self.pp.set_text(f"PP {cur_pp} / {max_pp}")
+            for lab in (self.moveType, self.pp):
+                if hasattr(lab, "render"): lab.render()
+
+    #--- Extra API ---
+
+
+    def _rebuild_item_widgets(self) -> None:
+        self._itemWidgets.clear()
+        if not self.user:
+            return
+
+        # stable list of (item, qty); sort by name if you want consistent order
+        items_list = list(self.user.bag.items())
+        # items_list = sorted(self.user.bag.items(), key=lambda kv: kv[0].name.lower())
+
+        tp = self._total_pages()
+        page = self._item_page
+
+        start = page * PAGE_SIZE
+        end = start + PAGE_SIZE
+        slice_ = items_list[start:end]
+
+        x, y = 70, 90
+        row_h = 45
+
+        # Build item buttons for the current page
+        for i, (item, qty) in enumerate(slice_):
+            btn = Button(
+                f"{item.name}                                        ",
+                (x, y + i * row_h, 270, 25),
+                on_click=(lambda it=item: it),  # return the item object
+                bg=None,
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                size=14
+            )
+            lbl = Label(f"x{qty}",
+                        (300,90 + i * row_h),
+                        font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                        size=12
+                        )
+            self._itemWidgets.append(btn)
+            self._itemWidgets.append(lbl)
+
+        cancel = Button("", (285, 335, 112, 48), bg=CancelImg, on_click=lambda: 'cancel',
+                        font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg=CancelSelectedImg)
+        self._itemWidgets.append(cancel)
+        # --- Nav buttons + page indicator ---
+        # positions under the list
+        nav_y = y + PAGE_SIZE * row_h + 8
+
+        # Prev (disable if on first page)
+        if page > 0:
+            prev_btn = Button(
+                "",
+                (x+200, nav_y, 20, 20),
+                on_click=(lambda: self._nav_items(-1)),
+                bg=None,
+            )
+            prev_btn.set_text(arrowDown)
+            self._itemWidgets.append(prev_btn)
+
+        # Next (disable if on last page)
+        if page < tp - 1:
+            next_btn = Button(
+                "→",
+                (x + 240, nav_y, 20, 20),
+                on_click=(lambda: self._nav_items(1)),
+                bg=None,
+            )
+            next_btn.set_text(arrowUp)
+            self._itemWidgets.append(next_btn)
 
     def _rebuild_party_widgets(self) -> None:
-        self._party_buttons.clear()
-        W, H = self._screen_size
-        panel_y = H - 110
-        # 2x2 grid: positions 0..3 (1 2 / 3 4)
-        cell_w, cell_h = 150, 36
-        start_x, start_y = 12, panel_y + 30
-        rects: List[pygame.Rect] = []
-        for r in range(2):
-            for c in range(2):
-                rects.append(pygame.Rect(start_x + c * (cell_w + 12), start_y + r * (cell_h + 10), cell_w, cell_h))
+        self._selectPkMnWidgets.clear()
+        if not self.user:
+            return
+        x, y = 160, 25
+        for i, mon in enumerate(self.user.party):
+            btn = Button(
+                f"{mon.nickname if mon.nickname else mon.name}",
+                (x, y + i * 60, 235, 53),
+                on_click=(lambda idx=i: idx) ,
+                bg=selectImg,
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                size=12,
+                hover_bg= selectedImg
+                # return index on click
+            )
+            hpLbL = Label(
+                f"{mon.stats['HP']}/{mon.max_hp}",
+                (x+145, (y+35) + i * 60),
+                font_path='app/data/fonts/PKMN RBYGSC.ttf',
+                size=12
+            )
+            lvLbL = Label(
+                f"Lv {mon.level_from_xp()}",
+            (x+55, (y+35) + i * 60),
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                size=12
+            )
+            btn.set_text(mon.nickname if mon.nickname else mon.name, alignPos="midleft", container=btn.rect, margin=35)
+            self._selectPkMnWidgets.append(btn)
+            self._selectPkMnWidgets.append(hpLbL)
+            self._selectPkMnWidgets.append(lvLbL)
+        cancel = Button("", (285, 335, 112, 48), bg=CancelImg, on_click=lambda: 'cancel', font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg= CancelSelectedImg)
+        self._selectPkMnWidgets.append(cancel)
 
-        def on_pick(idx: int) -> Callable[[], None]:
-            def _cb() -> None:
-                # Validate slot has a Pokémon and is alive
-                if 0 <= idx < len(self.user.party):
-                    mon = self.user.party[idx]
-                    if getattr(mon, "HP", 0) > 0:
-                        self.pending_action = ("party", idx)
-                        self.state = "locked"
-                # else ignore
-            return _cb
+    def _rebuild_move_widgets(self) -> None:
+        self._selectpkMnMoveWidgets.clear()
+        if not (self.user and self.user.party):
+            return
 
-        for i, r in enumerate(rects):
-            label = "— empty —"
-            if i < len(self.user.party):
-                mon = self.user.party[i]
-                label = getattr(mon, "name", getattr(mon.species, "name", f"Slot {i+1}"))
-            b = GUI.Button(label, r, on_click=on_pick(i))
-            self._party_buttons.append(b)
+        mon = self.user.party[0]
+        moves = list(getattr(mon, "moves", ()))[:4]
+
+        cols, gap = 2, 10
+        start_x, start_y = 15, 310
+        btn_w, btn_h = 100, 36
+
+        for i, slot in enumerate(moves):
+            row, col = divmod(i, cols)
+            x = start_x + col * (btn_w + gap)
+            y = start_y + row * (btn_h + gap)
+
+            mv, cur_pp, max_pp = _ui_move_parts(slot)
+            name = getattr(mv, "name", "—")
+            text = f"{name}"
+
+            btn = Button(
+                text, (x, y, btn_w, btn_h),
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                size=12,
+                on_click=(lambda idx=i: idx),
+                on_hover=(lambda idx=i: self._preview_type(idx)),
+                bg=None, hover_bg=None
+            )
+            # keep the ORIGINAL slot (wrapper) so click/PP logic is accurate
+            btn.userdata = slot
+            self._selectpkMnMoveWidgets.append(btn)
+
+            if hasattr(btn, "rebuild"): btn.rebuild()
+
+        if moves:
+            self._preview_type(0)
+
+    def rebuild_move_widgets(self) -> None:
+        self._rebuild_move_widgets()
+
+    def rebuild_party_widgets(self):
+        self._rebuild_party_widgets()
+
+    def rebuild_item_widgets(self):
+        self._rebuild_item_widgets()
 
 
-# ——————————————————————————————————————————————————————————
-# Suggested Outer-Loop Integration
-# In your battle loop:
-#   ui = BattleUI(user, opponent)
-#   while battle_active:
-#       for ev in pygame.event.get():
-#           ui.handle_event(ev)
-#       act = ui.consume_action()
-#       if act:
-#           kind, idx = act
-#           if kind == "move":
-#               # Perform move idx for user.party[0]; resolve animations & damage
-#               # When done:
-#               ui.unlock_to_menu()
-#           elif kind == "party":
-#               # Swap active with idx (ensure different)
-#               # When done:
-#               ui.unlock_to_menu()
-#           elif kind == "run":
-#               # Attempt to run
-#               pass
-#       ui.draw(screen)
-#       pygame.display.flip()
+
+
+
+# ---------- Intro UI ----------
+class IntroUI:
+    def __init__(self, opponent_entity):
+        """
+        opponent_entity: anything that has .trainer with a .name (your NPC, etc.)
+        """
+        self.b = opponent_entity
+        font = "app/data/fonts/PKMN RBYGSC.ttf"
+        # multi-line label example
+        self.opponentName = Label(f'{self.b.name if Trainer else self.b.name()} wants\nto fight', (20, 310),
+                                  size=24, color=(0, 0, 0), font_path=font)
+
+    def drawIntro(self, screen: pygame.Surface) -> None:
+        self.opponentName.draw(screen)
+
+# helpers (place near your UI code)
+def _ui_move_parts(slot):
+    """
+    Accepts either a PokemonMove or a LearnedMove.
+    Returns (move_obj, cur_pp, max_pp)
+    """
+    # wrapper from your screenshot: LearnedMove(move=PokemonMove(...), pp=..., max_pp=...)
+    if hasattr(slot, "move"):
+        mv = slot.move
+        cur_pp = getattr(slot, "pp", getattr(mv, "current_pp", getattr(mv, "max_pp", 0)))
+        max_pp = getattr(slot, "max_pp", getattr(mv, "max_pp", cur_pp))
+        return mv, cur_pp, max_pp
+    else:
+        mv = slot
+        cur_pp = getattr(mv, "current_pp", getattr(mv, "max_pp", 0))
+        max_pp = getattr(mv, "max_pp", cur_pp)
+        return mv, cur_pp, max_pp

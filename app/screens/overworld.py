@@ -61,29 +61,20 @@ def refresh_npc_visibility(gs, cam: pygame.Rect) -> None:
 
 
 def run_overworld(gs) -> None:
-    """
-    Render the current map slice (camera) and draw player + visible NPCs,
-    sorted by Y for overlap-correct painter’s order.
-    """
     GL = gs.GL
     screen = gs.screen
 
-    # Camera positioned & clamped to world bounds
     cam = GL.camera_rect_centered_on(
         GL.player.rect.center,
         pygame.Rect(0, 0, GL.WORLD_W, GL.WORLD_H),
         screen.get_width(), screen.get_height(), GL.zoom
     )
 
-    # Update visibility (enables/disables NPCs as needed)
     refresh_npc_visibility(gs, cam)
 
-    # Slice the BG into a view surface
     view = pygame.Surface((cam.w, cam.h), pygame.SRCALPHA)
-    # Blit only camera area (fast if BG is same size as world)
     view.blit(GL.BG, (0, 0), area=cam)
 
-    # Draw entities (player + enabled & visible NPCs), sorted by y
     visible_npcs = [
         n for n in GL.NPCs
         if getattr(n, "enabled", False)
@@ -92,13 +83,11 @@ def run_overworld(gs) -> None:
     ]
     to_draw = [GL.player] + visible_npcs
 
-    # Optional: update NPC animations here (n.update(dt)) if you have a clock
-
     for ent in sorted(to_draw, key=lambda s: s.rect.bottom):
-        # Position in camera space
         view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
 
-    # Present (scale-to-fit handles zoom scaling to screen)
+    # draw to the main screen, but DO NOT FLIP HERE
     screen.fill((0, 0, 0))
     pygame.transform.scale(view, (screen.get_width(), screen.get_height()), screen)
-    pygame.display.flip()
+    # <-- removed pygame.display.flip()
+

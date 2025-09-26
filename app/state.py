@@ -2,7 +2,6 @@ from dataclasses import dataclass, field
 import pygame
 from typing import Any, Optional, Tuple
 
-
 @dataclass
 class GameState:
     screen: pygame.Surface

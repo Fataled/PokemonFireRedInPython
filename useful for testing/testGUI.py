@@ -9,24 +9,24 @@ pygame.display.set_caption('Pokemon Red')
 import gameGUI
 
 BGA = pygame.transform.scale(
-    pygame.image.load('app/data/png_Files/PokemonSelectMenu.png').convert_alpha(),
+    pygame.image.load('../app/data/png_Files/PokemonSelectMenu.png').convert_alpha(),
     (SCREEN_W, SCREEN_H)
 )
 
-BG = pygame.image.load('app/data/png_Files/PokemonSelectMenu.png').convert_alpha()
+BG = pygame.image.load('../app/data/png_Files/PokemonSelectMenu.png').convert_alpha()
 BG = pygame.transform.scale(BG, (SCREEN_W, SCREEN_H))
 
-bar = pygame.image.load('app/data/png_Files/PokemonNotSelected.png').convert_alpha()
+bar = pygame.image.load('../app/data/png_Files/PokemonNotSelected.png').convert_alpha()
 bar = pygame.transform.scale(bar, (245,53))
 
-pokeballbar = pygame.image.load("app/data/png_Files/PokeballBar.png")
+pokeballbar = pygame.image.load("../app/data/png_Files/PokeballBar.png")
 pokeballbar = pygame.transform.scale_by(pokeballbar, 2)
 
 pokeballbarE = pygame.transform.rotate(pokeballbar, 180)
 pokeballbarE = pygame.transform.flip(pokeballbarE, False, True)
 
 
-AlivePkMnImg = pygame.image.load("app/data/png_Files/pokeballNew.png")
+AlivePkMnImg = pygame.image.load("../app/data/png_Files/pokeballNew.png")
 scaledAlive = pygame.transform.scale(AlivePkMnImg, (20, 20))
 
 
@@ -37,13 +37,13 @@ btn3 = gameGUI.Button("", (20, 350, 90, 30))
 
 
 
-img = pygame.image.load("app/data/png_Files/PlayerHealthBar.png").convert_alpha()
+img = pygame.image.load("../app/data/png_Files/PlayerHealthBar.png").convert_alpha()
 img = pygame.transform.scale_by(img, 2)
 
-img2 = pygame.image.load("app/data/png_Files/HPCover.png").convert_alpha()
+img2 = pygame.image.load("../app/data/png_Files/HPCover.png").convert_alpha()
 img2 = pygame.transform.scale_by(img2, 2.2)
 
-txt0 = gameGUI.Label("PP         /", (280, 322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+txt0 = gameGUI.Label("PP         /", (280, 322), font_path="../app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
 txt = gameGUI.Label("20", (310, 322))
 txt2 = gameGUI.Label("20", (350, 322))
 

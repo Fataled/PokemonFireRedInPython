@@ -61,7 +61,7 @@ allaineVaporeon.add_xp(10000)
 # ----------------------------------------------------------------------------
 player = pkmn.Trainer(
     "Ash",
-    [simonePikachu, ash_charmander, pkmn.createWildPokemon("Blastoise", 30), pkmn.createWildPokemon("Squirtle", 30)],
+    [],
     [],
     None,
     TRAINERS.back(TRAINER_BACK_IDX["red"]),
@@ -121,3 +121,4 @@ trainerAllaine = pkmn.Trainer(
     TRAINERS.front(TRAINER_FRONT_IDX['player_leaf']),
     {},
 )
+#simonePikachu, ash_charmander, pkmn.createWildPokemon("Blastoise", 30), pkmn.createWildPokemon("Squirtle", 30)]

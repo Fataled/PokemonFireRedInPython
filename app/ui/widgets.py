@@ -78,34 +78,173 @@ class Label:
         surf.blit(self.image, self.rect)
 
 
-class AnimatedLabel(Label):
-    def __init__(self, text: str, pos: Tuple[int, int], *, font_path: Optional[str] = None, size: int = 24, color: Tuple[int, int, int] = (0, 0, 0), bg: Optional[Tuple[int, int, int, int]] = None, reveal_time: int = 50):
-        super().__init__(text, pos, font_path=font_path, size=size, color=color, bg=bg)
-        self.reveal_time = reveal_time
-        self.next_fire_ms = 0
-        self.revealed_pixels = 0
+import pygame
+
+class AnimatedLabel:
+    def __init__(self, text, x, y, font_path, size=12, color=(255,255,255), cps=40,
+                 wrap_width: int | None = None, line_spacing: int = 0):
+        self.x, self.y = x, y
+        self.color = color
+        self.font = pygame.font.Font(font_path, size)
+        self.cps  = max(1, int(cps))
+        self.wrap_width  = wrap_width      # <- pixels; None = no wrapping
+        self.line_spacing = line_spacing
+
+        self.text = text or ""
+        self._revealed = 0
+        self._acc_ms = 0.0
+        self._last_ms = None
         self.done = False
 
-    def animateText(self, surf: pygame.Surface, now_ms: int) -> bool:
+        # caches
+        self._cache_substring = None
+        self._cache_surfaces  = None  # list[Surface] for wrapped lines
+        self._line_height = self.font.get_linesize()
+
+        self.container: pygame.Rect | None = None
+        self.anchor: str = "topleft"  # where inside the container to anchor
+        self.margin_left = 0
+        self.margin_top = 0
+        self.baseline_offset = 0
+
+    # ----- new helpers -----
+    def set_origin(self, x: int, y: int) -> None:
+        self.x, self.y = x, y
+
+    def set_container(self, rect: pygame.Rect, anchor: str = "topleft") -> None:
+        """Anchor label to a rect; (x,y) becomes ignored; use margins to nudge."""
+        self.container = rect
+        self.anchor = anchor
+
+    def set_margins(self, left: int = 0, top: int = 0, *, baseline_offset: int | None = None) -> None:
+        self.margin_left, self.margin_top = int(left), int(top)
+        if baseline_offset is not None:
+            self.baseline_offset = int(baseline_offset)
+
+    def set_wrap_width(self, px: int | None) -> None:
+        self.wrap_width = None if (px is None or px <= 0) else int(px)
+        self._cache_substring = None
+
+    # ----- existing API used by CutsceneManager -----
+    def set_text(self, text: str):
+        self.text = text or ""
+        self._revealed = 0
+        self._acc_ms = 0.0
+        self._last_ms = None
+        self.done = False
+        self._cache_substring = None
+        self._cache_surfaces  = None
+
+    def reset_animation(self, now_ms: int):
+        self._revealed = 0
+        self._acc_ms = 0.0
+        self._last_ms = now_ms
+        self.done = False
+        self._cache_substring = None
+        self._cache_surfaces  = None
+
+    def fast_forward(self):
+        self._revealed = len(self.text)
+        self.done = True
+        self._cache_substring = None
+
+    def animateText(self, screen: pygame.Surface, now_ms: int) -> bool:
+        # timekeeping
+        if self._last_ms is None:
+            self._last_ms = now_ms
+        dt = max(0, now_ms - self._last_ms)
+        self._last_ms = now_ms
+
+        # advance typewriter
         if not self.done:
-            if self.next_fire_ms == 0:
-                self.next_fire_ms = now_ms + self.reveal_time
-            steps = 0
-            while now_ms >= self.next_fire_ms and steps < 4:
-                self.revealed_pixels = min(self.revealed_pixels + 1, self.rect.width)
-                self.next_fire_ms += self.reveal_time
-                steps += 1
-                if self.revealed_pixels >= self.rect.width:
+            self._acc_ms += dt
+            ms_per_char = 1000.0 / self.cps
+            if self._acc_ms >= ms_per_char:
+                step = int(self._acc_ms // ms_per_char)
+                self._acc_ms -= step * ms_per_char
+                self._revealed = min(len(self.text), self._revealed + step)
+                if self._revealed >= len(self.text):
+                    self._revealed = len(self.text)
                     self.done = True
-                    break
-        if self.bg is not None:
-            surf.fill(self.bg, self.rect)
-        self.draw(surf)
-        unrevealed = self.rect.width - self.revealed_pixels
-        if unrevealed > 0:
-            cover_left = self.rect.left + self.revealed_pixels
-            pygame.draw.rect(surf, self.bg or (0,0,0,0), (cover_left, self.rect.top, unrevealed, self.rect.height))
+                self._cache_substring = None
+
+        # current visible substring
+        substring = self.text if self.done else self.text[:self._revealed]
+
+        # (re)render cache if needed
+        if self._cache_substring != substring:
+            if self.wrap_width:
+                lines = _wrap_text(substring, self.font, self.wrap_width)
+                self._cache_surfaces = [self.font.render(line, True, self.color) for line in lines]
+            else:
+                self._cache_surfaces = [self.font.render(substring, True, self.color)]
+            self._cache_substring = substring
+
+        # draw
+        if self.container:
+            c = self.container
+            if self.anchor == "topleft":
+                ax, ay = c.left, c.top
+            elif self.anchor == "topright":
+                ax, ay = c.right, c.top
+            elif self.anchor == "bottomleft":
+                ax, ay = c.left, c.bottom
+            elif self.anchor == "bottomright":
+                ax, ay = c.right, c.bottom
+            elif self.anchor == "midtop":
+                ax, ay = c.centerx, c.top
+            elif self.anchor == "midbottom":
+                ax, ay = c.centerx, c.bottom
+            elif self.anchor == "midleft":
+                ax, ay = c.left, c.centery
+            elif self.anchor == "midright":
+                ax, ay = c.right, c.centery
+            else:
+                ax, ay = c.topleft
+            start_x = ax + self.margin_left
+            start_y = ay + self.margin_top + self.baseline_offset
+        else:
+            start_x = self.x
+            start_y = self.y + self.baseline_offset
+
+        y = start_y
+        for surf in (self._cache_surfaces or []):
+            screen.blit(surf, (start_x, y))
+            y += self._line_height + self.line_spacing
+
         return self.done
+
+
+def _wrap_text(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
+    """Greedy wrap on spaces, preserving explicit newlines."""
+    lines: list[str] = []
+    for para in text.split("\n"):
+        if not para:
+            lines.append("")
+            continue
+        words = para.split(" ")
+        cur = ""
+        for w in words:
+            trial = w if not cur else (cur + " " + w)
+            if font.size(trial)[0] <= max_w:
+                cur = trial
+            else:
+                if cur:
+                    lines.append(cur)
+                # word itself longer than max_w? hard-break it
+                while font.size(w)[0] > max_w and len(w) > 1:
+                    # binary chop to find longest prefix that fits
+                    lo, hi = 1, len(w)
+                    while lo < hi:
+                        mid = (lo + hi + 1) // 2
+                        if font.size(w[:mid])[0] <= max_w: lo = mid
+                        else: hi = mid - 1
+                    lines.append(w[:lo])
+                    w = w[lo:]
+                cur = w
+        lines.append(cur)
+    return lines
+
 
 # ---------- Button ----------
 class Button:

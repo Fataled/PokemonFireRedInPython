@@ -41,7 +41,7 @@ def all_feet_collisions(group):
 
 #Character creator
 class Character(pygame.sprite.Sprite):
-    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None,  name= Optional[str] | None, dialogue = Optional[str]|None, spoken: Optional[bool]=None):
+    def __init__(self, anim_surfs, pos=(0,0), anim_ms=100, speed=180, world_rect=None, feet_blocked_fn=None, mapID = Optional[str] | None,  name= Optional[str] | None, dialogue = Optional[str]|None, spoken: Optional[bool]=None, **kw):
         super().__init__(ALL_CHARACTERS)
         self.name = name
         self._trainer = None
@@ -81,6 +81,8 @@ class Character(pygame.sprite.Sprite):
         # world collision function: callable(feet_rect) -> bool (blocked?)
         # If not provided, treat world as empty space.
         self.feet_blocked_fn = feet_blocked_fn or (lambda r: False)
+        self.id = kw.pop("id", None)  # unique key like "npc1"
+        self.name = kw.pop("name", None)
 
     def enabled(self):
         return self._enabled

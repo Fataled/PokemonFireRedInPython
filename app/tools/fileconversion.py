@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 # --- config ---
-MAP_PATH   = "app/data/png_Files/YourHouseF2.png"
+MAP_PATH   = "../data/png_Files/YourHouseF2.png"
 map_name = "Your HouseF2"# your map image
 TILE       = 16             # tile size in px
 OUT_BASENAME = f"walkable_{map_name}"   # outputs: walkable.csv/.tmx/.tsx/.png
