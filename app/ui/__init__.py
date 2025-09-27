@@ -1,1 +1,1 @@
-# makes "app" a package
+# makes "ui" a package
