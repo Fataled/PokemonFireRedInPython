@@ -45,6 +45,7 @@ class BattleScene:
     def begin_trainer_battle(self):
         gs = self.gs; GL = gs.GL
         ui = gs.mainUI
+        GL.player.disable()
 
         if ui.user.did_party_die():
             return
@@ -364,7 +365,18 @@ class BattleScene:
 
     # ---- wild battle ----
     def wild_battle_tick(self):
-        gs = self.gs; GL = gs.GL; ui = gs.mainUI; pokemon = gs.pokemon
+        gs = self.gs
+        GL = gs.GL
+        ui = gs.mainUI
+        pokemon = gs.pokemon
+
+        if not hasattr(self, "_wild_foe"):
+            self._wild_foe = None
+
+        if self._wild_foe is None:
+            self._wild_foe = ui.opponent
+
+        ui.opponent = self._wild_foe
 
         if now_ms() < gs.next_ready_time:
             render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, pokemon)
@@ -403,8 +415,9 @@ class BattleScene:
                 ui.user.swap_pokemon(idx, interactive=False)
                 # after any swap (both player & AI paths), before resuming:
                 ui.user.party[0].recompute_effective_stats()
-                ui.opponent.recompute_effective_stats()
-                ui.clearSelectPkMn(); ui.rebuild_move_widgets(); ui.sync_from_models()
+                ui.clearSelectPkMn()
+                ui.rebuild_move_widgets()
+                ui.sync_from_models()
                 GL.BG = GL.BATTLE_SURFACES[1]
                 self._pause('after_switch'); self._next_phase(); return
 
@@ -469,8 +482,12 @@ class BattleScene:
                 ui.sync_from_models()
                 if foe.stats['HP'] <= 0:
                     foe.stats['HP'] = 0
-                    self._pause('after_ko'); self.end_battle('win'); GL.last_wild_at = pygame.time.get_ticks(); return
-                self._pause('after_hit'); self._next_phase(); return
+                    self._pause('after_ko'); self.end_battle('win')
+                    GL.last_wild_at = pygame.time.get_ticks()
+                    return
+                self._pause('after_hit')
+                self._next_phase()
+                return
 
         if gs.battle_ui_state == 'AI turn':
             GL.BG = GL.BATTLE_SURFACES[1]
@@ -479,7 +496,10 @@ class BattleScene:
             you = ui.user.party[0]; foe = ui.opponent
 
             if foe.tick_status_start_of_turn():
-                ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
+                ui.sync_from_models()
+                self._pause('after_hit')
+                self._next_phase()
+                return
 
             mv = random.randrange(len(foe.moves))
             dmg = self.gs.pokemon.finalDamage(foe, you, foe.moves[mv])
@@ -490,7 +510,9 @@ class BattleScene:
                 you.stats['HP'] = 0
                 self._pause('after_ko')
                 if self.gs.pokemon.did_party_die(ui.user):
-                    self.end_battle('loss'); GL.last_wild_at = pygame.time.get_ticks(); return
+                    self.end_battle('loss')
+                    GL.last_wild_at = pygame.time.get_ticks()
+                    return
                 else:
                     GL.BG = GL.BATTLE_SURFACES[2]
                     self._ensure_party_widgets()
@@ -500,11 +522,16 @@ class BattleScene:
                         ui.rebuild_party_widgets(); ui.rebuild_move_widgets(); ui.clearSelectPkMn()
                         GL.BG = GL.BATTLE_SURFACES[1]
                         ui.sync_from_models()
-                        self._pause('after_switch'); gs.battle_ui_state = 'start'; return
+                        self._pause('after_switch')
+                        gs.battle_ui_state = 'start'
+                        return
                     return
 
             foe.tick_status_end_of_turn(); you.tick_status_end_of_turn()
-            ui.sync_from_models(); self._pause('after_hit'); self._next_phase(); return
+            ui.sync_from_models()
+            self._pause('after_hit')
+            self._next_phase()
+            return
 
 # ---------- Intro UI ----------
 class IntroUI:
