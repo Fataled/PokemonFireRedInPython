@@ -116,13 +116,13 @@ class BattleScene:
             try: ui.opponent.battled = True
             except Exception: pass
         elif outcome == "capture":
-            GL.last_wild_at = now_ms
+            GL.last_wild_at = now_ms()
             print(f"You caught {getattr(ui.opponent, 'name', '??')}")
         elif outcome == "escape":
-            GL.last_wild_at = now_ms
+            GL.last_wild_at = now_ms()
             print("You got away safely.")
         elif outcome == "loss":
-            GL.last_battle_at = now_ms
+            GL.last_battle_at = now_ms()
             print("You blacked out!")
 
         GL.gameState = "overworld"

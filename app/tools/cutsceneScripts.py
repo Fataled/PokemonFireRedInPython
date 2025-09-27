@@ -120,7 +120,7 @@ OakLabScript = [
                 f"{item.name} x{qty}" for item, qty in gs.bnk.player.bag.items()
             ) or "nothing."),
             Run(lambda gs: end_convo(gs, 'Oak')),
-            UnblockPlayer(),
+            UnblockPlayer()
         ]),
     ]),
     # mark done & unlock control
