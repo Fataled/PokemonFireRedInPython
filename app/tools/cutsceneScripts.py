@@ -3,6 +3,7 @@ from app.tools.cutscene_actions import (
     Text as T, Wait, Run, Parallel, Sequence, PauseText, ResumeText, WaitForFlag, MoveNPC, TextDyn, NPCState
 )
 from app.ui.ui_hooks import starterSquirtle, starterBulbasaur, starterCharmander
+from app.game.pkmnItems import *
 # tiny wrapper we defined earlier
 opposingPkmn = {
     "Charmander": starterSquirtle,
@@ -37,6 +38,10 @@ def _startScriptedBattle(gs, Opponent: Trainer | Pokemon):
 
     gs.battle_active = True
     gs.battle_ui_state = "start"
+
+def give_supplies(gs):
+    basicSupplies = {pokeball: 5, potion: 5,revive: 5, maxRevive: 1}
+    gs.bnk.player.bag.update(basicSupplies)
 
 
 OakLabScript = [
@@ -95,6 +100,10 @@ OakLabScript = [
                   NPCState("npc1",False),
                   T("Don't mind my grandson, He's just extra competitive"),
                   TextDyn(lambda gs: f"Oh, and before you go {gs.bnk.player.name}, heres some supplies"),
+                  Run(lambda gs: give_supplies(gs)),
+                  TextDyn(lambda gs: "That should be, " + ", ".join(
+                  f"{item.name} x{qty}" for item, qty in gs.bnk.player.bag.items()
+                  ) or "nothing.")
               ]),
     ]),
 ]

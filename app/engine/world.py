@@ -34,7 +34,7 @@ MAP_IDS = [
 # (Image) Backgrounds by index matching MAP_IDS
 MAP_FILES = [
     PNG_DIR / "PalletTownAlone.png",
-    PNG_DIR / "Route01Alone.png",
+    PNG_DIR / "Route01Color.png",
     PNG_DIR / "PewterCityAlone.png",
     PNG_DIR / "Oak's Lab.png",
     PNG_DIR / "YourHouseF1.png",
@@ -65,7 +65,7 @@ WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 TILE = 16
 
 # Wild encounter table (simple placeholder)
-ROUTE01_WILDS = ("Charmander", "Bulbasaur", "Squirtle")
+ROUTE01_WILDS = ("Pidgey", "Rattata")
 ENCOUNTER_TILE = 10
 ENCOUNTER_RATE_256 = 25  # out of 256
 
@@ -287,11 +287,10 @@ class TrainerNPC(Character):
         return to.normalize()
 
 class NonTrainerNPC(Character):
-    def __init__(self, anim_surfs, waypoints, pos=None, dialogue: Optional[list[str]] = None, script=None, **kw):
+    def __init__(self, anim_surfs, waypoints, pos=None, script=None, **kw):
         super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
-        self.dialogue = dialogue
         self.script = script or []
         # Derive a name/id if not provided
         if self.id is None:   self.id = self.name or f"npc_{id(self)}"
@@ -308,7 +307,6 @@ class NonTrainerNPC(Character):
 
 # Build animations & entities (constructed after surfaces are loadable)
 anim_surfs = build_anim_surfs(row_frames(0), Animations)
-world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130),
                 anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
@@ -324,21 +322,14 @@ npc1 = TrainerNPC(
     name=getattr(bnk.karam, "name", "Karam")
 )
 
-
-
 ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
                         waypoints=[(100, 30)  ],
                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
-                        mapID='OakLab', dialogue=[""], name='Prof. Oak')
+                        mapID='OakLab',script=OakLabScript, name='Prof. Oak')
 
 
-ProfOak.script = OakLabScript
 
 NPCs = [npc1, ProfOak]
-for npc in NPCs:
-    pass
-    #npc.disable()
-
 Entities = [player, npc1, ProfOak]
 ALL_CHARACTERS.add(player, npc1)
 
@@ -385,11 +376,11 @@ def _portal_to(index: int, spawn_xy, now_ms: int):
 
 # Value → (map_index, spawn_xy)
 PORTAL_MAP = {
-    2: (1, (174, 562)),      # to Route01
+    2: (1, (195, 562)),      # to Route01
     3: (3, (95, 170)),        # to OakLab
     4: (5, (385, 40)),        # to HomeF2
     5: (2, (365, 620)),       # to PewterCity
-    6: (0, (240, 215)),        # back to PalletTown
+    6: (0, (240, 215)),       # back to PalletTown
     7: (4, (100, 100)),       # to HomeF1
     8: (0, (102, 130)),       # back to PalletTown (alt)
     9: (4, (300, 30)),        # to HomeF1 (alt)

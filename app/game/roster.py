@@ -61,11 +61,11 @@ allaineVaporeon.add_xp(10000)
 # ----------------------------------------------------------------------------
 player = pkmn.Trainer(
     "Ash",
-    [],
+    [ash_charmander],
     [],
     None,
     TRAINERS.back(TRAINER_BACK_IDX["red"]),
-    {items.pokeball: 5, items.potion: 5, items.revive: 5, items.maxRevive: 1},
+    {},
 )
 
 blue = pkmn.Trainer(

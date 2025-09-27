@@ -531,7 +531,7 @@ def createWildPokemon(name: str, LzZone: int, shiny: bool = False) -> Pokemon:
 
     # randomize zone-based level via XP
     min_xp = LzZone * 100
-    max_xp = (LzZone + 10) * 100
+    max_xp = (LzZone + 5) * 100
     pkmn.add_xp(random.randint(min_xp, max_xp))
     pkmn.recompute_effective_stats()
 
