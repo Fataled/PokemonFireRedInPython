@@ -389,26 +389,131 @@ class Pokemon:
         finally:
             self._is_level_syncing = False
 
-    def _default_learn_prompt(self, new_move: PokemonMove) -> Optional[int]:
-        # Safe CLI fallback; replace with UI popup in your game
-        print(f"\n{self.name} wants to learn {new_move.name}.")
-        if len(self.moves) < MoveSet.MAX:
-            ans = input("Learn it? (y/n): ").strip().lower()
-            return -1 if ans.startswith("y") else None
-        print("But it already knows 4 moves. Which move should be forgotten?")
-        for i, n in enumerate(self.moves.to_names(), start=1):
-            print(f"{i}. {n}")
-        print("0. Cancel")
-        while True:
-            raw = input("Enter number to replace (or 0 to cancel): ").strip()
-            if raw == "0":
-                return None
-            try:
-                idx = int(raw) - 1
-            except ValueError:
-                continue
-            if 0 <= idx < len(self.moves):
-                return idx
+    def _default_learn_prompt(
+            self,
+            new_move,
+            screen: pygame.Surface | None = None,
+            clock: pygame.time.Clock | None = None,
+            bg_path="app/data/png_Files/LearnNewMove.png",
+            font_path="app/data/fonts/PKMN RBYGSC.ttf",
+            move_max: int = 4,
+    ) -> int | None:
+        """Returns -1 (learn in empty slot), 0..3 (replace), or None (cancel)."""
+
+        # Resolve screen
+        created_temp_window = False
+        if screen is None:
+            screen = pygame.display.get_surface()
+            if screen is None:
+                pygame.display.set_mode((400, 400))  # minimal temporary window
+                created_temp_window = True
+                screen = pygame.display.get_surface()
+
+        # Resolve clock
+        if clock is None:
+            clock = pygame.time.Clock()
+
+        W, H = screen.get_width(), screen.get_height()
+        bg = pygame.image.load(bg_path)
+        bg = pygame.transform.scale(bg, (W, H))
+
+        font10 = pygame.font.Font(font_path, 10)
+        font12 = pygame.font.Font(font_path, 12)
+        font14 = pygame.font.Font(font_path, 14)
+
+        # Layout for 400x400 art
+        slot_rects = [pygame.Rect(180, 35 + i * 60, 200, 45) for i in range(4)]
+        msg_rect = pygame.Rect(5, 330, 300, 65)
+        ok_rect = pygame.Rect(315, 345, 80, 35)
+
+        def draw_button(rect, label, enabled=True, selected=False):
+            #pygame.draw.rect(screen, (255, 255, 255) if selected else (0, 0, 0), rect, 1)
+            color = (20, 20, 20) if enabled else (120, 120, 120)
+            t = font12.render(label, True, color)
+            screen.blit(t, (rect.x + 10, rect.y + 14))
+
+        def draw_msg(lines):
+            pygame.draw.rect(screen, (255, 255, 255), msg_rect)
+            pygame.draw.rect(screen, (0, 0, 0), msg_rect, 2)
+            y = msg_rect.y + 6
+            for line in lines:
+                screen.blit(font10.render(line, True, (0, 0, 0)), (msg_rect.x , y))
+                y += 16
+
+        wanting = f"{self.name} wants to learn {new_move.name}!"
+        new_move_line = (f"{new_move.name} " "\n"
+                         f"({new_move.type}) Pow {getattr(new_move, 'base_power', '?')}")
+
+        selecting_forget = len(self.moves) >= move_max
+        hover_idx = None
+
+        # Event loop (modal)
+        running = True
+        result: int | None = None
+        while running:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    result = None
+                    running = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    result = None
+                    running = False
+                elif event.type == pygame.MOUSEMOTION and selecting_forget:
+                    hover_idx = None
+                    for i, r in enumerate(slot_rects):
+                        if i < len(self.moves) and r.collidepoint(event.pos):
+                            hover_idx = i
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    mx, my = event.pos
+                    if selecting_forget:
+                        for i, r in enumerate(slot_rects):
+                            if i < len(self.moves) and r.collidepoint((mx, my)):
+                                result = i
+                                running = False
+                                break
+                        if ok_rect.collidepoint((mx, my)):
+                            result = None
+                            running = False
+                    else:
+                        if ok_rect.collidepoint((mx, my)):
+                            result = -1
+                            running = False
+                        else:
+                            # clicking a slot cancels
+                            for r in slot_rects:
+                                if r.collidepoint((mx, my)):
+                                    result = None
+                                    running = False
+                                    break
+
+            screen.blit(bg, (0, 0))
+            screen.blit(font14.render(new_move_line, True, (0, 0, 0)), (200, 280))
+
+            if selecting_forget:
+                for i, r in enumerate(slot_rects):
+                    if i < len(self.moves):
+                        mv = getattr(self.moves[i], "move", self.moves[i])
+                        label = f"{mv.name} ({mv.type}) {getattr(mv, 'base_power', '')}"
+                        draw_button(r, label, True, selected=(hover_idx == i))
+                    else:
+                        draw_button(r, "—", enabled=False)
+                draw_msg([wanting, "But it already knows 4 moves.", "Choose a move to forget, or Cancel."])
+                #pygame.draw.rect(screen, (0, 0, 0), ok_rect, 1)
+                screen.blit(font14.render("Cancel", True, (255, 255, 255,)), (ok_rect.x, ok_rect.y+7))
+            else:
+                for r in slot_rects: draw_button(r, "—", enabled=False)
+                draw_msg([wanting, "It can learn it now.", "Press Learn (purple) or click a slot to cancel."])
+                pygame.draw.rect(screen, (0, 0, 0), ok_rect, 2)
+                screen.blit(font14.render("Learn", True, (255, 255, 255)), (ok_rect.x, ok_rect.y + 7))
+
+            pygame.display.flip()
+            clock.tick(60)
+
+        # Clean up temp window if we created one just for this prompt
+        if created_temp_window:
+            pygame.display.quit()
+
+        return result
 
     def _try_learn_moves_at_level(self, level: int, on_learn_move=None) -> None:
         learnset = getattr(self.species, "moves_lvl", {}) or {}

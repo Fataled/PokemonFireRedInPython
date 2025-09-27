@@ -13,7 +13,6 @@ from .engine import world as GL
 from .ui import battle_ui
 from .game import roster as bnk, pkmnItems, pokemon
 from app.spriteRelated.TrainerImgs import get_trainers
-from app.tools.cutsceneManager import CutsceneManager
 from app.ui.widgets import AnimatedLabel
 TRAINERS = get_trainers()
 from app.ui.ui_hooks import UIHooks
