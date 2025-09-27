@@ -17,6 +17,8 @@ from app.tools.cutsceneManager import CutsceneManager
 from app.ui.widgets import AnimatedLabel
 TRAINERS = get_trainers()
 from app.ui.ui_hooks import UIHooks
+from app.tools.dialogueChoser import try_talk
+from app.tools.cutscene_actions import CutsceneTextUI
  # a single active modal at a time
 
 
@@ -25,6 +27,7 @@ def _dialogue_assets():
     box = str(base / "DiaglogueBox.png")  # keep as str because your manager takes a path
     font = str(Path(__file__).resolve().parent / "data" / "fonts" / "Pokemon Classic.ttf")
     return box, font
+
 
 def run():
     pygame.init()
@@ -47,8 +50,30 @@ def run():
     # dialogue UI bits we’ll reuse for each cutscene
 
     dialogue_box_path, dialogue_font_path = _dialogue_assets()
-    dialogue_label = AnimatedLabel("", 0, 0, font_path=dialogue_font_path, size=12, color=(0, 0, 0), cps=40)
 
+    dialogue_label = AnimatedLabel(
+        "", 0, 0, font_path=dialogue_font_path, size=12, color=(0, 0, 0), cps=40
+    )
+
+    # ⬇️ Load the actual box image (this was None before)
+    dialogue_box = pygame.image.load(dialogue_box_path).convert_alpha()
+
+    # place box at bottom with a small margin
+    BOX_MARGIN = 0
+    box_x = BOX_MARGIN
+    box_y = SCREEN_H - dialogue_box.get_height() - BOX_MARGIN
+
+    # build the cutscene text UI, tell it where to draw the box, and how wide text may be
+    gs.csui = CutsceneTextUI(
+        label=dialogue_label,
+        box_surf=dialogue_box,
+        box_pos=(box_x, box_y),
+        text_inset=(12, 10),  # padding inside box (x,y)
+        wrap_font_path=dialogue_font_path,  # for measuring wrap width
+        wrap_font_size=12,
+        max_text_width=dialogue_box.get_width() - 24,  # box width minus left/right inset
+        enable_wrap=True,  # set False if your label can't render \n
+    )
     # === REQUIRED DEFAULTS so later code doesn't AttributeError ===
     gs.b = None                   # current battle opponent (TrainerNPC or wild Pokemon)
     gs.battle_active = False
@@ -81,31 +106,47 @@ def run():
                 running = False
                 continue
 
-            if gs.modal_ui:  # modal gets first dibs
+            if gs.modal_ui:
                 gs.modal_ui.handle_event(e)
                 continue
 
             if gs.cutscene and not gs.cutscene.is_finished():
-                gs.cutscene.handle_input(e, now)
-            else:
-                if e.type == pygame.KEYDOWN:
-                    GL.player.on_keydown(e.key)
+                gs.cutscene.handle_event(gs, e)  # <- use handle_event
+                continue
+
+            if e.type == pygame.KEYDOWN:
+                GL.player.on_keydown(e.key)
+                if e.key == pygame.K_z or e.key == pygame.K_RETURN:  # your interact key(s)
+                    if (gs.GL.gameState == "overworld"
+                            and isinstance(gs.b, GL.NonTrainerNPC)
+                            and (gs.cutscene is None or gs.cutscene.is_finished())):
+                        try_talk(gs, gs.b)
 
         keys = pygame.key.get_pressed()
 
-        # update all entities on current map
-        for ent in [GL.player] + [e for e in GL.Entities if (e is not GL.player) and getattr(e, 'mapID', None) == GL.currMap]:
-            ent.update(keys, dt, now)
+        # update world only if not cutscene-locked
+        if not gs.flags.get("cutscene_lock", False):
+            for ent in [GL.player] + [e for e in GL.Entities
+                                      if (e is not GL.player) and getattr(e, 'mapID', None) == GL.currMap]:
+                ent.update(keys, dt, now)
 
-        # interaction checks
+        # interaction resolution (keep as you have)
         colCheck = GL.check_what_your_interacting(GL.player.rect, now)
         pair = GL.interactedWithNPC(now, GL.Entities)
         if pair is not None and gs.cutscene is None:
             gs.a, gs.b = pair
         elif pair is None and gs.cutscene is None:
-            # only clear when not in a cutscene
             gs.b = None
 
+        # tick cutscene
+        if gs.cutscene and not gs.cutscene.is_finished():
+            done = gs.cutscene.update(gs, dt_ms, now)  # <- use update()
+            if done:
+                gs.cutscene = None
+                # spoken marking should be inside the script tail; fallback safe guard:
+                # npc = getattr(done, "origin_npc", None)
+                # if npc and isinstance(npc, GL.NonTrainerNPC):
+                #     npc.spoken = True
         # wild encounter binding
         if isinstance(colCheck, pokemon.Pokemon):
             GL.gameState = "wild"
@@ -126,48 +167,21 @@ def run():
                 gs.b = gs.b.trainer
                 battle_scene.begin_trainer_battle()
 
-        # non-trainer NPC (placeholder)
-        if (
-                GL.gameState == "overworld"
-                and isinstance(gs.b, GL.NonTrainerNPC)
-                and not getattr(gs.b, "spoken", False)
-                and gs.cutscene is None  # <-- don't recreate every frame
-        ):
-            gs.cutscene = CutsceneManager.make(
-                gs,
-                dialogue_box_path,
-                dialogue_label,
-                gs.a,
-                script = gs.b.script,
-                min_wait_ms=400
-            )
-            gs.cutscene.gs = gs
-            gs.cutscene.start(now)
+        # draw / tick by state (your existing)
+        if gs.GL.gameState == "overworld":
+            run_overworld(gs)
+        elif gs.GL.gameState == "battle":
+            gs.battle_scene.trainer_battle_tick()
+        elif gs.GL.gameState == "wild":
+            gs.battle_scene.wild_battle_tick()
 
-        if gs.modal_ui:
-            gs.modal_ui.update(dt_ms)
-
-        # draw / tick by state
-        if GL.gameState == "overworld":
-            run_overworld(gs)  # draws world, no flip
-        elif GL.gameState == "battle":
-            gs.battle_scene.trainer_battle_tick()  # ensure this doesn't flip
-        elif GL.gameState == "wild":
-            gs.battle_scene.wild_battle_tick()  # ensure this doesn't flip
-
-        # draw cutscene ON TOP (no extra flip here)
+        # draw cutscene overlay
         if gs.cutscene and not gs.cutscene.is_finished():
-            gs.cutscene.update_and_draw(gs.screen, now, dt_ms)
-        else:
-            if gs.cutscene and gs.cutscene.is_finished():
-                gs.cutscene = None
-                if isinstance(gs.b, GL.NonTrainerNPC):
-                    gs.b.spoken = True
-                    gs.b = None
+            gs.cutscene.draw(gs, gs.screen)  # <- use draw()
 
-        # draw modal LAST so it's on top of everything
+        # modal last
         if gs.modal_ui:
             gs.modal_ui.draw(gs.screen)
 
-        # exactly ONE flip per frame
         pygame.display.flip()
+

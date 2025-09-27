@@ -63,7 +63,7 @@ class CutsceneManager:
 
     # ----- lifecycle -----
     def start(self, now_ms: int):
-        self.player.disable(); self.controls_disabled = True
+        self.controls_disabled = True
         # kick off the script
         self.script.start(self.gs)
 
@@ -155,7 +155,6 @@ class CutsceneManager:
     def _finish(self):
         self.finished = True
         if self.controls_disabled:
-            self.player.enable()
             self.controls_disabled = False
 
     def is_finished(self) -> bool:

@@ -189,6 +189,11 @@ class BattleScene:
         you = ui.user.party[0]
         foe = ui.opponent.party[0]
 
+        for pkmn in ui.user.party:
+            pkmn.recompute_effective_stats()
+        for pkmn in ui.opponent.party:
+            pkmn.recompute_effective_stats()
+
         if now_ms() < gs.next_ready_time:
             render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, pokemon)
             return

@@ -1,14 +1,17 @@
 from app.game.pokemon import Trainer, Pokemon
 from app.tools.cutscene_actions import (
-    Text as T, Wait, Run, Parallel, Sequence, PauseText, ResumeText, WaitForFlag, MoveNPC, TextDyn, NPCState
+    Text as T, Wait, Run, Parallel, Sequence, PauseText, ResumeText,
+    WaitForFlag, MoveNPC, TextDyn, NPCState, BlockPlayer, UnblockPlayer, _resolve_npc
 )
 from app.ui.ui_hooks import starterSquirtle, starterBulbasaur, starterCharmander
 from app.game.pkmnItems import *
-# tiny wrapper we defined earlier
+
+# --- helpers / wrappers -------------------------------------------------
+
 opposingPkmn = {
     "Charmander": starterSquirtle,
-    "Bulbasaur": starterCharmander,
-    "Squirtle": starterBulbasaur,
+    "Bulbasaur":  starterCharmander,
+    "Squirtle":   starterBulbasaur,
 }
 
 def _give_rival_mon(gs):
@@ -16,8 +19,6 @@ def _give_rival_mon(gs):
     mon = opposingPkmn.get(name)
     if mon is None:
         return
-    # if mon is a shared template, clone it before inserting
-    # from copy import deepcopy; mon = deepcopy(mon)
     gs.bnk.karam.party.insert(0, mon)
     gs.pokemon.recompute_stats(mon)
     if hasattr(mon, "apply_nature"):
@@ -25,10 +26,7 @@ def _give_rival_mon(gs):
 
 def _startScriptedBattle(gs, Opponent: Trainer | Pokemon):
     gs.mainUI.bind_trainers(gs.bnk.player, Opponent)
-    if hasattr(Opponent, "party"):
-        gs.GL.gameState = "battle"
-    else:
-        gs.GL.gameState = "wild"
+    gs.GL.gameState = "battle" if hasattr(Opponent, "party") else "wild"
 
     gs.flags["battle_result"] = None
     def _one_battle_result(res):
@@ -40,11 +38,20 @@ def _startScriptedBattle(gs, Opponent: Trainer | Pokemon):
     gs.battle_ui_state = "start"
 
 def give_supplies(gs):
-    basicSupplies = {pokeball: 5, potion: 5,revive: 5, maxRevive: 1}
+    basicSupplies = {pokeball: 20, potion: 10, revive: 10, maxRevive: 5}
     gs.bnk.player.bag.update(basicSupplies)
 
+def end_convo(gs, npc):
+    speaker = _resolve_npc(gs, npc)
+    speaker.spoken = True
+    print(speaker.spoken)
+# simple input lock actions (make sure your input loop respects gs.player_input_enabled)
+# --- the cutscene -------------------------------------------------------
 
 OakLabScript = [
+    # prevent retrigger & lock input
+    BlockPlayer(),
+
     T("Now, there are three Pokémon here."),
     Wait(400),
     T("The Pokémon are kept inside these Poké Balls."),
@@ -57,7 +64,8 @@ OakLabScript = [
 
     # Karam starts moving while Oak keeps talking
     Parallel([
-        MoveNPC("npc1", [(95, 170), (95, 60), (70,60)], speed=150, blocking=False),  # <- faster + non-blocking
+        NPCState("npc1", True),
+        MoveNPC("npc1", [(100, 170), (95, 60), (70, 60)], speed=200, blocking=True, ignore_tiles=True),
         Sequence([
             Wait(250),
             T("Hey, Gramps! No fair! What about me?"),
@@ -66,44 +74,60 @@ OakLabScript = [
 
     TextDyn(lambda gs: f"Be patient, {gs.bnk.karam.name}. You can have one too."),
 
+    # Starter choice UI
     PauseText(),
     Run(lambda gs: gs.ui.open_starter_pokemon_menu(
-    on_done=lambda mon: (
-        # add to party only if a choice was made
-        (gs.bnk.player.party.insert(0, mon),
-         gs.pokemon.recompute_stats(mon),
-         gs.set_flag("starter_chosen", mon.name)) if mon else gs.set_flag("starter_chosen", None)
-))),
+        on_done=lambda mon: (
+            (gs.bnk.player.party.insert(0, mon),
+             gs.pokemon.recompute_stats(mon),
+             gs.set_flag("starter_chosen", mon.name))
+            if mon else gs.set_flag("starter_chosen", None)
+        )
+    )),
     WaitForFlag("starter_chosen"),
     ResumeText(),
-    TextDyn(lambda gs: f"{gs.bnk.player.name} received a {gs.get_flag('starter_chosen')} from Professor Oak!"),
 
+    TextDyn(lambda gs: f"{gs.bnk.player.name} received a {gs.get_flag('starter_chosen')} from Professor Oak!"),
     Run(lambda gs: _give_rival_mon(gs)),
     TextDyn(lambda gs: f"I’ll take {gs.bnk.karam.party[0].name}, then!"),
     T("Very well. If a wild Pokémon appears, your Pokémon can battle it."),
     TextDyn(lambda gs: f"Wait, {gs.bnk.player.name}! Let’s check out our Pokémon! Come on, I’ll take you on."),
+
+    # Battle
     PauseText(),
     Run(lambda gs: _startScriptedBattle(gs, gs.bnk.karam)),
     WaitForFlag("battle_result"),
     ResumeText(),
-    TextDyn(lambda gs:
-    "WHAT!!! I LOST"
-    if gs.flags["battle_result"] == 'win'
-    else "HAHA of course I won"),
+
+    TextDyn(lambda gs: "WHAT!!! I LOST" if gs.flags["battle_result"] == 'win' else "HAHA of course I won"),
     Wait(400),
     T("Alright then before you two head off,"),
     Wait(400),
-    T("Heres a pokedex for you"),
-    Parallel([MoveNPC("npc1", [(95,60), (95,250)], 200, False),
-              Sequence([
-                  Wait(250),
-                  NPCState("npc1",False),
-                  T("Don't mind my grandson, He's just extra competitive"),
-                  TextDyn(lambda gs: f"Oh, and before you go {gs.bnk.player.name}, heres some supplies"),
-                  Run(lambda gs: give_supplies(gs)),
-                  TextDyn(lambda gs: "That should be, " + ", ".join(
-                  f"{item.name} x{qty}" for item, qty in gs.bnk.player.bag.items()
-                  ) or "nothing.")
-              ]),
+    T("Here’s a Pokédex for you."),
+
+    # Move Oak (npc1) down while talking; only disable after the walk completes
+    Parallel([
+        # Branch 1: movement; blocking so we know when it's done
+        MoveNPC("npc1", [(95, 60), (95, 250)], speed=200, blocking=True, ignore_tiles=True),
+
+        # Branch 2: dialog & rewards
+        Sequence([
+            Wait(250),
+            T("Don't mind my grandson, he's just extra competitive."),
+            TextDyn(lambda gs: f"Oh, and before you go, {gs.bnk.player.name}, here are some supplies."),
+            Run(lambda gs: give_supplies(gs)),
+            TextDyn(lambda gs: "That should be, " + ", ".join(
+                f"{item.name} x{qty}" for item, qty in gs.bnk.player.bag.items()
+            ) or "nothing."),
+            Run(lambda gs: end_convo(gs, 'Oak')),
+            UnblockPlayer(),
+        ]),
     ]),
+    # mark done & unlock control
+    NPCState("npc1", False),
+
+]
+
+OakLabXtra = [
+    T("Go on go out into the world and complete your dex")
 ]

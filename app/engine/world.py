@@ -11,7 +11,7 @@ from app.tools.characterCreator import Character, ALL_CHARACTERS
 from app.tools.characterCreator import build_anim_surfs, first_feet_collision
 from app.spriteRelated.sheetModifier import SpriteSheetModifier
 from app.game import roster as bnk, pokemon as pkmn
-from app.tools.cutsceneScripts import OakLabScript
+from app.tools.cutsceneScripts import OakLabScript, OakLabXtra
 
 # =============================================================================
 # Paths & constants
@@ -235,7 +235,8 @@ class Player(Character):
     def update(self, keys, dt, now_ms):
         vel = self.get_velocity(keys, dt, now_ms)
         moved = False
-
+        if not self._enabled:
+            return
         if vel.x:
             new = self.rect.copy()
             new.x = int(self.rect.x + vel.x * self.speed * dt)
@@ -315,7 +316,7 @@ npc1 = TrainerNPC(
     trainer=bnk.karam,
     battled=False,
     anim_surfs=build_anim_surfs(row_frames(2), Animations),
-    waypoints=[(100, 230)],
+    waypoints=[(100, 220)],
     anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
     mapID='OakLab',
     id="npc1",                      # <-- set an id you’ll use in scripts
@@ -325,15 +326,21 @@ npc1 = TrainerNPC(
 ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
                         waypoints=[(100, 30)  ],
                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
-                        mapID='OakLab',script=OakLabScript, name='Prof. Oak')
-
+                        mapID='OakLab',script=[], name='Prof. Oak',spoken=None, id="Oak")
 
 
 NPCs = [npc1, ProfOak]
 Entities = [player, npc1, ProfOak]
 ALL_CHARACTERS.add(player, npc1)
 
-
+SCRIPT_REGISTRY = {
+    "ProfOak": [
+        (lambda gs, npc: getattr(npc, "spoken", None) is None, OakLabScript),
+        (lambda gs, npc: True, OakLabXtra),  # default fallback
+    ],
+    # "Mom": [ ... ],
+    # "Gym1": [ ... ],
+}
 # =============================================================================
 # Map switching / interactions
 # =============================================================================
