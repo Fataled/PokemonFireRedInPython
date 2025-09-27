@@ -4,7 +4,6 @@ from .hpbar import draw_hp_fill
 
 # Render helpers split from the battle loop
 
-
 def renderHP(screen, ui, assets):
     if ui.user and ui.opponent:
         p0 = ui.user.party[0]

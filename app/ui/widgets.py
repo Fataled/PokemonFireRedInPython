@@ -12,22 +12,6 @@ _VALID_ANCHORS = {
 def mkfont(font_path: Optional[str], size: int) -> pygame.font.Font:
     return pygame.font.Font(font_path, size)
 
-
-def align(surf: pygame.Surface, container: pygame.Rect, where: str) -> pygame.Rect:
-    r = surf.get_rect()
-    return {
-        "topleft": r.copy().move(container.topleft),
-        "topright": r.copy().move(container.topright[0] - r.w, container.topright[1]),
-        "bottomleft": r.copy().move(container.bottomleft[0], container.bottomleft[1] - r.h),
-        "bottomright": r.copy().move(container.bottomright[0] - r.w, container.bottomright[1] - r.h),
-        "center": surf.get_rect(center=container.center),
-        "midleft": surf.get_rect(midleft=container.midleft),
-        "midright": surf.get_rect(midright=container.midright),
-        "midtop": surf.get_rect(midtop=container.midtop),
-        "midbottom": surf.get_rect(midbottom=container.midbottom),
-    }[where]
-
-
 def make_icon_label(icon_surf: pygame.Surface, text: str, font_path, size, color=(0,0,0), gap: int = 8, pad_y: int = 0) -> pygame.Surface:
     font = mkfont(font_path, size)
     text_surf = font.render(text, True, color)
@@ -281,7 +265,7 @@ class Button:
                 self._scale_cache[key] = scaled
             surf.blit(scaled, self.rect.topleft)
 
-    def set_text(self, text: Union[str, pygame.Surface], alignPos: str = "center", container: Optional[pygame.Rect] = None, margin: int = 0) -> None:
+    def set_text(self, text: Union[str, pygame.Surface], alignPos: str = "center", container: Optional[pygame.Rect] = None, margin: int = 0, offset: int = 0) -> None:
         self.text = text
         self.text_surf = text.convert_alpha() if isinstance(text, pygame.Surface) else self.font.render(str(text), True, self.text_color)
         anchor_source = container if container is not None else self.text_rect
@@ -289,6 +273,7 @@ class Button:
         pt = getattr(anchor_source, alignPos)
         if alignPos.endswith("left"): pt = (pt[0] + margin, pt[1])
         elif alignPos.endswith("right"): pt = (pt[0] - margin, pt[1])
+        pt = (pt[0] , pt[1] + offset)
         self.text_rect = self.text_surf.get_rect(**{alignPos: pt})
 
     def set_font(self, *, font_path: Optional[str] = None, size: Optional[int] = None) -> None:

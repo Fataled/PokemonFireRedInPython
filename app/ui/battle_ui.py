@@ -30,6 +30,12 @@ def _load_scaled_by(path: Path, factor, *, alpha=True):
     img = _load(path, alpha=alpha)
     return pygame.transform.scale_by(img, factor)
 
+partyslot0N = _load(_PNG_DIR / "PkMnSlot0N.png")
+partyslot0N = pygame.transform.scale(partyslot0N, (150, 150))
+partyslot0S = _load(_PNG_DIR / "PkMnSlot0S.png")
+partyslot0S = pygame.transform.scale(partyslot0S, (150, 150))
+
+
 arrowrightoldIG = _load(_UI_PNG / "_arrowPointerRight.png")
 arrow           = pygame.transform.scale(arrowrightoldIG, (20, 20))
 
@@ -332,35 +338,74 @@ class BattleUI:
         self._selectPkMnWidgets.clear()
         if not self.user:
             return
+
+        party = self.user.party
+        if not party:
+            return
+
+        # --- Active slot (index 0) ---
+        mon0 = party[0]
+        activePkMn = Button(
+            f"{mon0.nickname or mon0.name}",
+            (3, 15, 150, 150),
+            on_click=(lambda idx=0: idx),
+            bg=partyslot0N,
+            font_path="app/data/fonts/PKMN RBYGSC.ttf",
+            size=12,
+            hover_bg=partyslot0S
+        )
+        activePkMn.set_text(mon0.nickname or mon0.name, alignPos="midtop", container=activePkMn.rect, offset=30)
+        activeMonHP = Label(f"{mon0.stats['HP']}/{mon0.max_hp}",
+                            (55,115),font_path="app/data/fonts/PKMN RBYGSC.ttf",size=12)
+        activeMonLv = Label(f"Lv {mon0.level_from_xp()}",
+                            (75, 90), font_path=f"app/data/fonts/PKMN RBYGSC.ttf", size=14)
+        self._selectPkMnWidgets.append(activePkMn)
+        self._selectPkMnWidgets.append(activeMonHP)
+        self._selectPkMnWidgets.append(activeMonLv)
+
+        # --- Bench slots (indexes 1..5) ---
         x, y = 160, 25
-        for i, mon in enumerate(self.user.party):
+        # row = 0..4 for spacing, idx = original party index 1..min(5, len-1)
+        for row, idx in enumerate(range(1, min(6, len(party)))):
+            mon = party[idx]
+            y_row = y + row * 60
+
             btn = Button(
-                f"{mon.nickname if mon.nickname else mon.name}",
-                (x, y + i * 60, 235, 53),
-                on_click=(lambda idx=i: idx) ,
+                f"{mon.nickname or mon.name}",
+                (x, y_row, 235, 53),
+                on_click=(lambda idx=idx: idx),  # return original party index (1..5)
                 bg=selectImg,
                 font_path="app/data/fonts/PKMN RBYGSC.ttf",
                 size=12,
-                hover_bg= selectedImg
-                # return index on click
+                hover_bg=selectedImg
             )
-            hpLbL = Label(
+            btn.set_text(mon.nickname or mon.name, alignPos="midleft", container=btn.rect, margin=35)
+
+            hpLbl = Label(
                 f"{mon.stats['HP']}/{mon.max_hp}",
-                (x+145, (y+35) + i * 60),
-                font_path='app/data/fonts/PKMN RBYGSC.ttf',
-                size=12
-            )
-            lvLbL = Label(
-                f"Lv {mon.level_from_xp()}",
-            (x+55, (y+35) + i * 60),
+                (x + 145, y_row + 35),
                 font_path="app/data/fonts/PKMN RBYGSC.ttf",
                 size=12
             )
-            btn.set_text(mon.nickname if mon.nickname else mon.name, alignPos="midleft", container=btn.rect, margin=35)
-            self._selectPkMnWidgets.append(btn)
-            self._selectPkMnWidgets.append(hpLbL)
-            self._selectPkMnWidgets.append(lvLbL)
-        cancel = Button("", (285, 335, 112, 48), bg=CancelImg, on_click=lambda: 'cancel', font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg= CancelSelectedImg)
+            lvLbl = Label(
+                f"Lv {mon.level_from_xp()}",
+                (x + 55, y_row + 35),
+                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                size=12
+            )
+
+            self._selectPkMnWidgets.extend([btn, hpLbl, lvLbl])
+
+        # --- Cancel button ---
+        cancel = Button(
+            "",
+            (285, 335, 112, 48),
+            bg=CancelImg,
+            on_click=lambda: "cancel",
+            font_path="app/data/fonts/PKMN RBYGSC.ttf",
+            size=12,
+            hover_bg=CancelSelectedImg
+        )
         self._selectPkMnWidgets.append(cancel)
 
     def _rebuild_move_widgets(self) -> None:

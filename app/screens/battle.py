@@ -403,7 +403,7 @@ class BattleScene:
                 ui.user.swap_pokemon(idx, interactive=False)
                 # after any swap (both player & AI paths), before resuming:
                 ui.user.party[0].recompute_effective_stats()
-                ui.opponent.party[0].recompute_effective_stats()
+                ui.opponent.recompute_effective_stats()
                 ui.clearSelectPkMn(); ui.rebuild_move_widgets(); ui.sync_from_models()
                 GL.BG = GL.BATTLE_SURFACES[1]
                 self._pause('after_switch'); self._next_phase(); return
