@@ -6,7 +6,7 @@ from app.game.pokemon import createPokemon
 starterBulbasaur = createPokemon("Bulbasaur", [MOVES['Tackle'], MOVES['Growl']])
 starterCharmander = createPokemon("Charmander", [MOVES['Tackle'], MOVES['Growl']])
 starterSquirtle = createPokemon("Squirtle", [MOVES['Tackle'], MOVES['Growl']])
-starterBulbasaur.add_xp(5000)
+starterBulbasaur.add_xp(500)
 starterCharmander.add_xp(500)
 starterSquirtle.add_xp(500)
 

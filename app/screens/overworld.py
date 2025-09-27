@@ -83,6 +83,15 @@ def run_overworld(gs) -> None:
     ]
     to_draw = [GL.player] + visible_npcs
 
+    for PkMn in gs.bnk.player.party:
+        if PkMn is None:
+            continue
+        PkMn.sync_level()
+        PkMn.evolvePkMn()
+
+
+
+
     for ent in sorted(to_draw, key=lambda s: s.rect.bottom):
         view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))
 

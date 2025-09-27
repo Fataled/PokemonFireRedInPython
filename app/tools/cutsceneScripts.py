@@ -65,7 +65,7 @@ OakLabScript = [
     # Karam starts moving while Oak keeps talking
     Parallel([
         NPCState("npc1", True),
-        MoveNPC("npc1", [(100, 170), (95, 60), (70, 60)], speed=200, blocking=True, ignore_tiles=True),
+        MoveNPC("npc1", [(100, 170), (95, 60), (70, 60)], speed=200,end_face='right',blocking=True, ignore_tiles=True),
         Sequence([
             Wait(250),
             T("Hey, Gramps! No fair! What about me?"),
@@ -129,5 +129,5 @@ OakLabScript = [
 ]
 
 OakLabXtra = [
-    T("Go on go out into the world and complete your dex")
+    T("Go on go out into the world and complete your Pokedex")
 ]

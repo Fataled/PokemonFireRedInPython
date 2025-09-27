@@ -220,10 +220,13 @@ class MoveSet:
 # ---------- Pokemon ----------
 @dataclass(slots=True)
 class Pokemon:
+    # --- required (no defaults) must come first ---
     species: "Species"
     xp: int
     frontImg: pygame.Surface
     backImg: pygame.Surface
+
+    # --- optionals / defaults ---
     shiny: bool = False
     max_hp: int = 0
     moves: MoveSet = field(default_factory=MoveSet)
@@ -238,29 +241,34 @@ class Pokemon:
     statChanges: dict[str, int] = field(default_factory=lambda: StatChanges.copy())
     crit_stage: int = 0
 
+    # --- internal flags / snapshots (not in __init__) ---
+    _is_leveling: bool = field(default=False, init=False, repr=False, compare=False)
+    _is_level_syncing: bool = field(default=False, init=False, repr=False, compare=False)
+    _level_checked: int = field(default=0, init=False, repr=False, compare=False)
+
     def __post_init__(self):
-        if not self.base_stats:
-            self.base_stats = dict(self.species.stats())
-        # normalize keys
-        normalized: dict[str, int] = {}
-        for k, v in self.base_stats.items():
-            if k not in STAT_KEYS:
-                raise KeyError(f"Unknown stat '{k}'. Use one of {STAT_KEYS}.")
-            if not isinstance(v, int) or v < 0:
-                raise TypeError(f"Stat '{k}' must be a non-negative int")
-            normalized[k] = v
-        for k in STAT_KEYS:
-            normalized.setdefault(k, 0)
-        self.base_stats = normalized
+            if not self.base_stats:
+                self.base_stats = dict(self.species.stats())
+            # normalize keys
+            normalized: dict[str, int] = {}
+            for k, v in self.base_stats.items():
+                if k not in STAT_KEYS:
+                    raise KeyError(f"Unknown stat '{k}'. Use one of {STAT_KEYS}.")
+                if not isinstance(v, int) or v < 0:
+                    raise TypeError(f"Stat '{k}' must be a non-negative int")
+                normalized[k] = v
+            for k in STAT_KEYS:
+                normalized.setdefault(k, 0)
+            self.base_stats = normalized
 
-        if self.ability is None and getattr(self.species, "ability", None):
-            self.ability = self.species.ability
+            if self.ability is None and getattr(self.species, "ability", None):
+                self.ability = self.species.ability
 
-        # initialize computed stats
-        self.apply_nature()
-        self.effStats = self.stats.copy()
-        self.recompute_effective_stats()
-
+            # initialize computed stats
+            self.apply_nature()
+            self.effStats = self.stats.copy()
+            self.recompute_effective_stats()
+            self._level_checked = self.level_from_xp()
 
     @property
     def name(self):
@@ -296,25 +304,90 @@ class Pokemon:
 
         # --- level / learning loop now in the instance ---
 
-    def level_up(self, gain: int = 1, on_learn_move=None) -> None:
-        """
-        Levels this Pokémon (by XP steps of 100) and triggers learn checks
-        for each level crossed. Keeps your current XP-based curve.
-        If on_learn_move is provided, it's a callback:
-            (pokemon, new_move: PokemonMove, moves: MoveSet) -> int | None
-            return -1 to append (if room),
-                   0..3 to replace that index,
-                   None to skip learning
-        """
-        old_level = self.level_from_xp()
-        self.xp = min(self.xp + gain * 100, levelCap * 100)
+    def evolvePkMn(self):
+        ea = getattr(self.species, "evolves_at", None)
+        et = getattr(self.species, "evolves_to", None)
+        if ea is None or et is None:
+            return  # not eligible to evolve
+
+        if self.level_from_xp() < ea:
+            return  # not high enough level yet
+
+        # --- snapshot HP ratio before touching species/stats ---
+        old_max = getattr(self, "max_hp", 0) or None
+        old_hp = self.stats.get("HP") if getattr(self, "stats", None) else None
+        ratio = (old_hp / old_max) if (old_hp is not None and old_max) else 1.0
+
+        # --- swap species ---
+        new_species = POKEDEX[et]
+        self.species = new_species
+
+        # --- refresh base stats from species ---
+        try:
+            # if species.stats is a dict attribute:
+            if isinstance(getattr(new_species, "stats", None), dict):
+                self.base_stats = dict(new_species.stats)
+            else:
+                # if species.stats() is a method returning a dict/tuple:
+                self.base_stats = dict(new_species.stats())  # ok if callable
+        except Exception:
+            # fall back to whatever was there; better to not crash mid-battle
+            pass
+
+        # --- recompute full derived stats, including max_hp ---
+        # Order matters: base -> derived -> nature -> finalize derived again
         self.recompute_effective_stats()
         self.apply_nature()
         self.recompute_effective_stats()
 
-        new_level = self.level_from_xp()
-        for L in range(old_level + 1, new_level + 1):
-            self._try_learn_moves_at_level(L, on_learn_move=on_learn_move)
+        # --- restore HP proportionally to the new max ---
+        if old_max and (old_hp is not None):
+            # clamp ratio to [0,1] just in case
+            r = max(0.0, min(1.0, ratio))
+            # IMPORTANT: ensure max_hp is stored on self (some code keeps it in stats["HP"])
+            new_max = getattr(self, "max_hp", None) or int(self.stats.get("HP", 0))
+            self.max_hp = new_max
+            self.stats["HP"] = max(1, int(round(new_max * r)))
+
+        # --- swap sprites (respect shiny) ---
+        if self.shiny:
+            self.frontImg = new_species.shinyFront
+            self.backImg = new_species.shinyBack
+        else:
+            self.frontImg = new_species.frontImg
+            self.backImg = new_species.backImg
+
+    def sync_level(self, on_learn_move=None) -> None:
+        """
+        Detect crossed level thresholds since last sync; update stats; handle learns/evo.
+        Does NOT mutate XP or force levels—purely processes consequences of current XP.
+        """
+        # re-entrancy guard
+        if getattr(self, "_is_level_syncing", False):
+            return
+        self._is_level_syncing = True
+        try:
+            old_level = self._level_checked
+            new_level = self.level_from_xp()
+            if new_level <= old_level:
+                return  # nothing to do
+
+            # Recompute stats once after the level change is recognized
+            recompute_stats(self)
+            self.apply_nature()
+            self.recompute_effective_stats()
+
+            # Fire per-level events exactly once each
+            for L in range(old_level + 1, new_level + 1):
+                self._try_learn_moves_at_level(L, on_learn_move=on_learn_move)
+                if hasattr(self, "try_evolve_at_level"):
+                    self.try_evolve_at_level(L)
+
+
+            # Mark processed
+            self._level_checked = new_level
+        finally:
+            self._is_level_syncing = False
 
     def _default_learn_prompt(self, new_move: PokemonMove) -> Optional[int]:
         # Safe CLI fallback; replace with UI popup in your game
@@ -809,28 +882,6 @@ class Trainer:
                 self.swap_pokemon(i, False)
                 return self.party[0]
         return None
-
-    def evolvePkMn(self):
-        for p in self.party:
-            ea = getattr(p.species, "evolves_at", None)
-            et = getattr(p.species, "evolves_to", None)
-            if ea is None or et is None:
-                continue
-            if p.level_from_xp() >= ea:
-                old_max = getattr(p, "max_hp", 0) or None
-                old_hp = p.stats.get("HP", None) if getattr(p, "stats", None) else None
-                ratio = (old_hp / old_max) if (old_hp is not None and old_max) else 1.0
-                p.species = POKEDEX[et]
-                try:
-                    p.base_stats = dict(p.species.stats())
-                except Exception:
-                    pass
-                p.recompute_effective_stats()
-                if old_max and old_hp is not None:
-                    p.stats["HP"] = max(1, int(round(p.max_hp * max(0.0, min(1.0, ratio)))))
-                shiny = p.shiny
-                p.frontImg = POKEDEX[et].shinyFront if shiny else POKEDEX[et].frontImg
-                p.backImg  = POKEDEX[et].shinyBack  if shiny else POKEDEX[et].backImg
 
     def catchPkMn(self, pokemon: Pokemon, ballChosen: pkmnItems.Items) -> bool | None:
         from app.engine import world as Gl
