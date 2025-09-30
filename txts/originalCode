@@ -1,37 +1,19 @@
-    def startBattle(self):
-        turn = 0
-        Trainer.swap_pokemon(self.user)
-        currentPokemon = self.user.party[0]
-        num = random.randint(1, len(self.opponent.party))
-        Trainer.swap_pokemon(self.opponent, num)
-        chosen_pokemon = self.opponent.party[0]
-        print(f"{currentPokemon.name} and {chosen_pokemon.name} were chosen.")
-        while True:
-            did_party_die(self.user)
-            currentPokemon = self.user.party[0]
-            did_party_die(self.opponent)
-            chosen_pokemon = self.opponent.party[0]
-            if (not did_party_die(self.opponent)) and (not did_party_die(self.user)):
-                if turn % 2 == 0:
-                    choice = int(input("Attack: 1, PkMn:2, Bag:3, Run:4"))
-                    if choice == 1:
-                        atckchosen = pickAtck(currentPokemon)
-                        dmg = finalDamage(chosen_pokemon, currentPokemon, atckchosen)
-                        chosen_pokemon.HP = chosen_pokemon.HP - dmg
-                        turn += 1
-                        print(f"opponent's HP: {chosen_pokemon.HP}")
-                    if choice == 2:
-                        Trainer.swap_pokemon(self.user)
-                        currentPokemon = self.user.party[0]
-                        turn += 1
-                elif turn % 2 != 0:
-                    numofMoves = len(chosen_pokemon.moves) -1
-                    if numofMoves == 0:
-                        move = chosen_pokemon.moves[0]
+foe.stats["HP"] -= dmg
+                ui.sync_from_models()
+                if foe.stats["HP"] <= 0:
+                    foe.stats["HP"] = 0
+                    self._pause("after_ko")
+                    if not self.gs.pokemon.did_party_die(ui.opponent):
+                        ui.opponent.swap_pokemon(interactive=False)
+                        # after any swap (both player & AI paths), before resuming:
+                        ui.user.party[0].recompute_effective_stats()
+                        ui.opponent.party[0].recompute_effective_stats()
+                        ui.rebuild_party_widgets(); ui.rebuild_move_widgets(); ui.sync_from_models()
+                        self._pause("after_switch")
+                        gs.battle_ui_state = 'start'
                     else:
-                        move = chosen_pokemon.moves[random.randint(1, numofMoves)]
-                    print(f"opponent's move: {move.name}")
-                    currentPokemon.HP = currentPokemon.HP - finalDamage(chosen_pokemon, currentPokemon, move)
-                    turn += 1
-                    print(f"Your HP: {currentPokemon.HP}")
-
+                        self.end_battle("win")
+                    return
+                self._pause("after_hit")
+                self._next_phase()
+                return

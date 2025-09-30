@@ -31,6 +31,7 @@ def sprite_kwargs(dex: int):
 # ---- dataclass ----
 @dataclass(frozen=True)
 class Species:
+    dex: int
     name: str
     types: Tuple[str, ...]
     base_hp: int
@@ -78,7 +79,7 @@ def S(
     moves_hm: Tuple[PokemonMove, ...] = ()
 ) -> Species:
     return Species(
-        name, types, hp, atk, defe, spa, spd, spe, catch,
+        dex, name, types, hp, atk, defe, spa, spd, spe, catch,
         evolves_at=evolves_at, evolves_to=evolves_to, ability=ability,
         moves_lvl=moves_lvl or {},
         moves_tm=moves_tm,

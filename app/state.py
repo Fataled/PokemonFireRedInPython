@@ -14,7 +14,6 @@ class GameState:
     TRAINERS: Any
     playerFlags: Any
 
-
 # runtime flags
 battle_ui_state: str = "start"
 battle_active: bool = False
@@ -23,12 +22,10 @@ turn_phase: int = 0
 next_ready_time: int = 0
 turn: int = 0
 
-
 # NPC visibility cache
 visible_npc_ids: set[int] = field(default_factory=set)
 last_map: Optional[int] = None
 last_cam_chunk: Optional[Tuple[int,int]] = None
-
 
 # shared UI instance
 mainUI: Optional[Any] = None

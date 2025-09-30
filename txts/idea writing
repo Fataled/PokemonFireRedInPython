@@ -11,3 +11,6 @@ so if we do user.spe > opp.spe = user goes first and run this every then this co
 Make an effect for protect and set it tto true with can negate attacks then set to false yeah
 
 Loop thru the letters of the text to create an ainimation like effect
+
+Ok so we need to change how battling works for the 3rd time
+take both inputs then dmg is dealt based off speed, Then we can add priority ignore speed if priorty is available protect and other moves

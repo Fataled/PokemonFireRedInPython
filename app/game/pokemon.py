@@ -813,7 +813,9 @@ def _normalize_move(m: PokemonMove | LearnedMove) -> tuple[PokemonMove, Optional
         return m.move, m
     return m, None
 
-def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedMove) -> int:
+def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedMove | None) -> int:
+    if not isinstance(move, (PokemonMove | LearnedMove)):
+        return 0
     base_move, learned = _normalize_move(move)
 
     # --- PP guard (on learned move only) ---
@@ -878,11 +880,6 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedM
         learned.pp = max(0, learned.pp - 1)
 
     return max(1, floor(base_dmg * modifier))
-
-def ui_learn_callback(p: Pokemon, new_move: PokemonMove, ms: MoveSet) -> Optional[int]:
-    # Return -1 to append (if room), 0..3 to replace, or None to skip.
-    # Example: try to append, otherwise replace the first move.
-    return -1 if len(ms) < MoveSet.MAX else 0
 
 # ---------- Trainer ----------
 class Trainer:
