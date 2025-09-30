@@ -41,10 +41,14 @@ def give_supplies(gs):
     basicSupplies = {pokeball: 20, potion: 10, revive: 10, maxRevive: 5}
     gs.bnk.player.bag.update(basicSupplies)
 
-def end_convo(gs, npc):
-    speaker = _resolve_npc(gs, npc)
-    speaker.spoken = True
-    print(speaker.spoken)
+def setFlag(gs, name: str):
+    f = getattr(gs, "playerFlags", None)
+    if f is None:
+        gs.playerFlags = f = list
+    if isinstance(f, list):
+        f.append(name)
+
+
 # simple input lock actions (make sure your input loop respects gs.player_input_enabled)
 # --- the cutscene -------------------------------------------------------
 
@@ -84,6 +88,7 @@ OakLabScript = [
             if mon else gs.set_flag("starter_chosen", None)
         )
     )),
+    Run(lambda gs: setFlag(gs, "starterChosen")),
     WaitForFlag("starter_chosen"),
     ResumeText(),
 
@@ -119,7 +124,6 @@ OakLabScript = [
             TextDyn(lambda gs: "That should be, " + ", ".join(
                 f"{item.name} x{qty}" for item, qty in gs.bnk.player.bag.items()
             ) or "nothing."),
-            Run(lambda gs: end_convo(gs, 'Oak')),
             UnblockPlayer()
         ]),
     ]),

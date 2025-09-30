@@ -2,15 +2,22 @@
 from app.tools.cutsceneScripts import OakLabScript, OakLabXtra
 from app.tools.cutscene_actions import Sequence, Run
 # First matching predicate wins
+def checkFlags(gs, name: str) -> bool:
+    f = getattr(gs, "playerFlags", None)
+    if f is None:
+        return False
+    if isinstance(f, (set, list, tuple)):
+        return name in f
+    return bool(getattr(f, "name", None))
+
 SCRIPT_REGISTRY = {
     "Oak": [
         # main scene only if never spoken and player is in Oak's zone
-        (lambda gs, npc: getattr(npc, "spoken", None) is None
+        (lambda gs: (not checkFlags(gs, "starterChosen"))
                          and gs.GL.currMap == "OakLab",
          OakLabScript),
-
         # extra line while in zone (repeatable)
-        (lambda gs, npc: gs.GL.currMap == "OakLab",
+        (lambda gs: gs.GL.currMap == "OakLab",
          OakLabXtra),
     ],
 
@@ -27,9 +34,10 @@ def pick_script(gs, npc):
     key = getattr(npc, "id", None) or getattr(npc, "name", None)
     for pred, script in SCRIPT_REGISTRY.get(key, []):
         try:
-            if pred(gs, npc):
+            if pred(gs):
                 return script
-        except Exception:
+        except Exception as e:
+            print("couldn't get scipt", e)
             pass
     return []  # nothing to say
 
@@ -47,9 +55,7 @@ def try_talk(gs, npc):
 
     is_main = (script is OakLabScript)  # mark spoken only after main scene
     scene = Sequence([
-        *script,
-        Run(lambda gs, npc=npc, is_main=is_main:
-            setattr(npc, "spoken", True) if is_main else None),
+        *script
     ])
     scene.origin_npc = npc  # keeps a stable reference if you need it elsewhere
     gs.cutscene = scene

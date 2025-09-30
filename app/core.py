@@ -36,7 +36,7 @@ def run():
 
     gs = GameState(
         screen=screen, clock=clock,
-        GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS
+        GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS, playerFlags=[]
     )
     gs.battle_scene = BattleScene(gs)
 

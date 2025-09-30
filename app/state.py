@@ -12,6 +12,7 @@ class GameState:
     bnk: Any
     pkmnItems: Any
     TRAINERS: Any
+    playerFlags: Any
 
 
 # runtime flags

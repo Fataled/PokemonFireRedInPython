@@ -326,8 +326,7 @@ npc1 = TrainerNPC(
 ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
                         waypoints=[(100, 30)  ],
                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
-                        mapID='OakLab',script=[], name='Prof. Oak',spoken=None, id="Oak")
-
+                        mapID='OakLab',script=[], name='Prof. Oak', id="Oak")
 
 NPCs = [npc1, ProfOak]
 Entities = [player, npc1, ProfOak]
