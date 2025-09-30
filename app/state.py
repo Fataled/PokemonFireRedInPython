@@ -13,6 +13,7 @@ class GameState:
     pkmnItems: Any
     TRAINERS: Any
     playerFlags: Any
+    audio: Any
 
 # runtime flags
 battle_ui_state: str = "start"

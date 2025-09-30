@@ -67,6 +67,7 @@ class PokemonMove:
     power_points: int
     max_pp: int
     effect: Optional[str | StageEffect] = None
+    priority: int = 0
 
     def __post_init__(self):
         # Normalize type capitalization (e.g., "fire" -> "Fire")
@@ -78,8 +79,8 @@ class PokemonMove:
             if value < 0:
                 raise ValueError(f"{stat} must be non-negative")
 
-def M(name, typ, cat, bp, acc, pp, maxpp, eff=None):
-    return PokemonMove(name, typ, cat, bp, acc, pp, maxpp, eff)
+def M(name, typ, cat, bp, acc, pp, maxpp, eff=None, priority=0):
+    return PokemonMove(name, typ, cat, bp, acc, pp, maxpp, eff, priority)
 
 # =========
 # MOVES WIP
@@ -103,7 +104,7 @@ MOVES = {
     "Hyper Beam":    M("Hyper Beam", "Normal", "Physical", 150,  90, 5,  5,  "Recharge"),
     "Swift":         M("Swift", "Normal", "Special",   60, 100, 20, 20, "Never misses"),
     "Swords Dance":  M("Swords Dance", "Normal", "Status", 0, 100, 20, 20, SharpSelfAtkRaise),
-    "Counter":       M("Counter", "Fighting", "Physical", 0, 100, 20, 20, "Return 2x Normal/Fighting"),
+    "Counter":       M("Counter", "Fighting", "Physical", 0, 100, 20, 20, "Return 2x Normal/Fighting", -1),
     "Seismic Toss":  M("Seismic Toss", "Fighting", "Physical", 0, 100, 20, 20, "Damage = level"),
     "Razor Wind":    M("Razor Wind", "Normal", "Special", 80, 100, 10, 10, "Charge; hit next; high crit"),
     "Guillotine":    M("Guillotine", "Normal", "Physical", 0, 30, 5, 5, "OHKO 1.0"),
@@ -171,7 +172,7 @@ MOVES = {
     # --- Birds (Pidgey / Spearow lines) ---
     "Gust":          M("Gust", "Flying", "Special",       40, 100, 35, 35),
     "Sand Attack":   M("Sand Attack", "Normal", "Status", 0, 100, 15, 15, "Lower Acc 1"),
-    "Quick Attack":  M("Quick Attack", "Normal", "Physical", 40, 100, 30, 30, "Priority 1"),
+    "Quick Attack":  M("Quick Attack", "Normal", "Physical", 40, 100, 30, 30, "Priority 1", 1),
     "Whirlwind":     M("Whirlwind", "Normal", "Status",   0, 100, 20, 20, "Force switch / end wild"),
     "Wing Attack":   M("Wing Attack", "Flying", "Physical", 60, 100, 35, 35),
     "Agility":       M("Agility", "Psychic", "Status",    0, 100, 30, 30, "Raise Spe 2"),

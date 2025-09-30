@@ -273,23 +273,34 @@ class BattleScene:
                     return
 
     def dealDmg(self, playerMove, aiMove, gs, ui, GL, player: Pokemon, AI: Pokemon):
-        if gs.turn_order[0] == "menu":
+        playerPrio = playerMove.priority
+        aiPrio = aiMove.priority
+        if playerPrio > aiPrio:
             playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
             AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
             if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
                 AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
                 player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
-        else:
+        elif playerPrio < aiPrio:
             AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
             player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
             if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
                 playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
                 AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
+        else:
+            if gs.turn_order[0] == "menu":
+                playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
+                AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
+                if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
+                    AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
+                    player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
+            else:
+                AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
+                player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
+                if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
+                    playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
+                    AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
         self.endOfTurn(gs, ui, GL, player, AI)
-
-
-
-
 
     # ---- main loops ----
     def trainer_battle_tick(self):
@@ -373,7 +384,6 @@ class BattleScene:
             GL.BG = GL.BATTLE_SURFACES[1]
             foe = ui.opponent.party[0]
             render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, self.gs.pokemon)
-
 
             if foe.tick_status_start_of_turn():
                 ui.sync_from_models()

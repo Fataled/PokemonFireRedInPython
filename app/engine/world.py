@@ -96,7 +96,7 @@ world_Rect = pygame.Rect(0, 0, 0, 0)
 # State
 gameState = "overworld"
 currMap = MAP_IDS[0]
-
+track = 0
 # Cooldowns
 PORTAL_COOLDOWN_MS = 1000
 BATTLE_COOLDOWN_MS = 10_000
@@ -332,14 +332,6 @@ NPCs = [npc1, ProfOak]
 Entities = [player, npc1, ProfOak]
 ALL_CHARACTERS.add(player, npc1)
 
-SCRIPT_REGISTRY = {
-    "ProfOak": [
-        (lambda gs, npc: getattr(npc, "spoken", None) is None, OakLabScript),
-        (lambda gs, npc: True, OakLabXtra),  # default fallback
-    ],
-    # "Mom": [ ... ],
-    # "Gym1": [ ... ],
-}
 # =============================================================================
 # Map switching / interactions
 # =============================================================================
@@ -352,7 +344,7 @@ def teleport(entity: Character, xy):
 
 def switch_map(index: int, spawn_xy, now_ms: int):
     """Swap BG and collision grid safely."""
-    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time, prevMap, currMap
+    global BG, walkable, WORLD_W, WORLD_H, world_Rect, last_portal_time, prevMap, currMap, track
 
     # Load new collision
     walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_FILES[index])
@@ -373,6 +365,12 @@ def switch_map(index: int, spawn_xy, now_ms: int):
     # Debounce portals
     last_portal_time = now_ms
 
+    #song track
+    if currMap in TRACK_MAP:
+        track = TRACK_MAP[currMap]
+    else:
+        track = 0
+
     # Let the main loop handle flips
 
 
@@ -391,7 +389,11 @@ PORTAL_MAP = {
     8: (0, (102, 130)),       # back to PalletTown (alt)
     9: (4, (300, 30)),        # to HomeF1 (alt)
 }
-
+#Map Index, Track Index
+TRACK_MAP = {
+    "PalletTown": 0,
+    "OakLab": 1
+}
 
 def check_what_your_interacting(rect: pygame.Rect, now_ms: int) -> Optional[pkmn.Pokemon]:
     """Call this ONCE per frame, after movement. Returns a wild Pokémon or None."""

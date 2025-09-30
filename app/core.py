@@ -18,6 +18,7 @@ TRAINERS = get_trainers()
 from app.ui.ui_hooks import UIHooks
 from app.tools.dialogueChoser import try_talk
 from app.tools.cutscene_actions import CutsceneTextUI
+from .audio.audioHandler import AudioHandler
  # a single active modal at a time
 
 
@@ -36,7 +37,7 @@ def run():
 
     gs = GameState(
         screen=screen, clock=clock,
-        GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS, playerFlags=[]
+        GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS, playerFlags=[], audio=AudioHandler(),
     )
     gs.battle_scene = BattleScene(gs)
 
@@ -181,6 +182,8 @@ def run():
         # modal last
         if gs.modal_ui:
             gs.modal_ui.draw(gs.screen)
+
+
 
         pygame.display.flip()
 
