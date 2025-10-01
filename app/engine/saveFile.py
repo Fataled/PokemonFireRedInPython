@@ -135,8 +135,6 @@ def writeSave(path: str, data: dict) -> None:
         except Exception: pass
         raise
 
-
-
 def deserializeSave(data: dict[str, Any], registries) -> "GameState":
     # Build a fresh GameState from a factory
     gs_factory = registries["GameStateFactory"]
