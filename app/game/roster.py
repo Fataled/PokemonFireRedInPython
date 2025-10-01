@@ -61,7 +61,7 @@ allaineVaporeon.add_xp(10000)
 # ----------------------------------------------------------------------------
 player = pkmn.Trainer(
     "Ash",
-    [],
+    [rithvikGengar],
     [],
     None,
     TRAINERS.back(TRAINER_BACK_IDX["red"]),

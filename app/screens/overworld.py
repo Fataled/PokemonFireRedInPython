@@ -3,9 +3,6 @@ from typing import Tuple, Set
 
 __all__ = ["run_overworld", "refresh_npc_visibility", "cam_chunk"]
 
-from app.audio.audioHandler import AudioHandler
-
-
 def cam_chunk(rect: pygame.Rect, size: int = 128) -> Tuple[int, int]:
     """Coarse grid cell for quick culling."""
     return rect.x // size, rect.y // size
@@ -67,6 +64,7 @@ def run_overworld(gs) -> None:
     screen = gs.screen
     audio = gs.audio
 
+    GL.track = GL.currMap
     audio.playBGMusic(GL.track)
 
     cam = GL.camera_rect_centered_on(

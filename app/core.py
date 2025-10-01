@@ -172,8 +172,12 @@ def run():
             run_overworld(gs)
         elif gs.GL.gameState == "battle":
             gs.battle_scene.trainer_battle_tick()
+            gs.GL.track = "Battle"
+            gs.audio.playBGMusic(GL.track)
         elif gs.GL.gameState == "wild":
             gs.battle_scene.wild_battle_tick()
+            gs.GL.track = "Battle"
+            gs.audio.playBGMusic(GL.track)
 
         # draw cutscene overlay
         if gs.cutscene and not gs.cutscene.is_finished():

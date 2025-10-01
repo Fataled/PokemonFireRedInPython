@@ -4,7 +4,7 @@ from typing import Any
 
 import pygame
 
-from app.game.pokemon import Trainer, Pokemon
+from app.game.pokemon import Trainer, Pokemon, LearnedMove
 from app.ui.widgets import Label
 from ..config import PACE, now_ms
 from ..ui.battle_views import (
@@ -142,6 +142,8 @@ class BattleScene:
         ui.bind_trainers(gs.bnk.player, gs.b)
         gs.battle_active = False
         gs.battle_ui_state = "start"
+        GL.track = GL.currMap
+        gs.audio.playBGMusic(GL.track)
         gs.turn = 0
 
 
@@ -272,9 +274,9 @@ class BattleScene:
                     self._next_phase()
                     return
 
-    def dealDmg(self, playerMove, aiMove, gs, ui, GL, player: Pokemon, AI: Pokemon):
-        playerPrio = playerMove.priority
-        aiPrio = aiMove.priority
+    def dealDmg(self, playerMove: LearnedMove , aiMove: LearnedMove, gs, ui, GL, player: Pokemon, AI: Pokemon):
+        playerPrio = playerMove.move.priority
+        aiPrio = aiMove.move.priority
         if playerPrio > aiPrio:
             playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
             AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
@@ -376,6 +378,7 @@ class BattleScene:
                     return
                 else:
                     gs.playerChosenMove = lm
+                gs.playerChosenMove = lm
 
             self._next_phase()
             return
@@ -460,10 +463,10 @@ class BattleScene:
 
             elif choice == 2:
                 gs.battle_ui_state = 'party'
-                self.partySelect()
+                self.partySelect(GL, ui, gs)
             elif choice == 3:
                 gs.battle_ui_state = 'bag'
-                self.bagSelect()
+                self.bagSelect(GL, ui, gs)
             elif choice == 4:
                 self.end_battle('escape')
                 GL.last_wild_at = pygame.time.get_ticks()

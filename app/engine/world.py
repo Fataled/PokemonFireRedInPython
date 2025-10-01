@@ -11,7 +11,6 @@ from app.tools.characterCreator import Character, ALL_CHARACTERS
 from app.tools.characterCreator import build_anim_surfs, first_feet_collision
 from app.spriteRelated.sheetModifier import SpriteSheetModifier
 from app.game import roster as bnk, pokemon as pkmn
-from app.tools.cutsceneScripts import OakLabScript, OakLabXtra
 
 # =============================================================================
 # Paths & constants
@@ -96,7 +95,7 @@ world_Rect = pygame.Rect(0, 0, 0, 0)
 # State
 gameState = "overworld"
 currMap = MAP_IDS[0]
-track = 0
+track = currMap
 # Cooldowns
 PORTAL_COOLDOWN_MS = 1000
 BATTLE_COOLDOWN_MS = 10_000
@@ -366,11 +365,10 @@ def switch_map(index: int, spawn_xy, now_ms: int):
     last_portal_time = now_ms
 
     #song track
-    if currMap in TRACK_MAP:
-        track = TRACK_MAP[currMap]
-    else:
-        track = 0
-
+    try:
+        track = currMap
+    except KeyError:
+        pass
     # Let the main loop handle flips
 
 
