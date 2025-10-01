@@ -130,9 +130,8 @@ class BattleScene:
             GL.last_battle_at = now_ms()
             print("You blacked out!")
 
+        GL.BG = GL.Map_Link[GL.currMap]
         GL.gameState = "overworld"
-        if GL.prevMap is not None:
-            GL.BG = GL.prevMap
         GL.useCamera = True
         try:
             gs.a.enable()
@@ -274,8 +273,28 @@ class BattleScene:
                     self._next_phase()
                     return
 
+    def checkForKO(self, gs, ui):
+        if not self.gs.pokemon.did_party_die(ui.opponent):
+            ui.opponent.swap_pokemon(interactive=False)
+            # after any swap (both player & AI paths), before resuming:
+            ui.user.party[0].recompute_effective_stats()
+            ui.opponent.party[0].recompute_effective_stats()
+            ui.rebuild_party_widgets();
+            ui.rebuild_move_widgets();
+            ui.sync_from_models()
+            self._pause("after_switch")
+            gs.battle_ui_state = 'start'
+        else:
+            self.end_battle("win")
+        return
+
     def dealDmg(self, playerMove: LearnedMove , aiMove: LearnedMove, gs, ui, GL, player: Pokemon, AI: Pokemon):
-        playerPrio = playerMove.move.priority
+        if playerMove is None:
+            from app.game.pokemonMoves import MOVES
+            playerMove = MOVES['dud']
+            playerPrio = playerMove.priority
+        else:
+            playerPrio = playerMove.move.priority
         aiPrio = aiMove.move.priority
         if playerPrio > aiPrio:
             playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
@@ -283,12 +302,20 @@ class BattleScene:
             if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
                 AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
                 player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
+            elif self.gs.pokemon.did_party_die(ui.opponent):
+                ui.opponent.swap_pokemon(interactive=False)
+            else:
+                self.end_battle("win")
         elif playerPrio < aiPrio:
             AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
             player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
             if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
                 playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
                 AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
+            elif not self.gs.pokemon.did_party_die(ui.user):
+                ui.user.swap_pokemon(interactive=False)
+            else:
+                self.end_battle("loss")
         else:
             if gs.turn_order[0] == "menu":
                 playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
@@ -296,12 +323,20 @@ class BattleScene:
                 if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
                     AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
                     player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
+                elif not self.gs.pokemon.did_party_die(ui.opponent):
+                    ui.opponent.swap_pokemon(interactive=False)
+                else:
+                    self.end_battle("win")
             else:
                 AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
                 player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
                 if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
                     playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
                     AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
+                elif not self.gs.pokemon.did_party_die(ui.user):
+                    ui.user.swap_pokemon(interactive=False)
+                else:
+                    self.end_battle("loss")
         self.endOfTurn(gs, ui, GL, player, AI)
 
     # ---- main loops ----

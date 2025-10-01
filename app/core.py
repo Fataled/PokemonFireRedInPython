@@ -2,32 +2,35 @@ from pathlib import Path
 
 import pygame
 
-from .config import SCREEN_W, SCREEN_H, CAPTION, FPS
-from .state import GameState
-from .assets import load_all
-from .screens.overworld import run_overworld
-from .screens.battle import BattleScene
-
-# Imports of your original modules happen here, once
-from .engine import world as GL
-from .ui import battle_ui
-from .game import roster as bnk, pkmnItems, pokemon
 from app.spriteRelated.TrainerImgs import get_trainers
-from app.ui.widgets import AnimatedLabel
-TRAINERS = get_trainers()
-from app.ui.ui_hooks import UIHooks
-from app.tools.dialogueChoser import try_talk
 from app.tools.cutscene_actions import CutsceneTextUI
+from app.tools.dialogueChoser import try_talk
+from app.ui.ui_hooks import UIHooks
+from app.ui.widgets import AnimatedLabel
+from .assets import load_all
 from .audio.audioHandler import AudioHandler
+from .config import SCREEN_W, SCREEN_H, CAPTION, FPS
 from .engine import saveFile
- # a single active modal at a time
+from .engine import world as GL
+from .game import roster as bnk, pkmnItems, pokemon
+from .game.pkmnItems import ITEMS_BY_NAME
+from .game.pokeDex import POKEDEX
+from .game.pokemonMoves import MOVES
+from .screens.battle import BattleScene
+from .screens.overworld import run_overworld
+from .state import GameState
+from .ui import battle_ui
 
+# a single active modal at a time
+TRAINERS = get_trainers()
 
 def _dialogue_assets():
     base = Path(__file__).resolve().parent / "data" / "png_Files"
     box = str(base / "DiaglogueBox.png")  # keep as str because your manager takes a path
     font = str(Path(__file__).resolve().parent / "data" / "fonts" / "Pokemon Classic.ttf")
     return box, font
+
+savePath = Path("saves/slot1.json")
 
 
 def run():
@@ -36,12 +39,36 @@ def run():
     pygame.display.set_caption(CAPTION)
     clock = pygame.time.Clock()
 
-    gs = GameState(
-        screen=screen, clock=clock,
-        GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk, pkmnItems=pkmnItems, TRAINERS=TRAINERS, playerFlags=[], audio=AudioHandler(),
-    )
-    gs.battle_scene = BattleScene(gs)
+    def make_gs():
+        return GameState(
+            screen=screen, clock=clock,
+            GL=GL, GUI=battle_ui.BattleUI, pokemon=pokemon, bnk=bnk,
+            pkmnItems=pkmnItems, TRAINERS=TRAINERS, playerFlags=[], audio=AudioHandler(),
+        )
 
+    registries = {
+        "POKEDEX": POKEDEX,
+        "MOVES": MOVES,
+        "ITEMS": ITEMS_BY_NAME,
+        "PokemonClass": pokemon.Pokemon,
+        "GameStateFactory": make_gs,
+        # use the same key your deserializer expects (you used "afterLoadHook" earlier)
+        #"afterLoadHook": lambda gs: GL.on_after_load(),
+    }
+
+    gs = None
+    if savePath.is_file():
+        try:
+            gs = saveFile.loadSave(savePath, registries)# <-- capture the return!
+            if gs is None:
+                raise ValueError("loadSave returned None")
+        except Exception as e:
+            print("Load failed:", e)
+
+    if gs is None:
+        gs = make_gs()
+
+    gs.battle_scene = BattleScene(gs)
     gs.assets = load_all()
     gs.cutscene = None
     gs.flags = {}
@@ -125,6 +152,7 @@ def run():
                 if e.key == pygame.K_l:
                     saveFile.saveGame(gs)
 
+
         keys = pygame.key.get_pressed()
 
         # update world only if not cutscene-locked
@@ -146,7 +174,7 @@ def run():
             done = gs.cutscene.update(gs, dt_ms, now)  # <- use update()
             if done:
                 gs.cutscene = None
-                # spoken marking should be inside the script tail; fallback safe guard:
+                # spoken marking should be inside the script tail; fallback safeguard:
                 # npc = getattr(done, "origin_npc", None)
                 # if npc and isinstance(npc, GL.NonTrainerNPC):
                 #     npc.spoken = True

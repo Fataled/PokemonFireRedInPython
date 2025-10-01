@@ -285,6 +285,7 @@ MOVES.update({
 
     # --- Edge case when out of PP ---
     "Struggle":      M("Struggle", "Normal", "Physical",   50, 100, 1, 1, "Forced when no PP; Recoil 0.25"),
+    "dud": M("dud", "Normal", "Physical", 0, 0, 100, 100, "Duck"),
 })
 
 # ==============================

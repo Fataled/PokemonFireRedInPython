@@ -74,6 +74,7 @@ def run_overworld(gs) -> None:
     )
 
     refresh_npc_visibility(gs, cam)
+    GL.BG = GL.Map_Link[GL.currMap]
 
     view = pygame.Surface((cam.w, cam.h), pygame.SRCALPHA)
     view.blit(GL.BG, (0, 0), area=cam)
@@ -91,9 +92,6 @@ def run_overworld(gs) -> None:
             continue
         PkMn.sync_level()
         PkMn.evolvePkMn()
-
-
-
 
     for ent in sorted(to_draw, key=lambda s: s.rect.bottom):
         view.blit(ent.image, (ent.rect.x - cam.x, ent.rect.y - cam.y))

@@ -3,7 +3,7 @@ from app.tools.cutsceneScripts import OakLabScript, OakLabXtra
 from app.tools.cutscene_actions import Sequence, Run
 # First matching predicate wins
 def checkFlags(gs, name: str) -> bool:
-    f = getattr(gs, "playerFlags", None)
+    f = gs.playerFlags[name]
     if f is None:
         return False
     if isinstance(f, (set, list, tuple)):

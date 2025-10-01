@@ -3,7 +3,7 @@ import json, os , tempfile
 from pathlib import Path
 from typing import Any
 
-from app.game.pokemon import Pokemon
+import pygame
 
 
 def BagToDict(gs) -> dict:
@@ -47,21 +47,79 @@ def pokemon_to_dict(mon) -> dict[str, Any]:
         "is_shiny": bool(getattr(mon, "is_shiny", False)),
     }
 
+def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
+    """Recreate a Pokemon instance from saved data using registries."""
+    POKEDEX = registries["POKEDEX"]
+    MOVES = registries["MOVES"]
+    ITEMS = registries.get("ITEMS", {})
+
+    species_key = d["species"]
+    species = POKEDEX[species_key]  # -> Species object
+
+    # Create your Pokemon object. Adjust to your constructor.
+    # Common pattern: Pokemon(species, level, xp, ivs, evs, nature, ...)
+    mon = registries["PokemonClass"](
+        species=species,
+        xp=d.get("xp", 0),
+        ivs=d.get("ivs", {}),
+        nature=d.get("nature", None),
+        shiny=d.get("is_shiny", False),
+        nickname=d.get("nickname", None),
+    )
+    # Rebuild moves
+    moves_payload = d.get("moves", [])
+    new_moves = []
+    for m in moves_payload:
+        name = m.get("name")
+        base = MOVES.get(name)
+        if not base:
+            continue  # unknown move (data removed/renamed) -> skip
+        # If your move instances are copied from a base move:
+        move_inst = base.copy() if hasattr(base, "copy") else base.clone() if hasattr(base, "clone") else base.new_instance() if hasattr(base, "new_instance") else base
+        # Set PP if tracked per-instance
+        if hasattr(move_inst, "pp") and m.get("pp") is not None:
+            move_inst.pp = m["pp"]
+        if hasattr(move_inst, "pp_max") and m.get("pp_max") is not None:
+            move_inst.pp_max = m["pp_max"]
+        new_moves.append(move_inst)
+    if hasattr(mon, "set_moves"):
+        mon.set_moves(new_moves)
+    else:
+        mon.moves = new_moves  # fall back
+
+    # Held item
+    held = d.get("held_item")
+    if held and held in ITEMS:
+        mon.held_item = ITEMS[held]
+
+    # Recompute stats at the end (important after setting level/species/EV/IV)
+    if hasattr(mon, "recompute_effective_stats"):
+        mon.recompute_effective_stats()
+
+    # Status (optional)
+    if d.get("status") is not None:
+        setattr(mon, "status", d["status"])
+
+    return mon
+
 
 def serializeData(gs) -> dict[str, Any]:
     player_obj = getattr(getattr(gs, "bnk", None), "player", None)
     party_list = getattr(player_obj, "party", []) if player_obj is not None else []
+    player_xy = list(getattr(getattr(gs.GL,"player", None),"pos", None))
+    player_facing = (getattr(getattr(gs.GL,"player", None),"state", None))
+    mapID = getattr(getattr(gs, "GL", None), "currMap", None)
     data = {
-        "mapID": getattr(gs.GL, "mapID", None),
-        "player_xy": list(getattr(gs.GL, "player_xy", (0,0))),
-        "facing": getattr(gs.GL, "facing", "down"),
-        "playerFlags": sorted(list(getattr(gs, "playerFlags", set()))),
+        "mapID": mapID if mapID is not None else gs.GL.currMap,
+        "player_xy": player_xy if player_xy is not None else (0,0),
+        "facing": player_facing,
+        "playerFlags": list(getattr(gs, "playerFlags", list)),
         "party": [pokemon_to_dict(p) for p in party_list],
         "bag": BagToDict(gs),
     }
     return data
 
-def atomicWrite(path: str, data: dict) -> None:
+def writeSave(path: str, data: dict) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -77,5 +135,59 @@ def atomicWrite(path: str, data: dict) -> None:
         except Exception: pass
         raise
 
+
+
+def deserializeSave(data: dict[str, Any], registries) -> "GameState":
+    # Build a fresh GameState from a factory
+    gs_factory = registries["GameStateFactory"]
+    gs = gs_factory()
+
+    # Simple fields
+    gs.GL.currMap = data.get("mapID", None)
+    gs.playerFlags = set(data.get("playerFlags", []))
+    gs.GL.facing = data.get("facing", "down")
+    # Player position (no tuple() wrapping of setattr!)
+    if getattr(gs.GL, "player", None) is None:
+        # If your factory doesn’t attach a player, create/attach one here
+        player_factory = registries.get("PlayerFactory")
+        if player_factory:
+            gs.GL.player = player_factory()
+
+    # Player object: reconstruct from dict (don’t assign the raw dict!)
+    player_payload = data.get("player")
+    if player_payload is not None:
+        trainer_from_dict = registries.get("trainer_from_dict")
+        if callable(trainer_from_dict):
+            gs.bnk.player = trainer_from_dict(player_payload, registries)
+
+    # Party
+    party_payload = data.get("party", [])
+    pokemon_from_dict = registries.get("pokemon_from_dict") or registries.get("pokemon_from_dict".upper())
+    if callable(pokemon_from_dict):
+        party = [pokemon_from_dict(p, registries) for p in party_payload]
+        if getattr(gs.bnk, "player", None) is None:
+            # Create a player if we still don’t have one
+            player_factory = registries.get("PlayerFactory")
+            if player_factory:
+                gs.bnk.player = player_factory()
+        if getattr(gs.bnk, "player", None) is not None:
+            gs.bnk.player.party = party
+
+    gs.GL.player.state = data.get("facing", "down")
+
+    if getattr(gs.GL, "player", None) is not None:
+        pos_xy = data.get("player_xy", (0, 0))
+        # ensure it’s a 2-tuple of ints
+        px, py = pos_xy if isinstance(pos_xy, (list,tuple)) and len(pos_xy) == 2 else (0, 0)
+        savedLocation = pygame.Vector2(px, py)
+        gs.GL.teleport(gs.GL.player, savedLocation)
+
+    return gs
+
 def saveGame(gs, path: str = "saves/slot1.json") -> None:
-    atomicWrite(path, serializeData(gs))
+    writeSave(path, serializeData(gs))
+
+def loadSave(path: str | Path, registeries)-> Any:
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return deserializeSave(data, registeries)

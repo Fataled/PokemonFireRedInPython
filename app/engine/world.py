@@ -59,6 +59,8 @@ CSV_FILES = [
     CSV_DIR / "walkable_Your HouseF2_int.csv",
 ]
 
+
+
 # Tiles considered walkable/triggerable under the player's feet
 WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 TILE = 16
@@ -81,6 +83,7 @@ Animations = {
     "right": (9, 11),
 }
 
+
 # =============================================================================
 # Globals initialized after display is ready
 # =============================================================================
@@ -91,6 +94,7 @@ BATTLE_SURFACES: list[pygame.Surface] = []
 walkable: list[list[int]] = []
 WORLD_W = WORLD_H = 0
 world_Rect = pygame.Rect(0, 0, 0, 0)
+Map_Link = {}
 
 # State
 gameState = "overworld"
@@ -109,7 +113,6 @@ clock = pygame.time.Clock()
 # =============================================================================
 # Helpers
 # =============================================================================
-
 def _display_ready() -> bool:
     return pygame.display.get_init() and pygame.display.get_surface() is not None
 
@@ -190,7 +193,7 @@ def row_frames(i: int):
 def init_after_display():
     """Must be called after pygame display is set. Loads & converts big surfaces."""
     global BG, prevMap, WORLD_W, WORLD_H, world_Rect
-    global MAPS_SURFACES, BATTLE_SURFACES, walkable
+    global MAPS_SURFACES, BATTLE_SURFACES, walkable, Map_Link
 
     assert _display_ready(), "Call init_after_display() after setting the display mode."
 
@@ -198,10 +201,30 @@ def init_after_display():
     MAPS_SURFACES = [pygame.image.load(str(p)).convert() for p in MAP_FILES]
     BATTLE_SURFACES = [fit_surface(pygame.image.load(str(p)).convert(), 400, 400) for p in BATTLE_FILES]
 
+    # MapID to map
+    Map_Link = {
+        "PalletTown": MAPS_SURFACES[0],
+        "Route01": MAPS_SURFACES[1],
+        "PewterCity": MAPS_SURFACES[2],
+        "OakLab": MAPS_SURFACES[3],
+        "HomeF1": MAPS_SURFACES[4],
+        "HomeF2": MAPS_SURFACES[5],
+    }
+
+    # MapID to CSV
+    CSVfromMAPID = {
+        "PalletTown": CSV_FILES[0],
+        "Route01": CSV_FILES[1],
+        "PewterCity": CSV_FILES[2],
+        "OakLab": CSV_FILES[3],
+        "HomeF1": CSV_FILES[4],
+        "HomeF2": CSV_FILES[5]
+    }
+
     # Set initial map & collision
     BG = MAPS_SURFACES[0]
     prevMap = BG
-    walkable, WORLD_W, WORLD_H = load_collision_csv(CSV_FILES[0])
+    walkable, WORLD_W, WORLD_H = load_collision_csv(CSVfromMAPID[currMap])
     world_Rect = pygame.Rect(0, 0, WORLD_W, WORLD_H)
 
 
