@@ -1,0 +1,53 @@
+{
+  "mapID": null,
+  "player_xy": [
+    0,
+    0
+  ],
+  "facing": "down",
+  "playerFlags": [],
+  "party": [
+    {
+      "species": "Gengar",
+      "xp": 10000,
+      "ivs": {
+        "HP": 29,
+        "Atk": 0,
+        "Def": 27,
+        "SpA": 21,
+        "SpD": 9,
+        "Spe": 17
+      },
+      "nature": "Lonely",
+      "moves": [
+        {
+          "name": "Night Shade",
+          "pp": 15,
+          "pp_max": 15
+        },
+        {
+          "name": "Hyper Beam",
+          "pp": 5,
+          "pp_max": 5
+        },
+        {
+          "name": "Thunderbolt",
+          "pp": 15,
+          "pp_max": 15
+        },
+        {
+          "name": "Tackle",
+          "pp": 35,
+          "pp_max": 35
+        }
+      ],
+      "nickname": null,
+      "ot_name": null,
+      "ot_id": null,
+      "is_shiny": false,
+      "status": null,
+      "held_item": null
+    }
+  ],
+  "bag": {}
+}

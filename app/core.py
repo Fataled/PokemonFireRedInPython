@@ -19,6 +19,7 @@ from app.ui.ui_hooks import UIHooks
 from app.tools.dialogueChoser import try_talk
 from app.tools.cutscene_actions import CutsceneTextUI
 from .audio.audioHandler import AudioHandler
+from .engine import saveFile
  # a single active modal at a time
 
 
@@ -121,6 +122,8 @@ def run():
                             and isinstance(gs.b, GL.NonTrainerNPC)
                             and (gs.cutscene is None or gs.cutscene.is_finished())):
                         try_talk(gs, gs.b)
+                if e.key == pygame.K_l:
+                    saveFile.saveGame(gs)
 
         keys = pygame.key.get_pressed()
 

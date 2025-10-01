@@ -223,12 +223,11 @@ class Pokemon:
     # --- required (no defaults) must come first ---
     species: "Species"
     xp: int
-    frontImg: pygame.Surface
-    backImg: pygame.Surface
-
     # --- optionals / defaults ---
     shiny: bool = False
     max_hp: int = 0
+    frontImg: Optional[pygame.Surface] = None
+    backImg: Optional[pygame.Surface] = None
     moves: MoveSet = field(default_factory=MoveSet)
     base_stats: dict[str, int] = field(default_factory=dict)
     stats: dict[str, float] = field(default_factory=dict)
