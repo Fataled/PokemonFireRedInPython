@@ -5,7 +5,7 @@ from typing import Any
 import pygame
 
 from app.game.pokemon import Trainer, Pokemon, LearnedMove
-from app.ui.widgets import Label
+from app.ui.widgets import Label, AnimatedLabel
 from ..config import PACE, now_ms
 from ..ui.battle_views import (
     render_battle_frame, render_move_frame, render_item_frames
@@ -107,6 +107,18 @@ class BattleScene:
                 gs.screen.blit(gs.assets["pokeball"], (155 - i * 20, 50))
             pygame.display.flip()
         GL.BG = GL.BATTLE_SURFACES[1]
+
+    def relayBattleInfo(self, player, foe):
+        gs = self.gs
+        ui = gs.ui
+        GL = gs.GL
+
+        relayInfo = AnimatedLabel(gs.descriptorPlayer, 0,0, "app/data/fonts/PKMN RBYGSC.ttf", 12, (0,0,0), 40)
+        self._pause(700)
+        relayInfo.set_text(gs.descriptorAI)
+        self.endOfTurn(gs, ui, GL, player, foe)
+
+
 
     def end_battle(self, outcome: str):
         gs = self.gs; GL = gs.GL
@@ -279,8 +291,8 @@ class BattleScene:
             # after any swap (both player & AI paths), before resuming:
             ui.user.party[0].recompute_effective_stats()
             ui.opponent.party[0].recompute_effective_stats()
-            ui.rebuild_party_widgets();
-            ui.rebuild_move_widgets();
+            ui.rebuild_party_widgets()
+            ui.rebuild_move_widgets()
             ui.sync_from_models()
             self._pause("after_switch")
             gs.battle_ui_state = 'start'
@@ -289,6 +301,8 @@ class BattleScene:
         return
 
     def dealDmg(self, playerMove: LearnedMove , aiMove: LearnedMove, gs, ui, GL, player: Pokemon, AI: Pokemon):
+        gs.descriptorPlayer = ""
+        gs.descriptorAI = ""
         if playerMove is None:
             from app.game.pokemonMoves import MOVES
             playerMove = MOVES['dud']
@@ -297,20 +311,20 @@ class BattleScene:
             playerPrio = playerMove.move.priority
         aiPrio = aiMove.move.priority
         if playerPrio > aiPrio:
-            playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
+            playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
             AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
             if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
-                AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
+                AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
                 player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
             elif self.gs.pokemon.did_party_die(ui.opponent):
                 ui.opponent.swap_pokemon(interactive=False)
             else:
                 self.end_battle("win")
         elif playerPrio < aiPrio:
-            AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
+            AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
             player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
             if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
-                playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
+                playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
                 AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
             elif not self.gs.pokemon.did_party_die(ui.user):
                 ui.user.swap_pokemon(interactive=False)
@@ -318,26 +332,26 @@ class BattleScene:
                 self.end_battle("loss")
         else:
             if gs.turn_order[0] == "menu":
-                playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
+                playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
                 AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
                 if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
-                    AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
+                    AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
                     player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
                 elif not self.gs.pokemon.did_party_die(ui.opponent):
                     ui.opponent.swap_pokemon(interactive=False)
                 else:
                     self.end_battle("win")
             else:
-                AIsDmg = self.gs.pokemon.finalDamage(AI, player, aiMove)
+                AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
                 player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
                 if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
-                    playersDmg = self.gs.pokemon.finalDamage(player, AI, playerMove)
+                    playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
                     AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
                 elif not self.gs.pokemon.did_party_die(ui.user):
                     ui.user.swap_pokemon(interactive=False)
                 else:
                     self.end_battle("loss")
-        self.endOfTurn(gs, ui, GL, player, AI)
+        self._next_phase()
 
     # ---- main loops ----
     def trainer_battle_tick(self):
@@ -360,13 +374,13 @@ class BattleScene:
             p_spe, o_spe = you.effStats['Spe'], foe.effStats['Spe']
             if p_spe > o_spe:
                 gs.turn_order = ("menu","AI turn")
-                gs.turn_order += ("duel",)
+                gs.turn_order += ("duel","display")
             elif p_spe < o_spe:
                 gs.turn_order = ("AI turn","menu")
-                gs.turn_order += ("duel",)
+                gs.turn_order += ("duel","display")
             else:
                 gs.turn_order = (random.choice((("menu","AI turn"),("AI turn","menu"))))
-                gs.turn_order += ("duel",)
+                gs.turn_order += ("duel","display")
             gs.turn_phase = 0
             gs.battle_ui_state = gs.turn_order[0]
             ui.rebuild_move_widgets()
@@ -448,6 +462,10 @@ class BattleScene:
 
         if gs.battle_ui_state == "duel":
             self.dealDmg(gs.playerChosenMove, gs.AIChosenMove, gs, ui, GL ,you, foe)
+            return
+
+        if gs.battle_ui_state == "display":
+            self.relayBattleInfo(you, foe)
             return
 
         return

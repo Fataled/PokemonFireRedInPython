@@ -762,13 +762,20 @@ def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
         return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
     return 1.0
 
-def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float:
+def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float | str:
     chart = chart or type_chart
     row = chart.get(move.type, {})
     mult = 1.0
+    rating = ""
     for def_type in target.species.types:
         mult *= row.get(def_type, 1.0)
-    return mult
+        if mult > 1.0:
+            rating = "super effective"
+        elif mult < 1.0:
+            rating = "not very effective"
+        else:
+            rating = ""
+    return mult, rating
 
 def _compute_hit(move: PokemonMove, attacker: Pokemon, target: Pokemon) -> bool:
     # Moves with 0 accuracy are treated as "always hit" here
@@ -812,7 +819,7 @@ def _normalize_move(m: PokemonMove | LearnedMove) -> tuple[PokemonMove, Optional
         return m.move, m
     return m, None
 
-def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedMove | None) -> int:
+def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedMove | None) -> int |str:
     if not isinstance(move, (PokemonMove | LearnedMove)):
         return 0
     base_move, learned = _normalize_move(move)
@@ -844,7 +851,7 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedM
 
     rand = random.randint(85, 100) / 100.0
     stab = stab_power(base_move, attacker)
-    type_mult = effectiveness(base_move, target)
+    type_mult, rating = effectiveness(base_move, target)
     crit_mult = _crit_multiplier(attacker, base_move)
 
     modifier = rand * stab * type_mult * crit_mult
@@ -878,7 +885,7 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedM
     if learned is not None:
         learned.pp = max(0, learned.pp - 1)
 
-    return max(1, floor(base_dmg * modifier))
+    return max(1, floor(base_dmg * modifier)), f"{attacker.name} used {move.name} it was {rating}"
 
 # ---------- Trainer ----------
 class Trainer:

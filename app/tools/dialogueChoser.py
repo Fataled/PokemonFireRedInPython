@@ -1,6 +1,6 @@
 # app/scripts/dialogue.py
 from app.tools.cutsceneScripts import OakLabScript, OakLabXtra
-from app.tools.cutscene_actions import Sequence, Run
+from app.tools.cutscene_actions import Sequence
 # First matching predicate wins
 def checkFlags(gs, name: str) -> bool:
     f = gs.playerFlags[name]
