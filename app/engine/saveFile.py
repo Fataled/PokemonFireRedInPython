@@ -44,7 +44,7 @@ def pokemon_to_dict(mon) -> dict[str, Any]:
         "nature": getattr(mon, "nature", None),
         "moves": moves_payload,
         "nickname": getattr(mon, "nickname", None),
-        "is_shiny": bool(getattr(mon, "is_shiny", False)),
+        "is_shiny": bool(getattr(mon, "shiny", False)),
     }
 
 def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
@@ -63,7 +63,7 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
         xp=d.get("xp", 0),
         ivs=d.get("ivs", {}),
         nature=d.get("nature", None),
-        shiny=d.get("is_shiny", False),
+        shiny=d.get("shiny", False),
         nickname=d.get("nickname", None),
     )
     # Rebuild moves
@@ -99,6 +99,13 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
     # Status (optional)
     if d.get("status") is not None:
         setattr(mon, "status", d["status"])
+
+    if d.get("shiny"):
+        mon.backImg = mon.species.shinyBack
+        mon.frontImg = mon.species.shinyFront
+    else:
+        mon.backImg = mon.species.backImg
+        mon.frontImg = mon.species.frontImg
 
     return mon
 

@@ -102,6 +102,7 @@ def run():
         max_text_width=dialogue_box.get_width() - 24,  # box width minus left/right inset
         enable_wrap=True,  # set False if your label can't render \n
     )
+
     # === REQUIRED DEFAULTS so later code doesn't AttributeError ===
     gs.b = None                   # current battle opponent (TrainerNPC or wild Pokemon)
     gs.battle_active = False
