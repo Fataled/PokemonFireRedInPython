@@ -124,7 +124,7 @@ class BattleScene:
             "",
             16,  # x (pad from edge)
             gs.screen.get_height() - 64,  # y (bottom box area; adjust to your UI)
-            "app/data/fonts/PKMN RBYGSC.ttf",
+            "data/fonts/PKMN RBYGSC.ttf",
             12,
             (0, 0, 0),
             40
@@ -173,7 +173,7 @@ class BattleScene:
                 else:
                     # fallback: render immediate text (no animation)
                     try:
-                        font = pygame.font.Font("app/data/fonts/PKMN RBYGSC.ttf", 12)
+                        font = pygame.font.Font("data/fonts/PKMN RBYGSC.ttf", 12)
                         surf = font.render(text or "", True, (0, 0, 0))
                         screen.blit(surf, (16, gs.screen.get_height() - 64))
                     except Exception:
@@ -270,7 +270,7 @@ class BattleScene:
                 if e.type == pygame.QUIT: return None
                 if e.type == pygame.KEYDOWN and e.key == pygame.K_q:
                     return 'cancel'
-            idx = render_move_frame(gs.screen, GL.BG, gs.mainUI, events, gs.assets, gs.pokemon)
+            idx = render_move_frame(gs.screen, GL.BG, gs.mainUI, events, gs.assets)
             if idx is not None: return idx
 
     def wait_for_item_pick(self):
@@ -306,7 +306,10 @@ class BattleScene:
             ui.user.swap_pokemon(idx, interactive=False)
             # after any swap (both player & AI paths), before resuming:
             ui.user.party[0].recompute_effective_stats()
-            ui.opponent.party[0].recompute_effective_stats()
+            if isinstance(ui.opponent, Trainer):
+                ui.opponent.party[0].recompute_effective_stats()
+            else:
+                ui.opponent.recompute_effective_stats()
             ui.clearSelectPkMn()
             ui.rebuild_move_widgets()
             ui.sync_from_models()
@@ -706,6 +709,7 @@ class BattleScene:
             gs.turn_order += ("duel", "display")  # <-- add display phase for message showcase
             gs.turn_phase = 0
             gs.battle_ui_state = gs.turn_order[0]
+            ui.rebuild_move_widgets()
             self._pause("between_turns")
             return
 
@@ -796,7 +800,7 @@ class IntroUI:
         opponent_entity: anything that has .trainer with a .name (your NPC, etc.)
         """
         self.b = opponent_entity
-        font = "app/data/fonts/PKMN RBYGSC.ttf"
+        font = "data/fonts/PKMN RBYGSC.ttf"
         # multi-line label example
         self.opponentName = Label(f'{self.b.name if Trainer else self.b.name()} wants\nto fight', (20, 310),
                                   size=24, color=(0, 0, 0), font_path=font)

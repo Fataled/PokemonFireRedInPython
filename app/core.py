@@ -25,9 +25,9 @@ from .ui import battle_ui
 TRAINERS = get_trainers()
 
 def _dialogue_assets():
-    base = Path(__file__).resolve().parent / "data" / "png_Files"
+    base = Path("data/png_Files")
     box = str(base / "DiaglogueBox.png")  # keep as str because your manager takes a path
-    font = str(Path(__file__).resolve().parent / "data" / "fonts" / "Pokemon Classic.ttf")
+    font = str(Path("data/fonts/Pokemon Classic.ttf"))
     return box, font
 
 savePath = Path("saves/slot1.json")
@@ -154,6 +154,11 @@ def run():
                     saveFile.saveGame(gs)
                 if e.key == pygame.K_m:
                     pygame.mixer.music.set_volume(0.01)
+                if e.key == pygame.K_ESCAPE and gs.GL.gameState == "overworld":
+                    gs.GL.pauseGame(gs)
+
+
+
 
 
 

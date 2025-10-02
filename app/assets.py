@@ -27,7 +27,7 @@ import pygame
 # ————————————————————————————————————————————
 _SEARCH_ROOTS: Tuple[str, ...] = (
     "png_Files",               # current project root style
-    "app/data/png_Files",     # legacy path used in older files
+    "data/png_Files",     # legacy path used in older files
 )
 
 # Optional subfolders we know about

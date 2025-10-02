@@ -2,7 +2,7 @@ import pygame
 from typing import Tuple, Optional, Union
 
 # ==== Big-frame helpers for the ColorPkMn sheet ====
-SHEET_PATH = "app/data/png_Files/ColorPkMn.png"
+SHEET_PATH = "data/png_Files/ColorPkMn.png"
 FRAME_W = FRAME_H = 65
 BAR_H = 35
 COLUMNS = 30  # sheet is 1950px wide → 1950/65 = 30

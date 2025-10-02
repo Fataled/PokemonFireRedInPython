@@ -15,8 +15,7 @@ from app.game import roster as bnk, pokemon as pkmn
 # =============================================================================
 # Paths & constants
 # =============================================================================
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = (BASE_DIR / "../data").resolve()
+DATA_DIR = Path("data").resolve()
 PNG_DIR = DATA_DIR / "png_Files"
 CSV_DIR = DATA_DIR / "csv_Files"
 
@@ -100,6 +99,7 @@ Map_Link = {}
 gameState = "overworld"
 currMap = MAP_IDS[0]
 track = currMap
+paused = False
 # Cooldowns
 PORTAL_COOLDOWN_MS = 1000
 BATTLE_COOLDOWN_MS = 10_000
@@ -119,6 +119,12 @@ def _display_ready() -> bool:
 
 def fit_surface(surf: pygame.Surface, w: int, h: int) -> pygame.Surface:
     return pygame.transform.scale(surf, (w, h))
+
+def pauseGame(gs):
+    global paused
+    overlay = pygame.Surface(gs.screen.get_size(), pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 250))
+    gs.screen.blit(overlay, (0, 0))
 
 
 def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
@@ -151,7 +157,6 @@ def feet_tiles_ok(rect: pygame.Rect) -> bool:
         if walkable[ty][tx] not in WALK_OK_VALUES:
             return False
     return True
-
 
 # =============================================================================
 # Sprite sheet helpers

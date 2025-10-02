@@ -2,6 +2,7 @@
 import json, os , tempfile
 from pathlib import Path
 from typing import Any
+from app.game.pokemon import LearnedMove
 
 import pygame
 
@@ -36,6 +37,7 @@ def pokemon_to_dict(mon) -> dict[str, Any]:
             "pp": getattr(mv, "pp", None),
             "pp_max": getattr(mv, "max_pp", None),
         })
+        print(f"{moves_payload} lets see")
 
     return {
         "species": getattr(mon.species, "name", None) or getattr(mon, "species_name", None),
@@ -81,11 +83,12 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
             move_inst.pp = m["pp"]
         if hasattr(move_inst, "pp_max") and m.get("pp_max") is not None:
             move_inst.pp_max = m["pp_max"]
-        new_moves.append(move_inst)
+        new_moves.append(LearnedMove.from_move(move_inst))
     if hasattr(mon, "set_moves"):
         mon.set_moves(new_moves)
     else:
-        mon.moves = new_moves  # fall back
+        mon.moves = new_moves
+    print(new_moves)# fall back
 
     # Held item
     held = d.get("held_item")

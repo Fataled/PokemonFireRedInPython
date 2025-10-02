@@ -755,7 +755,7 @@ class BattleUI:
 
             btn = Button(
                 text, (x, y, btn_w, btn_h),
-                font_path="../app/data/fonts/PKMN RBYGSC.ttf",
+                font_path="data/fonts/PKMN RBYGSC.ttf",
                 size=12,
                 on_click=(lambda idx=i: idx),
                 on_hover=(lambda idx=i: self._preview_type(idx)),

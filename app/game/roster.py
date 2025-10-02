@@ -17,9 +17,9 @@ TRAINERS = get_trainers()
 # ----------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = (BASE_DIR / "../data").resolve()
-PNG_DIR = DATA_DIR / "png_Files"
+PNG_DIR =  "png_Files"
 
-_player_png_path = PNG_DIR / "playerbattleStart.png"
+_player_png_path = f"data/{PNG_DIR}/playerbattleStart.png"
 playerPNG = pygame.image.load(str(_player_png_path))
 PLAYER_BATTLE_START = pygame.transform.scale(playerPNG, (180, 180))
 PLAYER_BATTLE_START.set_colorkey((255, 0, 0))

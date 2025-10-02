@@ -10,13 +10,11 @@ import pygame
 from app.game.pokemon import Pokemon, Trainer
 from .widgets import Label, Button
 
-# Base folders resolved from this file's location
-_UI_DIR   = Path(__file__).resolve().parent          # app/ui
-_APP_DIR  = _UI_DIR.parent                            # app
-_DATA_DIR = _APP_DIR / "data"                         # app/data
-_PNG_DIR  = _DATA_DIR / "png_Files"                   # app/data/png_Files
-_UI_PNG   = _PNG_DIR / "ui_files"                     # app/data/png_Files/ui_files
-_FONTS    = _DATA_DIR / "fonts"                       # app/data/fonts
+# Base folders resolved from this file's location                           # app
+_DATA_DIR = Path("data").resolve()                         # data
+_PNG_DIR  = _DATA_DIR / "png_Files"                   # data/png_Files
+_UI_PNG   = _PNG_DIR / "ui_files"                     # data/png_Files/ui_files
+_FONTS    = _DATA_DIR / "fonts"                       # data/fonts
 
 def _load(path: Path, *, alpha=True):
     surf = pygame.image.load(str(path))
@@ -74,7 +72,7 @@ class BattleUI:
         self._item_page = 0
 
         # HUD labels (start as placeholders; filled after bind)
-        font = "app/data/fonts/PKMN RBYGSC.ttf"  # or None for system font
+        font = "data/fonts/PKMN RBYGSC.ttf"  # or None for system font
         self.opponentPKMNName = Label('?', (29, 26), font_path=font, size=14, color=(0, 0, 0))
         self.opponentPKMNLV   = Label('Lv?', (140, 26), font_path=font, size=14, color=(0, 0, 0))
         self.PKMNName         = Label('?', (219, 225), font_path=font, size=14, color=(0, 0, 0))
@@ -93,24 +91,24 @@ class BattleUI:
                             hover_mode="continuous", on_leave=lambda: self.Fight.set_text(""), hover_bg=None)
 
         self.PkMn = Button('', (200, 350, 90, 30),
-                           font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda: 2, bg=None,
+                           font_path="data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda: 2, bg=None,
                            on_hover=lambda: self.PkMn.set_text(arrow, alignPos="midleft", container=self.PkMn.rect, margin=0),
                            hover_mode="continuous", on_leave=lambda: self.PkMn.set_text(""), hover_bg=None)
 
         self.Bag = Button('', (300, 310, 90, 30),
-                          font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 3, bg=None,
+                          font_path="data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 3, bg=None,
                           on_hover=lambda: self.Bag.set_text(arrow, alignPos="midleft", container=self.Bag.rect, margin=0),
                           hover_mode="continuous", on_leave=lambda: self.Bag.set_text(""), hover_bg=None)
 
         self.Run = Button('', (300, 350, 90, 30),
-                          font_path="app/data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 4, bg=None,
+                          font_path="data/fonts/PKMN RBYGSC.ttf", size=16, on_click=lambda : 4, bg=None,
                           on_hover=lambda: self.Run.set_text(arrow, alignPos="midleft", container=self.Run.rect, margin=0),
                           hover_mode="continuous", on_leave=lambda: self.Run.set_text(""), hover_bg=None)
 
-        self.pp = Label("PP         /", (280, 322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
-        self.moveType = Label('', (320,362), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
-        self.movePP = Label('', (310,322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
-        self.moveMaxPP = Label('', (360,322), font_path="app/data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+        self.pp = Label("PP         /", (280, 322), font_path="data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.moveType = Label('', (320,362), font_path="data/fonts/PKMN RBYGSC.ttf", size=12, color=(0, 0, 0))
+        self.movePP = Label('', (310,322), font_path="data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
+        self.moveMaxPP = Label('', (360,322), font_path="data/fonts/PKMN RBYGSC.ttf", size=10, color=(0, 0, 0))
 
         self._battleWidgets: List[Union[Button, Label]] = [
             self.opponentPKMNName, self.opponentPKMNLV,
@@ -294,19 +292,19 @@ class BattleUI:
                 (x, y + i * row_h, 270, 25),
                 on_click=(lambda it=item: it),  # return the item object
                 bg=None,
-                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                font_path="data/fonts/PKMN RBYGSC.ttf",
                 size=14
             )
             lbl = Label(f"x{qty}",
                         (300,90 + i * row_h),
-                        font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                        font_path="data/fonts/PKMN RBYGSC.ttf",
                         size=12
                         )
             self._itemWidgets.append(btn)
             self._itemWidgets.append(lbl)
 
         cancel = Button("", (285, 335, 112, 48), bg=CancelImg, on_click=lambda: 'cancel',
-                        font_path="app/data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg=CancelSelectedImg)
+                        font_path="data/fonts/PKMN RBYGSC.ttf", size=12, hover_bg=CancelSelectedImg)
         self._itemWidgets.append(cancel)
         # --- Nav buttons + page indicator ---
         # positions under the list
@@ -350,15 +348,15 @@ class BattleUI:
             (3, 15, 150, 150),
             on_click=(lambda idx=0: idx),
             bg=partyslot0N,
-            font_path="app/data/fonts/PKMN RBYGSC.ttf",
+            font_path="data/fonts/PKMN RBYGSC.ttf",
             size=12,
             hover_bg=partyslot0S
         )
         activePkMn.set_text(mon0.nickname or mon0.name, alignPos="midtop", container=activePkMn.rect, offset=30)
         activeMonHP = Label(f"{mon0.stats['HP']}/{mon0.max_hp}",
-                            (55,115),font_path="app/data/fonts/PKMN RBYGSC.ttf",size=12)
+                            (55,115),font_path="data/fonts/PKMN RBYGSC.ttf",size=12)
         activeMonLv = Label(f"Lv {mon0.level_from_xp()}",
-                            (75, 90), font_path=f"app/data/fonts/PKMN RBYGSC.ttf", size=14)
+                            (75, 90), font_path=f"data/fonts/PKMN RBYGSC.ttf", size=14)
         self._selectPkMnWidgets.append(activePkMn)
         self._selectPkMnWidgets.append(activeMonHP)
         self._selectPkMnWidgets.append(activeMonLv)
@@ -375,7 +373,7 @@ class BattleUI:
                 (x, y_row, 235, 53),
                 on_click=(lambda idx=idx: idx),  # return original party index (1..5)
                 bg=selectImg,
-                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                font_path="data/fonts/PKMN RBYGSC.ttf",
                 size=12,
                 hover_bg=selectedImg
             )
@@ -384,13 +382,13 @@ class BattleUI:
             hpLbl = Label(
                 f"{mon.stats['HP']}/{mon.max_hp}",
                 (x + 145, y_row + 35),
-                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                font_path="data/fonts/PKMN RBYGSC.ttf",
                 size=12
             )
             lvLbl = Label(
                 f"Lv {mon.level_from_xp()}",
                 (x + 55, y_row + 35),
-                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                font_path="data/fonts/PKMN RBYGSC.ttf",
                 size=12
             )
 
@@ -402,7 +400,7 @@ class BattleUI:
             (285, 335, 112, 48),
             bg=CancelImg,
             on_click=lambda: "cancel",
-            font_path="app/data/fonts/PKMN RBYGSC.ttf",
+            font_path="data/fonts/PKMN RBYGSC.ttf",
             size=12,
             hover_bg=CancelSelectedImg
         )
@@ -410,8 +408,6 @@ class BattleUI:
 
     def _rebuild_move_widgets(self) -> None:
         self._selectpkMnMoveWidgets.clear()
-        if not (self.user and self.user.party):
-            return
 
         mon = self.user.party[0]
         moves = list(getattr(mon, "moves", ()))[:4]
@@ -431,11 +427,11 @@ class BattleUI:
 
             btn = Button(
                 text, (x, y, btn_w, btn_h),
-                font_path="app/data/fonts/PKMN RBYGSC.ttf",
+                font_path="data/fonts/PKMN RBYGSC.ttf",
                 size=12,
                 on_click=(lambda idx=i: idx),
                 on_hover=(lambda idx=i: self._preview_type(idx)),
-                bg=None, hover_bg=None
+                #bg=None, hover_bg=None
             )
             # keep the ORIGINAL slot (wrapper) so click/PP logic is accurate
             btn.userdata = slot
