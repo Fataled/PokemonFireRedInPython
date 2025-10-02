@@ -3,12 +3,12 @@ from app.tools.cutsceneScripts import OakLabScript, OakLabXtra
 from app.tools.cutscene_actions import Sequence
 # First matching predicate wins
 def checkFlags(gs, name: str) -> bool:
-    f = gs.playerFlags[name]
+    f = getattr(gs, "playerFlags", None)
     if f is None:
         return False
     if isinstance(f, (set, list, tuple)):
         return name in f
-    return bool(getattr(f, "name", None))
+    return bool(getattr(f, name, None))
 
 SCRIPT_REGISTRY = {
     "Oak": [

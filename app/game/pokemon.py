@@ -8,7 +8,7 @@ from typing import Iterable, Iterator, List, Sequence, get_origin
 from app.game import pkmnItems
 # ---- external registries you already have ----
 from app.game.pokeDex import *  # provides POKEDEX, Species, etc.
-from app.game.pokemonMoves import PokemonMove, StageEffect  # and your MOVES/MOVES dicts if needed
+from app.game.pokemonMoves import PokemonMove, StageEffect     # and your MOVES/MOVES dicts if needed
 
 # --- type chart + constants ---
 type_chart = {
@@ -819,28 +819,48 @@ def _normalize_move(m: PokemonMove | LearnedMove) -> tuple[PokemonMove, Optional
         return m.move, m
     return m, None
 
-def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedMove | None) -> int |str:
-    if not isinstance(move, (PokemonMove | LearnedMove)):
-        return 0
-    base_move, learned = _normalize_move(move)
+def finalDamage(attacker: "Pokemon",
+                target: "Pokemon",
+                move: "PokemonMove | LearnedMove | None") -> tuple[int, str]:
+    """
+    Returns (damage, descriptor). Descriptor is a short battle log line.
+    - Handles None -> 'dud' move upstream or here.
+    - Consumes PP (on hit or miss) only when a LearnedMove is used.
+    """
+    # Normalize move shape into (base_move, learned)
+    if move is None:
+        # fall back to a harmless 'dud' move from your registry
+        from app.game.pokemonMoves import MOVES
+        base_move = MOVES["dud"]          # PokemonMove
+        learned = None                    # no PP tracking
+    else:
+        if isinstance(move, LearnedMove):
+            base_move = move.move         # PokemonMove
+            learned = move                # LearnedMove
+        elif isinstance(move, PokemonMove):
+            base_move = move              # PokemonMove
+            learned = None
+        else:
+            # unknown shape
+            return 0, ""
 
-    # --- PP guard (on learned move only) ---
-    if learned is not None:
-        if learned.pp <= 0:
-            print(f"{attacker.name} has no PP left for {base_move.name}!")
-            return 0
-    # (if you want Struggle: detect 'all moves pp == 0' and branch)
+    # PP guard (only for learned)
+    if learned is not None and learned.pp <= 0:
+        msg = f"{attacker.name} has no PP left for {base_move.name}!"
+        return 0, msg
 
+    # Make sure stats are up to date
     attacker.recompute_effective_stats()
     target.recompute_effective_stats()
 
-    # Accuracy/evasion check (uses your helper)
+    # Accuracy/evasion
     if not _compute_hit(base_move, attacker, target):
+        # Miss still spends PP in mainline games
         if learned is not None:
-            learned.pp = max(0, learned.pp - 1)  # PP consumed on miss
-        print(f"{attacker.name}'s {base_move.name} missed!")
-        return 0
+            learned.pp = max(0, learned.pp - 1)
+        return 0, f"{attacker.name}'s {base_move.name} missed!"
 
+    # Pick A/D based on category
     is_physical = (getattr(base_move, "category", "") == "Physical")
     A = attacker.effStats["Atk"] if is_physical else attacker.effStats["SpA"]
     D = target.effStats["Def"] if is_physical else target.effStats["SpD"]
@@ -856,11 +876,11 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedM
 
     modifier = rand * stab * type_mult * crit_mult
 
-    # thaw on fire hit
-    if target.statusConditions.get("Frozen") and base_move.type == 'Fire':
-        target.statusConditions['Frozen'] = 0
+    # Fire move can thaw
+    if target.statusConditions.get("Frozen") and base_move.type == "Fire":
+        target.statusConditions["Frozen"] = 0
 
-    # side effects (string or StageEffect)
+    # Apply structured or legacy effects
     if not apply_effect_structured(base_move.effect, attacker, target):
         if isinstance(base_move.effect, str):
             try:
@@ -869,7 +889,7 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedM
             except Exception:
                 word, value = base_move.effect, None
             if "Recoil" in word and value is not None:
-                attacker.stats['HP'] = max(0, int(attacker.stats['HP'] - recoil(base_dmg, value)))
+                attacker.stats["HP"] = max(0, int(attacker.stats["HP"] - recoil(base_dmg, value)))
             elif "Burn" in word and value is not None:
                 burnPkMn(target, value)
             elif "Poison" in word and value is not None:
@@ -881,11 +901,13 @@ def finalDamage(attacker: Pokemon, target: Pokemon, move: PokemonMove | LearnedM
             elif "Freeze" in word and value is not None:
                 freezePkMn(target, value)
 
-    # spend PP last
+    # Spend PP last (hit)
     if learned is not None:
         learned.pp = max(0, learned.pp - 1)
 
-    return max(1, floor(base_dmg * modifier)), f"{attacker.name} used {move.name} it was {rating}"
+    dmg = max(1, floor(base_dmg * modifier)) if power > 0 else 0
+    desc = f"{attacker.name} used {base_move.name}. {rating}"
+    return dmg, desc
 
 # ---------- Trainer ----------
 class Trainer:

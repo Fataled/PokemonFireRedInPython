@@ -113,7 +113,7 @@ def serializeData(gs) -> dict[str, Any]:
         "mapID": mapID if mapID is not None else gs.GL.currMap,
         "player_xy": player_xy if player_xy is not None else (0,0),
         "facing": player_facing,
-        "playerFlags": list(getattr(gs, "playerFlags", list)),
+        "playerFlags": sorted(list(getattr(gs, "playerFlags", set()))),
         "party": [pokemon_to_dict(p) for p in party_list],
         "bag": BagToDict(gs),
     }
@@ -142,7 +142,7 @@ def deserializeSave(data: dict[str, Any], registries) -> "GameState":
 
     # Simple fields
     gs.GL.currMap = data.get("mapID", None)
-    gs.playerFlags = set(data.get("playerFlags", []))
+    gs.playerFlags = set(data.get("playerFlags", set()))
     gs.GL.facing = data.get("facing", "down")
     # Player position (no tuple() wrapping of setattr!)
     if getattr(gs.GL, "player", None) is None:
@@ -160,7 +160,6 @@ def deserializeSave(data: dict[str, Any], registries) -> "GameState":
 
     # Party
     party_payload = data.get("party", [])
-    pokemon_from_dict = registries.get("pokemon_from_dict") or registries.get("pokemon_from_dict".upper())
     if callable(pokemon_from_dict):
         party = [pokemon_from_dict(p, registries) for p in party_payload]
         if getattr(gs.bnk, "player", None) is None:

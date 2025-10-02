@@ -88,7 +88,7 @@ OakLabScript = [
             if mon else gs.set_flag("starter_chosen", None)
         )
     )),
-    Run(lambda gs: gs.playerFlags.append("staterChosen")),
+    Run(lambda gs: gs.playerFlags.add("starterChosen")),
     WaitForFlag("starter_chosen"),
     ResumeText(),
 

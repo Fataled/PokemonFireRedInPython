@@ -151,6 +151,9 @@ def run():
                         try_talk(gs, gs.b)
                 if e.key == pygame.K_l:
                     saveFile.saveGame(gs)
+                if e.key == pygame.K_m:
+                    pygame.mixer.music.set_volume(0.01)
+
 
 
         keys = pygame.key.get_pressed()

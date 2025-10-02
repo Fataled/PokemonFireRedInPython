@@ -14,7 +14,7 @@ def renderHP(screen, ui, assets):
         screen.blit(assets["hp_cover"], (240, 250))
 
 
-def render_battle_frame(screen, bg_surface, ui, events, assets, pokemon):
+def render_battle_frame(screen, bg_surface, ui, events, assets,):
     screen.blit(bg_surface, (0, 0))
     ui.sync_from_models()
 

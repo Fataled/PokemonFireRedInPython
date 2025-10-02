@@ -4,9 +4,10 @@ from typing import Any
 
 import pygame
 
-from app.game.pokemon import Trainer, Pokemon, LearnedMove
+from app.game.pokemon import Trainer, Pokemon
 from app.ui.widgets import Label, AnimatedLabel
 from ..config import PACE, now_ms
+from ..ui import battle_views
 from ..ui.battle_views import (
     render_battle_frame, render_move_frame, render_item_frames
 )
@@ -108,17 +109,97 @@ class BattleScene:
             pygame.display.flip()
         GL.BG = GL.BATTLE_SURFACES[1]
 
-    def relayBattleInfo(self, player, foe):
+    def relayBattleInfo(self, player, foe, ui):
+        import pygame
         gs = self.gs
-        ui = gs.ui
         GL = gs.GL
+        screen = gs.screen
 
-        relayInfo = AnimatedLabel(gs.descriptorPlayer, 0,0, "app/data/fonts/PKMN RBYGSC.ttf", 12, (0,0,0), 40)
-        self._pause(700)
-        relayInfo.set_text(gs.descriptorAI)
+        # Background
+        GL.BG = GL.BATTLE_SURFACES[0]
+
+        # Create the animated label once
+        # AnimatedLabel(text, x, y, font_path, size, color, cps)
+        label = AnimatedLabel(
+            "",
+            16,  # x (pad from edge)
+            gs.screen.get_height() - 64,  # y (bottom box area; adjust to your UI)
+            "app/data/fonts/PKMN RBYGSC.ttf",
+            12,
+            (0, 0, 0),
+            40
+        )
+
+        clock = getattr(gs, "clock", None) or pygame.time.Clock()
+
+        def show_line(text: str, min_ms: int = 700):
+            """Animate `text` with the label; keep pumping events & redrawing until finished."""
+            t0 = pygame.time.get_ticks()
+            label.set_text(text or "")
+
+            # If your AnimatedLabel needs an explicit reset, uncomment:
+            # if hasattr(label, "reset"): label.reset()
+
+            while True:
+                # event pump so the window stays responsive
+                for e in pygame.event.get():
+                    if e.type == pygame.QUIT:
+                        return  # or raise SystemExit
+
+                # draw frame
+                screen.blit(GL.BG, (0, 0))
+                backImg = ui.user.party[0].backImg
+                if hasattr(ui.opponent, 'party'):
+                    frontImg = ui.opponent.party[0].frontImg
+                else:
+                    frontImg = ui.opponent.species.frontImg
+
+                screen.blit(backImg, (20, 140))
+                screen.blit(frontImg, (210, 0))
+                battle_views.renderHP(screen, ui, gs.assets)
+                ui.drawContinuousStats(screen)
+                # If you have a dialogue box sprite, blit it here before the label
+
+                # advance animation & draw
+                now = pygame.time.get_ticks()
+                if hasattr(label, "update"):
+                    label.update(now)  # many label classes accept 'now' or no args
+
+                # Most AnimatedLabel classes have draw()/render(); adjust to your API:
+                if hasattr(label, "draw"):
+                    label.draw(screen)
+                elif hasattr(label, "render"):
+                    label.render(screen)
+                else:
+                    # fallback: render immediate text (no animation)
+                    try:
+                        font = pygame.font.Font("app/data/fonts/PKMN RBYGSC.ttf", 12)
+                        surf = font.render(text or "", True, (0, 0, 0))
+                        screen.blit(surf, (16, gs.screen.get_height() - 64))
+                    except Exception:
+                        pass
+
+                pygame.display.flip()
+
+                # exit when animation complete AND min time elapsed
+                finished = False
+                if hasattr(label, "is_finished"):
+                    finished = label.is_finished()
+                else:
+                    # if no is_finished, just use min time as guard
+                    finished = (now - t0) >= max(700, min_ms)
+
+                if finished and (now - t0) >= min_ms:
+                    break
+
+                clock.tick(60)
+
+        # Show the two descriptors sequentially
+        show_line(getattr(gs, "descriptorPlayer", ""), 700)
+        show_line(getattr(gs, "descriptorAI", ""), 700)
+
+        # Proceed
         self.endOfTurn(gs, ui, GL, player, foe)
-
-
 
     def end_battle(self, outcome: str):
         gs = self.gs; GL = gs.GL
@@ -166,7 +247,7 @@ class BattleScene:
             events = pygame.event.get()
             for e in events:
                 if e.type == pygame.QUIT: return None
-            idx = render_battle_frame(gs.screen, GL.BG, gs.mainUI, events, gs.assets, gs.pokemon)
+            idx = render_battle_frame(gs.screen, GL.BG, gs.mainUI, events, gs.assets,)
             if idx is not None: return idx
 
     def wait_for_party_pick(self):
@@ -300,57 +381,178 @@ class BattleScene:
             self.end_battle("win")
         return
 
-    def dealDmg(self, playerMove: LearnedMove , aiMove: LearnedMove, gs, ui, GL, player: Pokemon, AI: Pokemon):
+    def dealDmg(self,
+                playerMove,  # PokemonMove | LearnedMove | None
+                aiMove,  # PokemonMove | LearnedMove
+                gs, ui,
+                player,  # Pokemon (user)
+                AI):  # Pokemon (opponent)
+
+        # --- setup descriptors ---
         gs.descriptorPlayer = ""
         gs.descriptorAI = ""
+
+        # --- normalize moves (ensure 'dud' if None) ---
         if playerMove is None:
             from app.game.pokemonMoves import MOVES
             playerMove = MOVES['dud']
-            playerPrio = playerMove.priority
-        else:
-            playerPrio = playerMove.move.priority
-        aiPrio = aiMove.move.priority
-        if playerPrio > aiPrio:
-            playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
-            AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
-            if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
-                AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
-                player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
-            elif self.gs.pokemon.did_party_die(ui.opponent):
-                ui.opponent.swap_pokemon(interactive=False)
-            else:
-                self.end_battle("win")
-        elif playerPrio < aiPrio:
-            AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
-            player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
-            if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
-                playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
-                AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
-            elif not self.gs.pokemon.did_party_die(ui.user):
-                ui.user.swap_pokemon(interactive=False)
-            else:
-                self.end_battle("loss")
-        else:
-            if gs.turn_order[0] == "menu":
-                playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
-                AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
-                if AI.stats['HP'] > 0 and (not AI.tick_status_start_of_turn()):
-                    AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
-                    player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
-                elif not self.gs.pokemon.did_party_die(ui.opponent):
-                    ui.opponent.swap_pokemon(interactive=False)
+
+        # --- priorities ---
+        def _prio(m):
+            # LearnedMove has .move.priority; PokemonMove has .priority
+            return getattr(getattr(m, "move", m), "priority", 0)
+
+        p_prio = _prio(playerMove)
+        a_prio = _prio(aiMove)
+
+        # --- per-strike helper ---
+        def perform_strike(attacker, defender, move, side: str) -> bool:
+            """
+            Executes a single attack if the attacker can act.
+            side: 'user' or 'opponent' (who the attacker belongs to)
+            Returns True if the battle ended (win/loss), else False.
+            """
+            # Status gate: if attacker is blocked this turn, they don't act
+            if attacker.tick_status_start_of_turn():
+                # Optional: set a small descriptor line for blocking status
+                desc = f"{attacker.name} couldn't move!"
+                if side == "user":
+                    gs.descriptorPlayer = desc
                 else:
+                    gs.descriptorAI = desc
+                return False
+
+            # Compute damage + descriptor
+            dmg, desc = self.gs.pokemon.finalDamage(attacker, defender, move)
+
+            # Write descriptor to the correct slot
+            if side == "user":
+                gs.descriptorPlayer = desc
+            else:
+                gs.descriptorAI = desc
+
+            # Apply damage
+            defender.stats['HP'] = max(0, defender.stats['HP'] - int(dmg))
+
+            # If defender fainted, either swap or end battle
+            if defender.stats['HP'] <= 0:
+                if side == "user":  # user attacked -> opponent might faint
+                    if self.gs.pokemon.did_party_die(ui.opponent):
+                        self.end_battle("win")
+                        return True
+                    else:
+                        ui.opponent.swap_pokemon(interactive=False)
+                else:  # opponent attacked -> user might faint
+                    if self.gs.pokemon.did_party_die(ui.user):
+                        self.end_battle("loss")
+                        return True
+                    else:
+                        ui.user.swap_pokemon(interactive=False)
+
+            return False  # battle continues
+
+        # --- build turn order ---
+        if p_prio > a_prio:
+            turn_order = [("user", player, AI, playerMove),
+                          ("opponent", AI, player, aiMove)]
+        elif p_prio < a_prio:
+            turn_order = [("opponent", AI, player, aiMove),
+                          ("user", player, AI, playerMove)]
+        else:
+            # speed tie: follow previously computed gs.turn_order
+            # expected values: ("menu","AI turn") or ("AI turn","menu")
+            first = gs.turn_order[0] if hasattr(gs, "turn_order") and gs.turn_order else "menu"
+            if first == "menu":
+                turn_order = [("user", player, AI, playerMove),
+                              ("opponent", AI, player, aiMove)]
+            else:
+                turn_order = [("opponent", AI, player, aiMove),
+                              ("user", player, AI, playerMove)]
+
+        # --- execute turns in order; stop if battle ends after first strike ---
+        for side, atk, dfn, mv in turn_order:
+            ended = perform_strike(atk, dfn, mv, side)
+            if ended:
+                return  # ✅ no _next_phase() here
+        self._next_phase()
+
+        # --- advance to next phase if both acted and battle continues ---
+
+    def dealDmg_wild(self,
+                     playerMove,  # PokemonMove | LearnedMove | None
+                     aiMove,  # PokemonMove | LearnedMove
+                     gs, ui,
+                     player,  # Pokemon (user)
+                     foe):  # Pokemon (wild)
+
+        # reset descriptors each exchange
+        gs.descriptorPlayer = ""
+        gs.descriptorAI = ""
+
+        # --- ensure playerMove exists (fallback to 'dud') ---
+        if playerMove is None:
+            import app.game.pokemonMoves as pm
+            playerMove = pm.MOVES['dud']  # PokemonMove
+
+        # --- priority helper (handles LearnedMove vs PokemonMove) ---
+        def _prio(m):
+            return getattr(getattr(m, "move", m), "priority", 0)
+
+        p_prio = _prio(playerMove)
+        a_prio = _prio(aiMove)
+
+        # --- per-strike helper (no opponent party; faint -> win) ---
+        def perform_strike(attacker, defender, move, is_user: bool) -> bool:
+            # status gate for attacker
+            if attacker.tick_status_start_of_turn():
+                desc = f"{attacker.name} couldn't move!"
+                if is_user:
+                    gs.descriptorPlayer = desc
+                else:
+                    gs.descriptorAI = desc
+                return False
+
+            dmg, desc = self.gs.pokemon.finalDamage(attacker, defender, move)
+            if is_user:
+                gs.descriptorPlayer = desc
+            else:
+                gs.descriptorAI = desc
+
+            defender.stats['HP'] = max(0, defender.stats['HP'] - int(dmg))
+
+            if defender.stats['HP'] <= 0:
+                if is_user:
+                    # user hit the wild mon -> battle ends with a win
                     self.end_battle("win")
-            else:
-                AIsDmg, gs.descriptorAI = self.gs.pokemon.finalDamage(AI, player, aiMove)
-                player.stats['HP'] = max(0, player.stats['HP'] - AIsDmg)
-                if player.stats['HP'] > 0 and (not player.tick_status_start_of_turn()):
-                    playersDmg, gs.descriptorPlayer = self.gs.pokemon.finalDamage(player, AI, playerMove)
-                    AI.stats['HP'] = max(0, AI.stats['HP'] - playersDmg)
-                elif not self.gs.pokemon.did_party_die(ui.user):
-                    ui.user.swap_pokemon(interactive=False)
+                    return True
                 else:
-                    self.end_battle("loss")
+                    # wild mon KO’d the user’s active mon
+                    if self.gs.pokemon.did_party_die(ui.user):
+                        self.end_battle("loss")
+                        return True
+                    else:
+                        ui.user.swap_pokemon(interactive=False)
+            return False
+
+        # --- decide order (priority; tie uses gs.turn_order[0]) ---
+        if p_prio > a_prio:
+            order = [(True, player, foe, playerMove),
+                     (False, foe, player, aiMove)]
+        elif p_prio < a_prio:
+            order = [(False, foe, player, aiMove),
+                     (True, player, foe, playerMove)]
+        else:
+            first = gs.turn_order[0] if getattr(gs, "turn_order", None) else "menu"
+            order = ([(True, player, foe, playerMove),
+                      (False, foe, player, aiMove)]
+                     if first == "menu" else
+                     [(False, foe, player, aiMove),
+                      (True, player, foe, playerMove)])
+
+        # --- execute; stop early if battle ended ---
+        for is_user, atk, dfn, mv in order:
+            if perform_strike(atk, dfn, mv, is_user):
+                return
         self._next_phase()
 
     # ---- main loops ----
@@ -358,7 +560,6 @@ class BattleScene:
         gs = self.gs
         GL = gs.GL
         ui = gs.mainUI
-        pokemon = gs.pokemon
 
         you = ui.user.party[0]
         foe = ui.opponent.party[0]
@@ -367,7 +568,7 @@ class BattleScene:
         foe.recompute_effective_stats()
 
         if now_ms() < gs.next_ready_time:
-            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, pokemon)
+            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets,)
             return
 
         if gs.battle_ui_state == "start":
@@ -435,7 +636,7 @@ class BattleScene:
         if gs.battle_ui_state == "AI turn":
             GL.BG = GL.BATTLE_SURFACES[1]
             foe = ui.opponent.party[0]
-            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, self.gs.pokemon)
+            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets,)
 
             if foe.tick_status_start_of_turn():
                 ui.sync_from_models()
@@ -461,11 +662,11 @@ class BattleScene:
             return
 
         if gs.battle_ui_state == "duel":
-            self.dealDmg(gs.playerChosenMove, gs.AIChosenMove, gs, ui, GL ,you, foe)
+            self.dealDmg(gs.playerChosenMove, gs.AIChosenMove, gs, ui,you, foe)
             return
 
         if gs.battle_ui_state == "display":
-            self.relayBattleInfo(you, foe)
+            self.relayBattleInfo(you, foe, ui)
             return
 
         return
@@ -475,45 +676,46 @@ class BattleScene:
         gs = self.gs
         GL = gs.GL
         ui = gs.mainUI
-        pokemon = gs.pokemon
 
         if not hasattr(self, "_wild_foe"):
             self._wild_foe = None
-
         if self._wild_foe is None:
-            self._wild_foe = ui.opponent
-
+            self._wild_foe = ui.opponent  # the single wild Pokemon
         ui.opponent = self._wild_foe
 
         if now_ms() < gs.next_ready_time:
-            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, pokemon)
+            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets)
             return
 
         you = ui.user.party[0]
-        foe = ui.opponent
+        foe = ui.opponent  # single Pokemon, not a trainer
+
+        # keep stats fresh
+        you.recompute_effective_stats()
+        foe.recompute_effective_stats()
 
         if gs.battle_ui_state == 'start':
-            p_spe, o_spe = you.effStats['Spe'], foe.effStats['Spe']
+            p_spe = you.effStats['Spe']
+            o_spe = foe.effStats['Spe']
             if p_spe > o_spe:
-                gs.turn_order = ("menu","AI turn")
-                gs.turn_order += ("duel",)
+                gs.turn_order = ("menu", "AI turn")
             elif p_spe < o_spe:
-                gs.turn_order = ("AI turn","menu")
-                gs.turn_order += ("duel",)
+                gs.turn_order = ("AI turn", "menu")
             else:
-                gs.turn_order = random.choice((("menu","AI turn"),("AI turn","menu")))
-                gs.turn_order += ("duel",)
+                gs.turn_order = random.choice((("menu", "AI turn"), ("AI turn", "menu")))
+            gs.turn_order += ("duel", "display")  # <-- add display phase for message showcase
             gs.turn_phase = 0
             gs.battle_ui_state = gs.turn_order[0]
-            self._pause("between_turns"); return
+            self._pause("between_turns")
+            return
 
         if gs.battle_ui_state == 'menu':
             GL.BG = GL.BATTLE_SURFACES[1]
             choice = self.wait_for_battle_choice()
-            if choice is None: return
-            if   choice == 1:
+            if choice is None:
+                return
+            if choice == 1:
                 gs.battle_ui_state = 'fight'
-
             elif choice == 2:
                 gs.battle_ui_state = 'party'
                 self.partySelect(GL, ui, gs)
@@ -534,46 +736,39 @@ class BattleScene:
             GL.BG = GL.BATTLE_SURFACES[4]
             you = ui.user.party[0]
             idx = self.wait_for_move_pick()
-
             if idx is None:
                 return
             if idx == 'cancel':
                 gs.battle_ui_state = 'menu'
                 return
-
             if isinstance(idx, int):
                 lm = you.moves[idx]  # LearnedMove
                 if lm.pp <= 0:
-                    # TODO: replace with your UI message system
                     print(f"{you.name} has no PP left for {lm.move.name}!")
                     self._pause("after_hit")
                     return
-                else:
-                    gs.playerChosenMove = lm
-
+                gs.playerChosenMove = lm
             self._next_phase()
             return
 
         if gs.battle_ui_state == 'AI turn':
             GL.BG = GL.BATTLE_SURFACES[1]
-            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets, self.gs.pokemon)
+            render_battle_frame(gs.screen, GL.BG, ui, pygame.event.get(), gs.assets)
 
             foe = ui.opponent
-
             if foe.tick_status_start_of_turn():
                 ui.sync_from_models()
                 self._pause("after_hit")
                 self._next_phase()
                 return
 
-            # AI turn:
+            # pick a usable move
             mv = random.randrange(len(foe.moves))
             lm = foe.moves[mv]
             if lm.pp <= 0:
-                # pick the next move with PP, or skip
                 usable = [i for i, m in enumerate(foe.moves.to_list()) if m.pp > 0]
                 if not usable:
-                    # Optional: Struggle hook goes here
+                    # (Optional) Struggle hook here
                     self._pause("after_hit")
                     self._next_phase()
                     return
@@ -584,9 +779,15 @@ class BattleScene:
             return
 
         if gs.battle_ui_state == "duel":
-            self.dealDmg(gs.playerChosenMove, gs.AIChosenMove, gs, ui, GL, you, foe)
+            # use the wild-specific damage resolver (sets descriptors too)
+            self.dealDmg_wild(gs.playerChosenMove, gs.AIChosenMove, gs, ui, you, foe)
             return
-        return
+
+        if gs.battle_ui_state == "display":
+            # showcase messages (uses AnimatedLabel/UI flow you added)
+            self.relayBattleInfo(you, foe, ui)
+            return
+
 
 # ---------- Intro UI ----------
 class IntroUI:
