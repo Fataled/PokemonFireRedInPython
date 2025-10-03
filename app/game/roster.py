@@ -9,8 +9,6 @@ from . import pokemon as pkmn
 from .pokemonMoves import MOVES as PMOVES
 from . import pkmnItems as items
 
-from app.spriteRelated.TrainerImgs import get_trainers, TRAINER_FRONT_IDX, TRAINER_BACK_IDX
-TRAINERS = get_trainers()
 
 # ----------------------------------------------------------------------------
 # Assets (safe pathing; no convert_alpha so it's import-safe before display init)
@@ -64,8 +62,9 @@ player = pkmn.Trainer(
     [rithvikGengar],
     [],
     None,
-    TRAINERS.back(TRAINER_BACK_IDX["red"]),
+    "red",
     {},
+    False,
 )
 
 blue = pkmn.Trainer(
@@ -73,7 +72,7 @@ blue = pkmn.Trainer(
     [pkmn.createWildPokemon("Charizard", 30), blue_bulbasaur],
     [],
     False,
-    TRAINERS.front(TRAINER_FRONT_IDX['player_leaf']),
+    'player_leaf',
     {},
 )
 
@@ -82,7 +81,7 @@ karam = pkmn.Trainer(
     [],
     [],
     True,
-    TRAINERS.front(TRAINER_FRONT_IDX['rival_early']),
+    'rival_early',
     {},
 )
 
@@ -91,7 +90,7 @@ trainerEllison = pkmn.Trainer(
     [ellisonLapras],
     [],
     False,
-    TRAINERS.front(TRAINER_FRONT_IDX['player_leaf']),
+    'player_leaf',
     {},
 )
 
@@ -100,7 +99,7 @@ trainerRithvik = pkmn.Trainer(
     [rithvikGengar],
     [],
     False,
-    TRAINERS.front(TRAINER_FRONT_IDX['player_leaf']),
+    'player_leaf',
     {},
 )
 
@@ -109,7 +108,7 @@ trainerSimone = pkmn.Trainer(
     [simonePikachu],
     [],
     False,
-    TRAINERS.front(TRAINER_FRONT_IDX['player_leaf']),
+    'player_leaf',
     {},
 )
 
@@ -118,7 +117,8 @@ trainerAllaine = pkmn.Trainer(
     [allaineVaporeon],
     [],
     False,
-    TRAINERS.front(TRAINER_FRONT_IDX['player_leaf']),
+    'player_leaf',
     {},
 )
 #simonePikachu, ash_charmander, pkmn.createWildPokemon("Blastoise", 30), pkmn.createWildPokemon("Squirtle", 30)]
+opponents = [trainerEllison, trainerRithvik, trainerSimone, trainerAllaine, karam]

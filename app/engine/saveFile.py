@@ -2,7 +2,7 @@
 import json, os , tempfile
 from pathlib import Path
 from typing import Any
-from app.game.pokemon import LearnedMove
+from app.game.pokemon import LearnedMove, Trainer
 
 import pygame
 
@@ -24,10 +24,20 @@ def BagToDict(gs) -> dict:
         out[str(name)] = int(v)
     return out
 
+def trainersToDict(trainers) -> dict[str, Any]:
+    return{
+        "name": trainers.name,
+        "party": [pokemon_to_dict(p) for p in trainers.party],
+        "bag": BagToDict(trainers.bag),
+        "box": [],
+        "battled": trainers.battled,
+        "img": trainers.ImgName,
+        "front": trainers.front,
+    }
+
 def pokemon_to_dict(mon) -> dict[str, Any]:
     """Convert your Pokemon instance -> pure JSON data."""
     # Adapt these attribute names to your class
-    print(mon)
     moves_payload = []
     for mv in getattr(mon, "moves", []):
         # mv might be a struct with name/pp/pp_max, or a tuple; adjust as needed
@@ -113,11 +123,13 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
     return mon
 
 
+
 def serializeData(gs) -> dict[str, Any]:
     player_obj = getattr(getattr(gs, "bnk", None), "player", None)
     party_list = getattr(player_obj, "party", []) if player_obj is not None else []
     player_xy = list(getattr(getattr(gs.GL,"player", None),"pos", None))
     player_facing = (getattr(getattr(gs.GL,"player", None),"state", None))
+    opponents = getattr(getattr(gs, "bnk", None), "opponents", []) if getattr(gs, "bnk", None) else []
     mapID = getattr(getattr(gs, "GL", None), "currMap", None)
     data = {
         "mapID": mapID if mapID is not None else gs.GL.currMap,
@@ -126,6 +138,7 @@ def serializeData(gs) -> dict[str, Any]:
         "playerFlags": sorted(list(getattr(gs, "playerFlags", set()))),
         "party": [pokemon_to_dict(p) for p in party_list],
         "bag": BagToDict(gs),
+        "opponent": [trainersToDict(p) for p in opponents],
     }
     return data
 

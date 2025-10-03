@@ -910,15 +910,20 @@ def finalDamage(attacker: "Pokemon",
     return dmg, desc
 
 # ---------- Trainer ----------
+from app.spriteRelated.TrainerImgs import get_trainers, TRAINER_FRONT_IDX, TRAINER_BACK_IDX
+TRAINERS = get_trainers()
+
 class Trainer:
     def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None,
-                 battled: Optional[bool] = False, battleImg: Optional[pygame.Surface] = None,
-                 bag: Optional[dict[pkmnItems.Items, int]] = None) -> None:
+                 battled: Optional[bool] = False, ImgName: Optional[str] = None,
+                 bag: Optional[dict[pkmnItems.Items, int]] = None, front: Optional[bool] = True) -> None:
         self.name = name
         self.party = party
         self.box = box or []
         self.battled = battled
-        self.battleImg = battleImg
+        self.front = front
+        self.ImgName = ImgName
+        self.battleImg = TRAINERS.front(TRAINER_FRONT_IDX[self.ImgName]) if self.front else TRAINERS.back(TRAINER_BACK_IDX[self.ImgName])
         self.bag = bag or {}
 
     @property
