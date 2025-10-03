@@ -27,6 +27,7 @@ def BagToDict(gs) -> dict:
 def pokemon_to_dict(mon) -> dict[str, Any]:
     """Convert your Pokemon instance -> pure JSON data."""
     # Adapt these attribute names to your class
+    print(mon)
     moves_payload = []
     for mv in getattr(mon, "moves", []):
         # mv might be a struct with name/pp/pp_max, or a tuple; adjust as needed
