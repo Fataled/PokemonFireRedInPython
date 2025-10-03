@@ -4,8 +4,6 @@ import pygame
 
 pygame.mixer.init()
 
-backgroundMusicFiles = [Path("musicFiles/Overworld/1-06. Pallet Town.mp3"), Path("musicFiles/Overworld/1-08. Professor Oak's Laboratory.mp3")]
-backgroundBattleFiles = [Path("musicFiles/Battle/Battle(trainer).mp3"), Path("musicFiles/Victorytrainer).mp3")]
 class AudioHandler:
     def __init__(self):
         self.activeMusic = None
@@ -19,6 +17,7 @@ class AudioHandler:
             "Battle": Path("musicFiles/Battle/Battle(trainer).mp3"),
             "Victory": Path("musicFiles/Battle/Victory(trainer).mp3"),
             "Route01": Path("musicFiles/Overworld/Routes.mp3"),
+            "ViridianCity": Path("musicFiles/Overworld/ViridianCity.mp3"),
         }
         pygame.mixer.music.load(SoundTracks[track])
         pygame.mixer.music.play(loops=loop)

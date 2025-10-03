@@ -10,8 +10,8 @@ import numpy as np
 from PIL import Image
 
 # --- config ---
-MAP_PATH = Path("/home/brume/PycharmProjects/PyGame/app/data/png_Files/Route01Color.png")  # your absolute path
-map_name = "Route01Color"
+MAP_PATH = Path("data/png_Files/overworld/ViridianCity.png")  # your absolute path
+map_name = "ViridianCity"
 TILE = 16
 OUT_BASENAME = f"walkable_{map_name}"
 

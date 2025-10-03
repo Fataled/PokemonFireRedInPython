@@ -25,7 +25,7 @@ BATTLE_DIR = PNG_DIR / "battle"
 MAP_IDS = [
     "PalletTown",     # 0
     "Route01",        # 1
-    "PewterCity",     # 2
+    "ViridianCity",     # 2
     "OakLab",         # 3
     "HomeF1",         # 4 (Your House F1)
     "HomeF2",         # 5 (Your House F2)
@@ -35,7 +35,7 @@ MAP_IDS = [
 MAP_FILES = [
     OW_DIR / "PalletTownAlone.png",
     OW_DIR / "Route01Color.png",
-    OW_DIR / "PewterCityAlone.png",
+    OW_DIR / "ViridianCity.png",
     OW_DIR / "Oak's Lab.png",
     OW_DIR / "YourHouseF1.png",
     OW_DIR / "YourHouseF2.png",
@@ -54,7 +54,7 @@ BATTLE_FILES = [
 CSV_FILES = [
     CSV_DIR / "walkable_Pallet_Town_int.csv",
     CSV_DIR / "walkable_Route01_int.csv",
-    CSV_DIR / "walkable_PewterCity_int.csv",
+    CSV_DIR / "walkable_ViridianCity_int.csv",
     CSV_DIR / "walkable_Oak's Lab_int.csv",
     CSV_DIR / "walkable_Your HouseF1_int.csv",
     CSV_DIR / "walkable_Your HouseF2_int.csv",
@@ -192,7 +192,7 @@ def init_after_display():
     Map_Link = {
         "PalletTown": MAPS_SURFACES[0],
         "Route01": MAPS_SURFACES[1],
-        "PewterCity": MAPS_SURFACES[2],
+        "ViridianCity": MAPS_SURFACES[2],
         "OakLab": MAPS_SURFACES[3],
         "HomeF1": MAPS_SURFACES[4],
         "HomeF2": MAPS_SURFACES[5],
@@ -202,7 +202,7 @@ def init_after_display():
     CSVfromMAPID = {
         "PalletTown": CSV_FILES[0],
         "Route01": CSV_FILES[1],
-        "PewterCity": CSV_FILES[2],
+        "Viridianity": CSV_FILES[2],
         "OakLab": CSV_FILES[3],
         "HomeF1": CSV_FILES[4],
         "HomeF2": CSV_FILES[5]
@@ -391,16 +391,11 @@ PORTAL_MAP = {
     2: (1, (195, 562)),      # to Route01
     3: (3, (95, 170)),        # to OakLab
     4: (5, (385, 40)),        # to HomeF2
-    5: (2, (365, 620)),       # to PewterCity
+    5: (2, (365, 620)),       # to ViridianCity
     6: (0, (240, 215)),       # back to PalletTown
     7: (4, (100, 100)),       # to HomeF1
     8: (0, (102, 130)),       # back to PalletTown (alt)
     9: (4, (300, 30)),        # to HomeF1 (alt)
-}
-#Map Index, Track Index
-TRACK_MAP = {
-    "PalletTown": 0,
-    "OakLab": 1
 }
 
 def check_what_your_interacting(rect: pygame.Rect, now_ms: int) -> Optional[pkmn.Pokemon]:

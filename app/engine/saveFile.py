@@ -38,7 +38,6 @@ def pokemon_to_dict(mon) -> dict[str, Any]:
             "pp": getattr(mv, "pp", None),
             "pp_max": getattr(mv, "max_pp", None),
         })
-        print(f"{moves_payload} lets see")
 
     return {
         "species": getattr(mon.species, "name", None) or getattr(mon, "species_name", None),
