@@ -81,7 +81,7 @@ karam = pkmn.Trainer(
     "Karam",
     [],
     [],
-    False,
+    True,
     TRAINERS.front(TRAINER_FRONT_IDX['rival_early']),
     {},
 )

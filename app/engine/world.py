@@ -202,7 +202,7 @@ def init_after_display():
     CSVfromMAPID = {
         "PalletTown": CSV_FILES[0],
         "Route01": CSV_FILES[1],
-        "Viridianity": CSV_FILES[2],
+        "ViridianCity": CSV_FILES[2],
         "OakLab": CSV_FILES[3],
         "HomeF1": CSV_FILES[4],
         "HomeF2": CSV_FILES[5]
@@ -323,7 +323,7 @@ player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130),
 
 npc1 = TrainerNPC(
     trainer=bnk.karam,
-    battled=False,
+    battled=True, #TODO fix this activating in ViridianCity
     anim_surfs=build_anim_surfs(row_frames(2), Animations),
     waypoints=[(100, 220)],
     anim_ms=100, speed=180, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
@@ -391,7 +391,7 @@ PORTAL_MAP = {
     2: (1, (195, 562)),      # to Route01
     3: (3, (95, 170)),        # to OakLab
     4: (5, (385, 40)),        # to HomeF2
-    5: (2, (365, 620)),       # to ViridianCity
+    5: (2, (365, 600)),       # to ViridianCity
     6: (0, (240, 215)),       # back to PalletTown
     7: (4, (100, 100)),       # to HomeF1
     8: (0, (102, 130)),       # back to PalletTown (alt)
