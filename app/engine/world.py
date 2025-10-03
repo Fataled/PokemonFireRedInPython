@@ -18,6 +18,8 @@ from app.game import roster as bnk, pokemon as pkmn
 DATA_DIR = Path("data").resolve()
 PNG_DIR = DATA_DIR / "png_Files"
 CSV_DIR = DATA_DIR / "csv_Files"
+OW_DIR = PNG_DIR/ "overworld"
+BATTLE_DIR = PNG_DIR / "battle"
 
 # Logical map ids (keep your strings if other code relies on them)
 MAP_IDS = [
@@ -31,21 +33,21 @@ MAP_IDS = [
 
 # (Image) Backgrounds by index matching MAP_IDS
 MAP_FILES = [
-    PNG_DIR / "PalletTownAlone.png",
-    PNG_DIR / "Route01Color.png",
-    PNG_DIR / "PewterCityAlone.png",
-    PNG_DIR / "Oak's Lab.png",
-    PNG_DIR / "YourHouseF1.png",
-    PNG_DIR / "YourHouseF2.png",
+    OW_DIR / "PalletTownAlone.png",
+    OW_DIR / "Route01Color.png",
+    OW_DIR / "PewterCityAlone.png",
+    OW_DIR / "Oak's Lab.png",
+    OW_DIR / "YourHouseF1.png",
+    OW_DIR / "YourHouseF2.png",
 ]
 
 # Battle backdrops (scaled to 400x400 later)
 BATTLE_FILES = [
-    PNG_DIR / "BattleBGEveryStage.png",
-    PNG_DIR / "BattleBGMAIN.png",
-    PNG_DIR / "PokemonSelectMenu.png",
-    PNG_DIR / "BattleBGBAG.png",
-    PNG_DIR / "BattleBGMove.png",
+    BATTLE_DIR / "BattleBGEveryStage.png",
+    BATTLE_DIR / "BattleBGMAIN.png",
+    BATTLE_DIR / "PokemonSelectMenu.png",
+    BATTLE_DIR / "BattleBGBAG.png",
+    BATTLE_DIR / "BattleBGMove.png",
 ]
 
 # Walkability CSVs matching MAP_IDS
@@ -162,30 +164,10 @@ def feet_tiles_ok(rect: pygame.Rect) -> bool:
 # Sprite sheet helpers
 # =============================================================================
 
-def PkMnBackFrames(i: int):
-    TILE_W = TILE_H = 34
-    SCALE = 1
-    MARGIN_X = 1
-    MARGIN_Y = 34
-    GAP_X = GAP_Y = 1
-    sheet_img = pygame.image.load(
-        str(PNG_DIR / "unused/Game Boy _ GBC - Pokemon Red _ Blue - Pokemon - Pokemon (Back).png")
-    ).convert_alpha()
-    sheet = SpriteSheetModifier(
-        sheet_img,
-        tile_w=TILE_W, tile_h=TILE_H,
-        margin_x=MARGIN_X,
-        margin_y=MARGIN_Y,
-        gap_x=GAP_X,
-        gap_y=GAP_Y,
-    )
-    return sheet.slice_row(row=i, start_col=0, count=None, scale=SCALE)
-
-
 def row_frames(i: int):
     TILE_W, TILE_H = 17, 25
     SCALE = 1
-    sheet_img = pygame.image.load(str(PNG_DIR / "ColorPlayableandUnplayable.png"))
+    sheet_img = pygame.image.load(str(PNG_DIR / "sprites/ColorPlayableandUnplayable.png"))
     sheet_img.set_colorkey((255, 127, 39))
     sheet = SpriteSheetModifier(sheet_img, tile_w=TILE_W, tile_h=TILE_H)
     return sheet.slice_row(row=i, start_col=0, count=None, scale=SCALE)

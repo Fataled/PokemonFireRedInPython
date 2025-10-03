@@ -26,7 +26,7 @@ TRAINERS = get_trainers()
 
 def _dialogue_assets():
     base = Path("data/png_Files")
-    box = str(base / "DiaglogueBox.png")  # keep as str because your manager takes a path
+    box = str(base / "sprites/DiaglogueBox.png")  # keep as str because your manager takes a path
     font = str(Path("data/fonts/Pokemon Classic.ttf"))
     return box, font
 

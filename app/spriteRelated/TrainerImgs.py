@@ -15,7 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent
 # Tries both legacy and local paths; override via env TRAINER_SHEET_PATH if you like.
 _DEFAULT_SHEET = (
         os.environ.get("TRAINER_SHEET_PATH")
-        or "data/png_Files/Color Char.png"
+        or "data/png_Files/sprites/Color Char.png"
 )
 
 ORANGE = (255, 127, 39)

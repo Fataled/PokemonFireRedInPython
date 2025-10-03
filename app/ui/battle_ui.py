@@ -12,8 +12,8 @@ from .widgets import Label, Button
 
 # Base folders resolved from this file's location                           # app
 _DATA_DIR = Path("data").resolve()                         # data
-_PNG_DIR  = _DATA_DIR / "png_Files"                   # data/png_Files
-_UI_PNG   = _PNG_DIR / "ui_files"                     # data/png_Files/ui_files
+_UI_PNG  = _DATA_DIR / "png_Files"                   # data/png_Files
+_UI_PNG   = _UI_PNG / "ui_files"                     # data/png_Files/ui_files
 _FONTS    = _DATA_DIR / "fonts"                       # data/fonts
 
 def _load(path: Path, *, alpha=True):
@@ -28,39 +28,39 @@ def _load_scaled_by(path: Path, factor, *, alpha=True):
     img = _load(path, alpha=alpha)
     return pygame.transform.scale_by(img, factor)
 
-partyslot0N = _load(_PNG_DIR / "PkMnSlot0N.png")
+partyslot0N = _load(_UI_PNG / "PkMnSlot0N.png")
 partyslot0N = pygame.transform.scale(partyslot0N, (150, 150))
-partyslot0S = _load(_PNG_DIR / "PkMnSlot0S.png")
+partyslot0S = _load(_UI_PNG / "PkMnSlot0S.png")
 partyslot0S = pygame.transform.scale(partyslot0S, (150, 150))
 
 
 arrowrightoldIG = _load(_UI_PNG / "_arrowPointerRight.png")
 arrow           = pygame.transform.scale(arrowrightoldIG, (20, 20))
 
-pokeball        = _load(_PNG_DIR / "pokeballNew.png")
+pokeball        = _load(_UI_PNG / "pokeballNew.png")
 
 Ad              = _load(_UI_PNG / "_arrowPointerDown.png")
 arrowDown       = pygame.transform.scale(Ad, (20, 20))
 arrowUp         = pygame.transform.rotate(arrowDown, 180)
 arrowLeft       = pygame.transform.rotate(arrowUp, 90)
 
-selectImg       = _load(_PNG_DIR / "PokemonNotSelected.png", alpha=True)
+selectImg       = _load(_UI_PNG / "PokemonNotSelected.png", alpha=True)
 selectImg       = pygame.transform.scale(selectImg, (245, 53))
 selectImg.set_colorkey((0, 128, 0))
 
-selectedImg     = _load(_PNG_DIR / "PokemonSelectedButton.png", alpha=True)
+selectedImg     = _load(_UI_PNG / "PokemonSelectedButton.png", alpha=True)
 selectedImg     = pygame.transform.scale(selectedImg, (245, 53))
 selectedImg.set_colorkey((0, 128, 0))
 
-CancelImg       = _load_scaled_by(_PNG_DIR / "CancelNotSelected.png", 2, alpha=True)
+CancelImg       = _load_scaled_by(_UI_PNG / "CancelNotSelected.png", 2, alpha=True)
 CancelImg.set_colorkey((0, 128, 0))
 
-CancelSelectedImg = _load_scaled_by(_PNG_DIR / "CancelSelected.png", 2, alpha=True)
+CancelSelectedImg = _load_scaled_by(_UI_PNG / "CancelSelected.png", 2, alpha=True)
 CancelSelectedImg.set_colorkey((0, 128, 0))
 
-PlayerHPBar     = _load_scaled_by(_PNG_DIR / "PlayerHealthBar.png", 2, alpha=True)
+PlayerHPBar     = _load_scaled_by(_UI_PNG / "PlayerHealthBar.png", 2, alpha=True)
 
-EnemyHPBAR      = _load_scaled_by(_PNG_DIR / "EnemyHPBar.png", 2, alpha=True)
+EnemyHPBAR      = _load_scaled_by(_UI_PNG / "EnemyHPBar.png", 2, alpha=True)
 
 PAGE_SIZE = 5
 
