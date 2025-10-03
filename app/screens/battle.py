@@ -118,85 +118,92 @@ class BattleScene:
         # Background
         GL.BG = GL.BATTLE_SURFACES[0]
 
-        # Create the animated label once
-        # AnimatedLabel(text, x, y, font_path, size, color, cps)
+        W, H = screen.get_width(), screen.get_height()
+        CLOCK = getattr(gs, "clock", None) or pygame.time.Clock()
+
+        # --- Dialogue area geometry ---
+        DIALOG_H = 72
+        PAD = 10
+        dialog_rect = pygame.Rect(8, H - DIALOG_H - 8, W - 16, DIALOG_H)  # bottom box
+
+        # Optional: simple dialogue box style (drawn if you don't have a sprite box)
+        def draw_dialog_box(surf: pygame.Surface, rect: pygame.Rect):
+            pygame.draw.rect(surf, (235, 235, 235,0), rect, border_radius=6)
+            pygame.draw.rect(surf, (30, 30, 30,0), rect, width=2, border_radius=6)
+
+        # --- Label setup (one instance reused) ---
         label = AnimatedLabel(
             "",
-            16,  # x (pad from edge)
-            gs.screen.get_height() - 64,  # y (bottom box area; adjust to your UI)
-            "data/fonts/PKMN RBYGSC.ttf",
-            12,
-            (0, 0, 0),
-            40
+            x=dialog_rect.left + PAD,  # will be ignored after set_container()
+            y=dialog_rect.top + PAD,
+            font_path="data/fonts/PKMN RBYGSC.ttf",
+            size=16,
+            color=(10, 10, 10),
+            cps=40,
+            wrap_width=None,  # we’ll set via set_wrap_width below
+            line_spacing=2,
         )
+        label.set_container(dialog_rect, anchor="topleft")
+        label.set_margins(left=PAD, top=PAD, baseline_offset=0)
+        label.set_wrap_width(dialog_rect.width - (PAD * 2))
 
-        clock = getattr(gs, "clock", None) or pygame.time.Clock()
+        def blit_sides():
+            screen.blit(GL.BG, (0, 0))
+            backImg = ui.user.party[0].backImg
+            if hasattr(ui.opponent, "party"):
+                frontImg = ui.opponent.party[0].frontImg
+            else:
+                frontImg = ui.opponent.species.frontImg
 
-        def show_line(text: str, min_ms: int = 700):
-            """Animate `text` with the label; keep pumping events & redrawing until finished."""
-            t0 = pygame.time.get_ticks()
+            screen.blit(backImg, (20, 140))
+            screen.blit(frontImg, (W - 190, 0))
+            # UI overlays
+            battle_views.renderHP(screen, ui, gs.assets)
+            ui.drawContinuousStats(screen)
+
+
+            # Dialogue box last so it’s on top
+            draw_dialog_box(screen, dialog_rect)
+
+        def show_line_animated(text: str, min_ms: int = 700):
+            """Type out `text`; allow fast-forward with SPACE/ENTER/Z.
+            Stays on screen for at least `min_ms`."""
             label.set_text(text or "")
-
-            # If your AnimatedLabel needs an explicit reset, uncomment:
-            # if hasattr(label, "reset"): label.reset()
+            label.reset_animation(pygame.time.get_ticks())
+            t0 = pygame.time.get_ticks()
 
             while True:
-                # event pump so the window stays responsive
+                # --- input / events ---
                 for e in pygame.event.get():
                     if e.type == pygame.QUIT:
                         return  # or raise SystemExit
+                    if e.type == pygame.KEYDOWN:
+                        # Fast-forward if still typing; otherwise proceed if min time has elapsed
+                        if e.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_z):
+                            if not label.done:
+                                label.fast_forward()
+                            else:
+                                if pygame.time.get_ticks() - t0 >= min_ms:
+                                    return
 
-                # draw frame
-                screen.blit(GL.BG, (0, 0))
-                backImg = ui.user.party[0].backImg
-                if hasattr(ui.opponent, 'party'):
-                    frontImg = ui.opponent.party[0].frontImg
-                else:
-                    frontImg = ui.opponent.species.frontImg
+                # --- draw frame ---
+                blit_sides()
 
-                screen.blit(backImg, (20, 140))
-                screen.blit(frontImg, (210, 0))
-                battle_views.renderHP(screen, ui, gs.assets)
-                ui.drawContinuousStats(screen)
-                # If you have a dialogue box sprite, blit it here before the label
-
-                # advance animation & draw
+                # Animate + draw label (this both updates and renders)
                 now = pygame.time.get_ticks()
-                if hasattr(label, "update"):
-                    label.update(now)  # many label classes accept 'now' or no args
-
-                # Most AnimatedLabel classes have draw()/render(); adjust to your API:
-                if hasattr(label, "draw"):
-                    label.draw(screen)
-                elif hasattr(label, "render"):
-                    label.render(screen)
-                else:
-                    # fallback: render immediate text (no animation)
-                    try:
-                        font = pygame.font.Font("data/fonts/PKMN RBYGSC.ttf", 12)
-                        surf = font.render(text or "", True, (0, 0, 0))
-                        screen.blit(surf, (16, gs.screen.get_height() - 64))
-                    except Exception:
-                        pass
+                _done = label.animateText(screen, now)
 
                 pygame.display.flip()
 
-                # exit when animation complete AND min time elapsed
-                finished = False
-                if hasattr(label, "is_finished"):
-                    finished = label.is_finished()
-                else:
-                    # if no is_finished, just use min time as guard
-                    finished = (now - t0) >= max(700, min_ms)
+                # Auto-advance once finished AND min time elapsed
+                if _done and (now - t0) >= min_ms:
+                    return
 
-                if finished and (now - t0) >= min_ms:
-                    break
+                CLOCK.tick(60)
 
-                clock.tick(60)
-
-        # Show the two descriptors sequentially
-        show_line(getattr(gs, "descriptorPlayer", ""), 700)
-        show_line(getattr(gs, "descriptorAI", ""), 700)
+        # Show the two descriptors sequentially using AnimatedLabel only
+        show_line_animated(getattr(gs, "descriptorPlayer", ""), 700)
+        show_line_animated(getattr(gs, "descriptorAI", ""), 700)
 
         # Proceed
         self.endOfTurn(gs, ui, GL, player, foe)
