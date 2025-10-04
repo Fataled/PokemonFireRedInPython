@@ -25,11 +25,14 @@ BATTLE_DIR = PNG_DIR / "battle"
 MAP_IDS = [
     "PalletTown",     # 0
     "Route01",        # 1
-    "ViridianCity",     # 2
+    "ViridianCity",   # 2
     "OakLab",         # 3
     "HomeF1",         # 4 (Your House F1)
     "HomeF2",         # 5 (Your House F2)
-    "PokeCentre"      # 6
+    "PokeCentre",     # 6
+    "Route02",        # 7
+    'Route02Gate',    # 8
+    "ViridianForest", # 9
 ]
 
 # (Image) Backgrounds by index matching MAP_IDS
@@ -41,6 +44,9 @@ MAP_FILES = [
     OW_DIR / "YourHouseF1.png",
     OW_DIR / "YourHouseF2.png",
     OW_DIR / "PokeCentre.png",
+    OW_DIR / "Route02.png",
+    OW_DIR / "Route02Gate.png",
+    OW_DIR / "ViridianForest.png",
 ]
 
 # Battle backdrops (scaled to 400x400 later)
@@ -61,16 +67,19 @@ CSV_FILES = [
     CSV_DIR / "walkable_Your HouseF1_int.csv",
     CSV_DIR / "walkable_Your HouseF2_int.csv",
     CSV_DIR / "walkable_PokeCentre_int.csv",
+    CSV_DIR / "walkable_Route02_int.csv",
+    CSV_DIR / "walkable_Route02Gate_int.csv",
+    CSV_DIR / "walkable_ViridianForest_int.csv",
 ]
 
-
-
 # Tiles considered walkable/triggerable under the player's feet
-WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}
 TILE = 16
 
 # Wild encounter table (simple placeholder)
 ROUTE01_WILDS = ("Pidgey", "Rattata")
+VIRIDIANFOREST_WILDS = ('Caterpie', 'Metapod', 'Weedle', 'Kakuna', 'Pikachu' )
+ROUTE02_WILDS = ("Pidgey", "Rattata", "Caterpie", "Weedle")
 ENCOUNTER_TILE = 10
 ENCOUNTER_RATE_256 = 25  # out of 256
 
@@ -114,6 +123,32 @@ last_battle_at = -10_000
 last_wild_at = -10_000
 
 clock = pygame.time.Clock()
+
+# Value → (map_index, spawn_xy)
+PORTAL_MAP = {
+    2: (1, (195, 562)),       # to Route01
+    3: (3, (95, 170)),        # to OakLab
+    4: (5, (385, 40)),        # to HomeF2
+    5: (2, (365, 600)),       # to ViridianCity
+    6: (0, (240, 215)),       # back to PalletTown
+    7: (4, (100, 100)),       # to HomeF1
+    8: (0, (102, 130)),       # back to PalletTown (alt)
+    9: (4, (300, 30)),        # to HomeF1 (alt)
+    11: (6,(122,121)),        # To PokeCentre
+    12: (2,(424, 451)),       # ViridianCity
+    13: (7,(170,1244)),       # Route02
+    14: (8,(119,141)),        # Route02Gate
+    15: (7,(94,850)),         # Back to Route02
+    16: (2,(334, 39)),        # Route02 - ViridianCity
+    17: (9, (471, 962))
+
+}
+
+MapToRoute ={
+    "Route01": ROUTE01_WILDS,
+    "Route02": ROUTE02_WILDS,
+    "ViridianForest": VIRIDIANFOREST_WILDS,
+}
 
 # =============================================================================
 # Helpers
@@ -200,6 +235,9 @@ def init_after_display():
         "HomeF1": MAPS_SURFACES[4],
         "HomeF2": MAPS_SURFACES[5],
         "PokeCentre": MAPS_SURFACES[6],
+        "Route02": MAPS_SURFACES[7],
+        "Route02Gate": MAPS_SURFACES[8],
+        "ViridianForest": MAPS_SURFACES[9],
     }
 
     # MapID to CSV
@@ -211,6 +249,9 @@ def init_after_display():
         "HomeF1": CSV_FILES[4],
         "HomeF2": CSV_FILES[5],
         "PokeCentre": CSV_FILES[6],
+        "Route02": CSV_FILES[7],
+        "Route02Gate": CSV_FILES[8],
+        "ViridianForest": CSV_FILES[9],
     }
 
     # Set initial map & collision
@@ -391,25 +432,6 @@ def switch_map(index: int, spawn_xy, now_ms: int):
 
 def _portal_to(index: int, spawn_xy, now_ms: int):
     switch_map(index=index, spawn_xy=spawn_xy, now_ms=now_ms)
-
-
-# Value → (map_index, spawn_xy)
-PORTAL_MAP = {
-    2: (1, (195, 562)),       # to Route01
-    3: (3, (95, 170)),        # to OakLab
-    4: (5, (385, 40)),        # to HomeF2
-    5: (2, (365, 600)),       # to ViridianCity
-    6: (0, (240, 215)),       # back to PalletTown
-    7: (4, (100, 100)),       # to HomeF1
-    8: (0, (102, 130)),       # back to PalletTown (alt)
-    9: (4, (300, 30)),        # to HomeF1 (alt)
-    11: (6, (122,121)),      # To PokeCentre
-    12: (2, (424, 451))
-}
-
-MapToRoute ={
-    "Route01": ROUTE01_WILDS
-}
 
 def check_what_your_interacting(rect: pygame.Rect, now_ms: int) -> Optional[pkmn.Pokemon]:
     """Call this ONCE per frame, after movement. Returns a wild Pokémon or None."""

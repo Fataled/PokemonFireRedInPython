@@ -19,6 +19,9 @@ class AudioHandler:
             "Route01": Path("musicFiles/Overworld/Routes.mp3"),
             "ViridianCity": Path("musicFiles/Overworld/ViridianCity.mp3"),
             "PokeCentre": Path("musicFiles/Overworld/PokeCentre.mp3"),
+            "Route02": Path("musicFiles/Overworld/ViridianForest.mp3"),
+            "Route02Gate": Path("musicFiles/Overworld/ViridianForest.mp3"),
+            "ViridianForest": Path("musicFiles/Overworld/ViridianForest.mp3"),
         }
         pygame.mixer.music.load(SoundTracks[track])
         pygame.mixer.music.set_volume(0.3)
