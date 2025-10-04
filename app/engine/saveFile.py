@@ -2,6 +2,8 @@
 import json, os , tempfile
 from pathlib import Path
 from typing import Any
+
+from app.game import pokemon
 from app.game.pokemon import LearnedMove, Trainer
 
 import pygame
@@ -24,16 +26,30 @@ def BagToDict(gs) -> dict:
         out[str(name)] = int(v)
     return out
 
-def trainersToDict(trainers) -> dict[str, Any]:
-    return{
-        "name": trainers.name,
-        "party": [pokemon_to_dict(p) for p in trainers.party],
-        "bag": BagToDict(trainers.bag),
-        "box": [],
-        "battled": trainers.battled,
-        "img": trainers.ImgName,
-        "front": trainers.front,
+def trainersToDict(tr: "Trainer") -> dict[str, Any]:
+    return {
+        "name": tr.name,
+        "party": [pokemon_to_dict(p) for p in tr.party],
+        "bag": { (getattr(k, "name", str(k))): int(v) for k, v in (tr.bag or {}).items() },
+        "box": list(getattr(tr, "box", []) or []),
+        "battled": bool(getattr(tr, "battled", False)),
+        "img": getattr(tr, "ImgName", None),
+        "front": getattr(tr, "front", None),
     }
+
+def trainerFromDict(d: dict[str, Any], registries) -> "Trainer":
+    TrainerClass = registries["TrainerClass"]
+    party_payload = d.get("party", [])
+    tr = TrainerClass(
+        name=d.get("name"),
+        box=d.get("box") or [],
+        bag=d.get("bag") or {},
+        battled=d.get("battled", False),
+        ImgName=d.get("img"),          # <-- match the saved key
+        front=d.get("front"),
+        party=[pokemon_from_dict(p, registries) for p in party_payload],
+    )
+    return tr
 
 def pokemon_to_dict(mon) -> dict[str, Any]:
     """Convert your Pokemon instance -> pure JSON data."""
@@ -122,8 +138,6 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
 
     return mon
 
-
-
 def serializeData(gs) -> dict[str, Any]:
     player_obj = getattr(getattr(gs, "bnk", None), "player", None)
     party_list = getattr(player_obj, "party", []) if player_obj is not None else []
@@ -201,6 +215,10 @@ def deserializeSave(data: dict[str, Any], registries) -> "GameState":
         px, py = pos_xy if isinstance(pos_xy, (list,tuple)) and len(pos_xy) == 2 else (0, 0)
         savedLocation = pygame.Vector2(px, py)
         gs.GL.teleport(gs.GL.player, savedLocation)
+
+    gs.bnk.opponents = []
+    for tr_payload in data.get("opponent", []):
+        gs.bnk.opponents.append(trainerFromDict(tr_payload, registries))
 
     return gs
 

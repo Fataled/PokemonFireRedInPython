@@ -51,6 +51,7 @@ def run():
         "MOVES": MOVES,
         "ITEMS": ITEMS_BY_NAME,
         "PokemonClass": pokemon.Pokemon,
+        "TrainerClass": pokemon.Trainer,
         "GameStateFactory": make_gs,
         # use the same key your deserializer expects (you used "afterLoadHook" earlier)
         #"afterLoadHook": lambda gs: GL.on_after_load(),

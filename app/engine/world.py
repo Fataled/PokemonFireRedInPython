@@ -327,7 +327,7 @@ player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130),
                 anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
 
 npc1 = TrainerNPC(
-    trainer=bnk.karam,
+    trainer=bnk.opponents[4],
     battled=True, #TODO fix this activating in ViridianCity
     anim_surfs=build_anim_surfs(row_frames(2), Animations),
     waypoints=[(100, 220)],
