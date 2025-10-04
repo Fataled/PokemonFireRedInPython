@@ -18,8 +18,10 @@ class AudioHandler:
             "Victory": Path("musicFiles/Battle/Victory(trainer).mp3"),
             "Route01": Path("musicFiles/Overworld/Routes.mp3"),
             "ViridianCity": Path("musicFiles/Overworld/ViridianCity.mp3"),
+            "PokeCentre": Path("musicFiles/Overworld/PokeCentre.mp3"),
         }
         pygame.mixer.music.load(SoundTracks[track])
+        pygame.mixer.music.set_volume(0.3)
         pygame.mixer.music.play(loops=loop)
         self.activeMusic = track
 

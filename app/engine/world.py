@@ -29,6 +29,7 @@ MAP_IDS = [
     "OakLab",         # 3
     "HomeF1",         # 4 (Your House F1)
     "HomeF2",         # 5 (Your House F2)
+    "PokeCentre"      # 6
 ]
 
 # (Image) Backgrounds by index matching MAP_IDS
@@ -39,6 +40,7 @@ MAP_FILES = [
     OW_DIR / "Oak's Lab.png",
     OW_DIR / "YourHouseF1.png",
     OW_DIR / "YourHouseF2.png",
+    OW_DIR / "PokeCentre.png",
 ]
 
 # Battle backdrops (scaled to 400x400 later)
@@ -58,12 +60,13 @@ CSV_FILES = [
     CSV_DIR / "walkable_Oak's Lab_int.csv",
     CSV_DIR / "walkable_Your HouseF1_int.csv",
     CSV_DIR / "walkable_Your HouseF2_int.csv",
+    CSV_DIR / "walkable_PokeCentre_int.csv",
 ]
 
 
 
 # Tiles considered walkable/triggerable under the player's feet
-WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
+WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
 TILE = 16
 
 # Wild encounter table (simple placeholder)
@@ -196,6 +199,7 @@ def init_after_display():
         "OakLab": MAPS_SURFACES[3],
         "HomeF1": MAPS_SURFACES[4],
         "HomeF2": MAPS_SURFACES[5],
+        "PokeCentre": MAPS_SURFACES[6],
     }
 
     # MapID to CSV
@@ -205,7 +209,8 @@ def init_after_display():
         "ViridianCity": CSV_FILES[2],
         "OakLab": CSV_FILES[3],
         "HomeF1": CSV_FILES[4],
-        "HomeF2": CSV_FILES[5]
+        "HomeF2": CSV_FILES[5],
+        "PokeCentre": CSV_FILES[6],
     }
 
     # Set initial map & collision
@@ -388,7 +393,7 @@ def _portal_to(index: int, spawn_xy, now_ms: int):
 
 # Value → (map_index, spawn_xy)
 PORTAL_MAP = {
-    2: (1, (195, 562)),      # to Route01
+    2: (1, (195, 562)),       # to Route01
     3: (3, (95, 170)),        # to OakLab
     4: (5, (385, 40)),        # to HomeF2
     5: (2, (365, 600)),       # to ViridianCity
@@ -396,6 +401,12 @@ PORTAL_MAP = {
     7: (4, (100, 100)),       # to HomeF1
     8: (0, (102, 130)),       # back to PalletTown (alt)
     9: (4, (300, 30)),        # to HomeF1 (alt)
+    11: (6, (122,121)),      # To PokeCentre
+    12: (2, (424, 451))
+}
+
+MapToRoute ={
+    "Route01": ROUTE01_WILDS
 }
 
 def check_what_your_interacting(rect: pygame.Rect, now_ms: int) -> Optional[pkmn.Pokemon]:
@@ -425,8 +436,9 @@ def check_what_your_interacting(rect: pygame.Rect, now_ms: int) -> Optional[pkmn
         if now_ms - last_wild_at < WILD_COOLDOWN_MS:
             return None
         if random.randrange(256) < ENCOUNTER_RATE_256:
-            rng = random.randrange(len(ROUTE01_WILDS))
-            wild = pkmn.createWildPokemon(ROUTE01_WILDS[rng], 0)
+            currentRoute = MapToRoute[currMap]
+            rng = random.randrange(len(currentRoute))
+            wild = pkmn.createWildPokemon(currentRoute[rng], 0)
             return wild
     return None
 
