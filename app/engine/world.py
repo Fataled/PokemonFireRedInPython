@@ -327,7 +327,7 @@ player = Player(trainer=bnk.player, anim_surfs=anim_surfs, pos=(102, 130),
                 anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok)
 
 npc1 = TrainerNPC(
-    trainer=bnk.opponents[4],
+    trainer=bnk.opponents[0],
     battled=True, #TODO fix this activating in ViridianCity
     anim_surfs=build_anim_surfs(row_frames(2), Animations),
     waypoints=[(100, 220)],
@@ -341,6 +341,8 @@ ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
                         waypoints=[(100, 30)  ],
                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
                         mapID='OakLab',script=[], name='Prof. Oak', id="Oak")
+
+
 
 NPCs = [npc1, ProfOak]
 Entities = [player, npc1, ProfOak]

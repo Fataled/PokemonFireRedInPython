@@ -23,6 +23,8 @@ SelfSpALower       = StageEffect('self',   'SpA', -1)
 OpponentSpALower   = StageEffect('target', 'SpA', -1)
 SelfSpDLower       = StageEffect('self',   'SpD', -1)
 OpponentSpDLower   = StageEffect('target', 'SpD', -1)
+SelfSpeLower       = StageEffect('self', 'Spe', -1)
+OpponentSpeLower = StageEffect('target', 'Spe', -1)
 
 # +1 stage
 SelfAtkRaise       = StageEffect('self',   'Atk', +1)
@@ -33,6 +35,8 @@ SelfSpARaise       = StageEffect('self',   'SpA', +1)
 OpponentSpARaise   = StageEffect('target', 'SpA', +1)
 SelfSpDRaise       = StageEffect('self',   'SpD', +1)
 OpponentSpDRaise   = StageEffect('target', 'SpD', +1)
+SelfSpeRaise       = StageEffect('self', 'Spe', +1)
+OpponentSpeRaise   = StageEffect('target', 'Spe', +1)
 
 # -2 stages
 SharpSelfAtkLower     = StageEffect('self',   'Atk', -2)
@@ -156,6 +160,7 @@ MOVES = {
     "Rock Slide":    M("Rock Slide", "Rock", "Physical", 75, 90, 10, 10),
     "Bone Club":     M("Bone Club", "Ground", "Physical", 65, 85, 20, 20, "Flinch 0.10"),
     "Bonemerang":    M("Bonemerang", "Ground", "Physical", 50, 90, 10, 10, "Hits twice"),
+    "Rock Tomb":     M("Rock Tomb", "Rock", "Physical", 50, 80, 10, 10, OpponentSpeLower),
 
     # --- Early bugs / statuses ---
     "String Shot":   M("String Shot", "Bug", "Status",    0, 95, 40, 40, "Lower Spe 1"),

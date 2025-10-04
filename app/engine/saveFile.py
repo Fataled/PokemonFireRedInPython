@@ -113,8 +113,7 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
     if hasattr(mon, "set_moves"):
         mon.set_moves(new_moves)
     else:
-        mon.moves = new_moves
-    print(new_moves)# fall back
+        mon.moves = new_moves # fall back
 
     # Held item
     held = d.get("held_item")

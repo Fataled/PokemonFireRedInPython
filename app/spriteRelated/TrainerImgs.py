@@ -168,15 +168,84 @@ def get_trainers(sheet_path: Path | str = _DEFAULT_SHEET) -> TrainerSheet:
 
 # Friendly indices (optional)
 TRAINER_FRONT_IDX = {
+    # Player
     "player_red": 0,
     "player_leaf": 1,
+
+    # Rival
     "rival_early": 2,
     "rival_late": 3,
     "rival_champion": 4,
-    "regular_range": (5, 49),
-    "gym_range": (49, 61),
-    "elite_range": (61, 65),
-    "rse_link_range": (65, 67),
+
+    # Regular Trainers (were 5..48)
+    "regular_00": 5,
+    "regular_01": 6,
+    "regular_02": 7,
+    "regular_03": 8,
+    "regular_04": 9,
+    "regular_05": 10,
+    "regular_06": 11,
+    "regular_07": 12,
+    "regular_08": 13,
+    "regular_09": 14,
+    "regular_10": 15,
+    "regular_11": 16,
+    "regular_12": 17,
+    "regular_13": 18,
+    "regular_14": 19,
+    "regular_15": 20,
+    "regular_16": 21,
+    "regular_17": 22,
+    "regular_18": 23,
+    "regular_19": 24,
+    "regular_20": 25,
+    "regular_21": 26,
+    "regular_22": 27,
+    "regular_23": 28,
+    "regular_24": 29,
+    "regular_25": 30,
+    "regular_26": 31,
+    "regular_27": 32,
+    "regular_28": 33,
+    "regular_29": 34,
+    "regular_30": 35,
+    "regular_31": 36,
+    "regular_32": 37,
+    "regular_33": 38,
+    "regular_34": 39,
+    "regular_35": 40,
+    "regular_36": 41,
+    "regular_37": 42,
+    "regular_38": 43,
+    "regular_39": 44,
+    "regular_40": 45,
+    "regular_41": 46,
+    "regular_42": 47,
+    "regular_43": 48,
+
+    # Gym Leaders (were 49..60)
+    "gym_00": 49,
+    "gym_01": 50,
+    "gym_02": 51,
+    "gym_03": 52,
+    "gym_04": 53,
+    "gym_05": 54,
+    "gym_06": 55,
+    "gym_07": 56,
+    "gym_08": 57,
+    "gym_09": 58,
+    "gym_10": 59,
+    "gym_11": 60,
+
+    # Elite Four (were 61..64)
+    "elite_00": 61,
+    "elite_01": 62,
+    "elite_02": 63,
+    "elite_03": 64,
+
+    # RSE link-only (were 65..66)
+    "rse_link_00": 65,
+    "rse_link_01": 66,
 }
 
 TRAINER_BACK_IDX = {
