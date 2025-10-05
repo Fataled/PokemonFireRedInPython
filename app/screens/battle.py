@@ -218,6 +218,10 @@ class BattleScene:
             except Exception as e:
                 print("Battle on_end error:", e)
         if outcome == "win":
+            if isinstance(gs.b, Trainer):
+                GL.last_battle_at = now_ms()
+            else:
+                GL.last_wild_at = now_ms()
             try: ui.opponent.battled = True
             except Exception: pass
         elif outcome == "capture":
@@ -227,7 +231,10 @@ class BattleScene:
             GL.last_wild_at = now_ms()
             print("You got away safely.")
         elif outcome == "loss":
-            GL.last_battle_at = now_ms()
+            if isinstance(gs.b, Trainer):
+                GL.last_battle_at = now_ms()
+            else:
+                GL.last_wild_at = now_ms()
             print("You blacked out!")
 
         GL.BG = GL.Map_Link[GL.currMap]

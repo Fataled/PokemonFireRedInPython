@@ -431,7 +431,8 @@ class BattleUI:
                 size=12,
                 on_click=(lambda idx=i: idx),
                 on_hover=(lambda idx=i: self._preview_type(idx)),
-                #bg=None, hover_bg=None
+                bg=None,
+                hover_bg=None
             )
             # keep the ORIGINAL slot (wrapper) so click/PP logic is accurate
             btn.userdata = slot
