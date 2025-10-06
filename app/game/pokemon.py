@@ -762,7 +762,7 @@ def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
         return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
     return 1.0
 
-def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float | str:
+def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float and str:
     chart = chart or type_chart
     row = chart.get(move.type, {})
     mult = 1.0
