@@ -389,10 +389,13 @@ ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
                         mapID='OakLab',script=[], name='Prof. Oak', id="Oak")
 
+NurseJoy = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(12), Animations),waypoints=[(124,22)],
+                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PokeCentre', script=[], name='NurseJoy', id="NurseJoy")
 
 
-NPCs = [npc1, ProfOak]
-Entities = [player, npc1, ProfOak]
+
+NPCs = [npc1, ProfOak, NurseJoy]
+Entities = [player, npc1, ProfOak, NurseJoy]
 ALL_CHARACTERS.add(player, npc1)
 
 # =============================================================================
