@@ -76,6 +76,8 @@ player = pkmn.Trainer(
     False,
 )
 
+BugBoy = pkmn.Trainer("BugBoy", [pkmn.createWildPokemon("Caterpie", 5)],[],False,"player_leaf",{})
+
 blue = pkmn.Trainer(
     "Blue",
     [pkmn.createWildPokemon("Charizard", 30), blue_bulbasaur],
@@ -141,4 +143,4 @@ Brock = pkmn.Trainer(
 
 
 
-opponents = [karam, Brock]
+opponents = [karam, Brock, BugBoy, trainerRithvik]

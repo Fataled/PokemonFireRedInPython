@@ -153,6 +153,7 @@ def run():
                         try_talk(gs, gs.b)
                 if e.key == pygame.K_l:
                     saveFile.saveGame(gs)
+                    print("Saved Game")
                 if e.key == pygame.K_m:
                     pygame.mixer.music.set_volume(0.01)
                 if e.key == pygame.K_ESCAPE and gs.GL.gameState == "overworld":
