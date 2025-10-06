@@ -633,6 +633,7 @@ class Pokemon:
             self.stats['HP'] = int(self.stats['HP'] - dot * self.max_hp)
         self.stats['HP'] = max(0, self.stats['HP'])
 
+
 # --- helpers ---
 def ranomizeIvs() -> dict[str, int]:
     randomIvs = DEFAULT_IVS.copy()
@@ -1083,6 +1084,12 @@ class Trainer:
         else:
             mon.stats["HP"] = int(mon.max_hp * 0.5)
         self.bag[reviveChosen] = count - 1
+
+    def teachMove(self, move: PokemonMove) -> None:
+        self.party[0]._default_learn_prompt(move)
+
+
+
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon]:
     if pokemon.stats["HP"] <= 0:

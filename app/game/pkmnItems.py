@@ -1,7 +1,6 @@
 import dataclasses
 from typing import Optional
 
-
 @dataclasses.dataclass(frozen=True, slots=True)
 class Items:
     name: str
@@ -16,7 +15,7 @@ class Items:
     catchRateModifier: Optional[float] = None
     specialCondition: Optional[str] = None
     isMasterBattle: Optional[bool] = None
-
+    # --- TMS/HMS ---
 
 # --- Balls ---
 pokeball     = Items(name="Poké Ball",  itemType="pokeball", cost=1, catchRateModifier=1.0)
@@ -53,6 +52,8 @@ maxElixir    = Items(name="Max Elixir",  itemType="pp", cost=1, ppRestore=True, 
 # --- Revives ---
 revive       = Items(name="Revive",      itemType="revive", cost=1, healPercentage=50, specialCondition="Revive fainted")
 maxRevive    = Items(name="Max Revive",  itemType="revive", cost=1, healPercentage=100, specialCondition="Revive fainted")
+
+# --- TMS ---
 
 # Optional: quick registry if you like dictionary access by name
 ITEMS_BY_NAME = {

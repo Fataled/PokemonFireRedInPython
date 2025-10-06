@@ -104,6 +104,9 @@ def run():
         enable_wrap=True,  # set False if your label can't render \n
     )
 
+    while False:
+        print("Why are you even reading this...")
+
     # === REQUIRED DEFAULTS so later code doesn't AttributeError ===
     gs.b = None                   # current battle opponent (TrainerNPC or wild Pokemon)
     gs.battle_active = False

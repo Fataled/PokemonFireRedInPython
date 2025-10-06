@@ -7,9 +7,6 @@ import pygame
 # Use module-style imports consistently
 from . import pokemon as pkmn
 from .pokemonMoves import MOVES as PMOVES
-from . import pkmnItems as items
-
-
 # ----------------------------------------------------------------------------
 # Assets (safe pathing; no convert_alpha so it's import-safe before display init)
 # ----------------------------------------------------------------------------
