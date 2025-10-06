@@ -17,46 +17,42 @@ def _ensure_state(gs) -> None:
     if not hasattr(gs, "last_cam_chunk"):
         gs.last_cam_chunk = None
 
+def _is_enabled(n) -> bool:
+    f = getattr(n, "enabled", None)
+    return f() if callable(f) else bool(f)
 
-def refresh_npc_visibility(gs, cam: pygame.Rect) -> None:
-    """
-    Toggle NPC enable/disable based on camera view & current map.
-    Only runs work when either the coarse camera chunk or map changed.
-    """
+def _set_enabled(n, val: bool) -> None:
+    if val:
+        if callable(getattr(n, "enable", None)):
+            n.enable()
+        else:
+            setattr(n, "enabled", True)
+    else:
+        if callable(getattr(n, "disable", None)):
+            n.disable()
+        else:
+            setattr(n, "enabled", False)
+
+
+def refresh_npc_visibility(gs, cam, pad: int = 128) -> None:
     GL = gs.GL
-    _ensure_state(gs)
+    view = cam.inflate(pad * 2, pad * 2)  # preload margin around camera
 
-    chunk = cam_chunk(cam)
-    if gs.last_map == GL.currMap and gs.last_cam_chunk == chunk:
-        return
+    player = getattr(GL, "player", None)
 
-    gs.last_map = GL.currMap
-    gs.last_cam_chunk = chunk
+    for n in GL.NPCs:
+        if n is player:
+            continue  # never disable the player
 
-    # Compute new visible set (IDs) for quick diff
-    new_visible: Set[int] = {
-        id(n)
-        for n in GL.NPCs
-        if getattr(n, "mapID", None) == GL.currMap and n.rect.colliderect(cam)
-    }
-    old_visible: Set[int] = gs.visible_npc_ids
+        same_map = (getattr(n, "mapID", None) == GL.currMap)
+        in_view = same_map and n.rect.colliderect(view)
 
-    # Index once for O(1) lookups by id
-    idx = {id(n): n for n in GL.NPCs}
+        # Optional: keep busy NPCs always enabled (e.g., in dialogue/animation)
+        if getattr(n, "busy", False):
+            in_view = True
 
-    # Newly visible: enable
-    for nid in (new_visible - old_visible):
-        npc = idx.get(nid)
-        if npc and not getattr(npc, "enabled", False):
-            npc.enable()
-
-    # No longer visible: disable
-    for nid in (old_visible - new_visible):
-        npc = idx.get(nid)
-        if npc and getattr(npc, "enabled", False):
-            npc.disable()
-
-    gs.visible_npc_ids = new_visible
+        if in_view != _is_enabled(n):
+            _set_enabled(n, in_view)
 
 
 def run_overworld(gs) -> None:
@@ -85,6 +81,7 @@ def run_overworld(gs) -> None:
         and getattr(n, "mapID", None) == GL.currMap
         and n.rect.colliderect(cam)
     ]
+
     to_draw = [GL.player] + visible_npcs
 
     for PkMn in gs.bnk.player.party:

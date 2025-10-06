@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import random
+from math import sqrt
 from pathlib import Path
 from typing import Optional
 
@@ -336,6 +337,7 @@ class TrainerNPC(Character):
         self.target_i = 1 % len(self.waypoints)
         self.trainer = trainer
         self.battled = battled
+        self._enabled = True
         # If not provided, derive sensible defaults
         if self.id is None:   self.id = getattr(trainer, "id", None) or getattr(trainer, "name", None)
         if self.name is None: self.name = getattr(trainer, "name", None)
@@ -354,9 +356,11 @@ class NonTrainerNPC(Character):
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
         self.script = script or []
+        self._enabled = True
         # Derive a name/id if not provided
         if self.id is None:   self.id = self.name or f"npc_{id(self)}"
         if self.name is None: self.name = self.id
+
 
     def get_velocity(self, keys, dt, now_ms):
         target = self.waypoints[self.target_i]
@@ -395,8 +399,8 @@ NurseJoy = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(12), Animations)
 
 
 NPCs = [npc1, ProfOak, NurseJoy]
-Entities = [player, npc1, ProfOak, NurseJoy]
-ALL_CHARACTERS.add(player, npc1)
+Entities = [player, NurseJoy, npc1, ProfOak]
+ALL_CHARACTERS.add(player, npc1, ProfOak, NurseJoy)
 
 # =============================================================================
 # Map switching / interactions
@@ -486,6 +490,35 @@ def interactedWithNPC(now_ms: int, group) -> Optional[tuple]:
     if pair:
         return pair
     return None
+
+def nearNPC_closest(group, max_radius_px: Optional[int] = 112) -> Optional[tuple[object, object]]:
+    # Assume `player` is in scope; if not, pass it as a parameter instead.
+    px, py = player.vicinity_rect.center
+    r2 = (max_radius_px * max_radius_px) if max_radius_px is not None else None
+
+    best_npc = None
+    best_d2 = float('inf')
+
+    for npc in group:
+        # Skip the player if they're in the same group, and skip disabled NPCs
+        if npc is player or (hasattr(npc, "_enabled") and not npc.enabled()):
+            continue
+
+        nx, ny = npc.vicinity_rect.center  # ensure these are WORLD coords
+        dx = nx - px
+        dy = ny - py
+        d2 = dx * dx + dy * dy  # squared distance
+
+        # If using a radius, ignore anything outside it
+        if r2 is not None and d2 > r2:
+            continue
+
+        # Pick the nearest; add a tiny tie-breaker for stability
+        if d2 < best_d2 or (d2 == best_d2 and ny > getattr(best_npc.vicinity_rect, "centery", -10**9)):
+            best_d2 = d2
+            best_npc = npc
+
+    return (player, best_npc) if best_npc is not None else None
 
 def _now_ms() -> int:
     return pygame.time.get_ticks()

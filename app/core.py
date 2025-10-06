@@ -12,6 +12,7 @@ from .audio.audioHandler import AudioHandler
 from .config import SCREEN_W, SCREEN_H, CAPTION, FPS
 from .engine import saveFile
 from .engine import world as GL
+from .engine.world import Player, NurseJoy
 from .game import roster as bnk, pkmnItems, pokemon
 from .game.pkmnItems import ITEMS_BY_NAME
 from .game.pokeDex import POKEDEX
@@ -19,6 +20,7 @@ from .game.pokemonMoves import MOVES
 from .screens.battle import BattleScene
 from .screens.overworld import run_overworld
 from .state import GameState
+from .tools.characterCreator import ALL_CHARACTERS
 from .ui import battle_ui
 
 # a single active modal at a time
@@ -163,10 +165,6 @@ def run():
                     gs.GL.pauseGame(gs)
 
 
-
-
-
-
         keys = pygame.key.get_pressed()
 
         # update world only if not cutscene-locked
@@ -182,6 +180,15 @@ def run():
             gs.a, gs.b = pair
         elif pair is None and gs.cutscene is None:
             gs.b = None
+
+        pair = GL.nearNPC_closest(GL.NPCs)
+
+        # Option A: always clear, then set if found (no stale state, may flicker)
+        gs.a = gs.b = None
+        if pair:
+            a, b = pair
+            if b is not None:
+                gs.a, gs.b = a, b
 
         # tick cutscene
         if gs.cutscene and not gs.cutscene.is_finished():

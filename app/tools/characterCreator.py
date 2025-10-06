@@ -20,6 +20,13 @@ def collided_feet(a, b) -> bool:
     if not getattr(b, "_collidable", True): return False
     return a.feet_rect().colliderect(b.feet_rect())
 
+def vicinity(a, b) -> bool:
+    if a is b: return False
+    if not getattr(a, "_collidable", True): return False
+    if not getattr(b, "_collidable", True): return False
+    return a.vicinity_rect.colliderect(b.vicinity_rect)
+
+
 def first_feet_collision(group):
     for a in group:
         b = pygame.sprite.spritecollideany(a, group, collided=collided_feet)
@@ -97,6 +104,8 @@ class Character(pygame.sprite.Sprite):
         self.id = kw.pop("id", None)  # unique key like "npc1"
         self._ignore_world = False  # bypass world/tile blockers & world_rect clamp
         self._ignore_chars = False  # bypass other characters' feet
+        self.vicinity_rect = self.rect.inflate(200, 200)
+        self.vicinity_rect.center = self.rect.center
 
     def enabled(self):
         return self._enabled
@@ -322,3 +331,5 @@ class Character(pygame.sprite.Sprite):
             self.frame_i = 0
         self.image = self.anims[self.state][self.frame_i]
         self.mask = pygame.mask.from_surface(self.image)
+
+
