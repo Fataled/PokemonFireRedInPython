@@ -211,7 +211,7 @@ def feet_tiles_ok(rect: pygame.Rect) -> bool:
 # =============================================================================
 
 def row_frames(i: int):
-    """uses sheet_img to get sprites then animate then by drawing different frames"""
+    """uses sheet_img to get sprites then animate them by drawing different frames"""
     TILE_W, TILE_H = 17, 25
     SCALE = 1
     sheet_img = pygame.image.load(str(PNG_DIR / "sprites/ColorPlayableandUnplayable.png"))
@@ -398,7 +398,7 @@ ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
                         mapID='OakLab',script=[], name='Prof. Oak', id="Oak")
 
 NurseJoy = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(12), Animations),waypoints=[(124,22)],
-                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PokeCentre', script=[], name='NurseJoy', id="NurseJoy")
+                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PokeCentre', script=[], name='Nurse Joy', id="NurseJoy")
 
 
 

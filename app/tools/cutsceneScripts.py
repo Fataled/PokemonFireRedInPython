@@ -95,7 +95,7 @@ OakLabScript = [
             if mon else gs.set_flag("starter_chosen", None)
         )
     )),
-    Run(lambda gs: gs.playerFlags.add("starterChosen")),
+    Run(lambda gs: gs.playerFlags.append("starterChosen")),
     WaitForFlag("starter_chosen"),
     ResumeText(),
 
@@ -154,13 +154,16 @@ OakLabDeath = [
 ]
 
 Nurses = [
-    BlockPlayer,
+    BlockPlayer(),
+    T("Look at you here,"),
+    Wait(100),
+    T("I'll heal your pokemon right up"),
+    Wait(100),
     Parallel([
-        T("I'll heal your pokemon right up"),
-        Wait(100),
         Run(lambda gs: healPkmn(gs)),
         Wait(150),
         T('Thank you for your patience')
     ]),
+    Run(lambda gs: print(f"{gs.bnk.player.party[1].stats['HP']}")),
     UnblockPlayer(),
 ]

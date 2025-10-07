@@ -4,7 +4,7 @@ from typing import Any, Optional, Tuple
 
 #=============================================================================
 # gamestate aka gs my way of accessing any part of the code from anywhere via
-# thue use of a class whos entire purpose it is to hold classes
+# the use of a class who's entire purpose it is to hold classes
 #===============================================================================
 @dataclass
 class GameState:
@@ -34,5 +34,5 @@ last_cam_chunk: Optional[Tuple[int,int]] = None
 
 # shared UI instance
 mainUI: Optional[Any] = None
-a: Optional[Any] = None # interacted npc (actor)
+a: Optional[Any] = None # this will almost always undoubtedly be the player character unless very specific conditions occur
 b: Optional[Any] = None # interacted target (trainer or pokemon)
