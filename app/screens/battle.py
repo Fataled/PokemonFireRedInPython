@@ -126,11 +126,6 @@ class BattleScene:
         PAD = 10
         dialog_rect = pygame.Rect(8, H - DIALOG_H - 8, W - 16, DIALOG_H)  # bottom box
 
-        # Optional: simple dialogue box style (drawn if you don't have a sprite box)
-        def draw_dialog_box(surf: pygame.Surface, rect: pygame.Rect):
-            pygame.draw.rect(surf, (235, 235, 235,0), rect, border_radius=6)
-            pygame.draw.rect(surf, (30, 30, 30,0), rect, width=2, border_radius=6)
-
         # --- Label setup (one instance reused) ---
         label = AnimatedLabel(
             "",
@@ -158,12 +153,11 @@ class BattleScene:
             screen.blit(backImg, (20, 140))
             screen.blit(frontImg, (W - 190, 0))
             # UI overlays
-            battle_views.renderHP(screen, ui, gs.assets)
             ui.drawContinuousStats(screen)
-
+            battle_views.renderHP(screen, ui, gs.assets)
 
             # Dialogue box last so it’s on top
-            draw_dialog_box(screen, dialog_rect)
+            #draw_dialog_box(screen, dialog_rect)
 
         def show_line_animated(text: str, min_ms: int = 700):
             """Type out `text`; allow fast-forward with SPACE/ENTER/Z.

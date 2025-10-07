@@ -187,7 +187,7 @@ def run():
         gs.a = gs.b = None
         if pair:
             a, b = pair
-            if b is not None:
+            if b is not None and gs.cutscene is None:
                 gs.a, gs.b = a, b
 
         # tick cutscene

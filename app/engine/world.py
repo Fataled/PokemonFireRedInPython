@@ -491,34 +491,48 @@ def interactedWithNPC(now_ms: int, group) -> Optional[tuple]:
         return pair
     return None
 
-def nearNPC_closest(group, max_radius_px: Optional[int] = 112) -> Optional[tuple[object, object]]:
-    # Assume `player` is in scope; if not, pass it as a parameter instead.
+
+def nearNPC_closest(group, max_radius_px: Optional[int] = 112) -> Optional[tuple[object, "NonTrainerNPC"]]:
     px, py = player.vicinity_rect.center
     r2 = (max_radius_px * max_radius_px) if max_radius_px is not None else None
 
-    best_npc = None
-    best_d2 = float('inf')
+    best = None
+    best_d2 = float("inf")
 
     for npc in group:
-        # Skip the player if they're in the same group, and skip disabled NPCs
-        if npc is player or (hasattr(npc, "_enabled") and not npc.enabled()):
+        if npc is player:
             continue
 
-        nx, ny = npc.vicinity_rect.center  # ensure these are WORLD coords
-        dx = nx - px
-        dy = ny - py
-        d2 = dx * dx + dy * dy  # squared distance
+        # 1) Exclude ALL trainers outright
+        if isinstance(npc, TrainerNPC):
+            continue
 
-        # If using a radius, ignore anything outside it
+        # 2) Only allow NonTrainerNPC instances
+        if not isinstance(npc, NonTrainerNPC):
+            continue
+
+        # 3) Require enabled() == True (default False if missing)
+        if not getattr(npc, "enabled", lambda: False)():
+            continue
+
+        # distance check
+        try:
+            nx, ny = npc.vicinity_rect.center
+        except Exception:
+            continue  # skip if missing geometry
+
+        dx, dy = nx - px, ny - py
+        d2 = dx * dx + dy * dy
+
         if r2 is not None and d2 > r2:
             continue
 
-        # Pick the nearest; add a tiny tie-breaker for stability
-        if d2 < best_d2 or (d2 == best_d2 and ny > getattr(best_npc.vicinity_rect, "centery", -10**9)):
+        # nearest (stable tie-breaker by lower y last; flip if you prefer)
+        if d2 < best_d2 or (d2 == best_d2 and ny > getattr(best.vicinity_rect, "centery", -10**9)):
             best_d2 = d2
-            best_npc = npc
+            best = npc
 
-    return (player, best_npc) if best_npc is not None else None
+    return (player, best) if best is not None else None
 
 def _now_ms() -> int:
     return pygame.time.get_ticks()
