@@ -173,6 +173,7 @@ def pauseGame(gs):
 
 
 def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
+    """Helps center the camera on the screen."""
     vw_nom = int(screen_w / zoom)
     vh_nom = int(screen_h / zoom)
     vw = min(vw_nom, world_rect.w)
@@ -184,6 +185,7 @@ def camera_rect_centered_on(center, world_rect, screen_w, screen_h, zoom):
 
 
 def load_collision_csv(path: Path):
+    """The name..."""
     with open(path) as f:
         grid = [[int(x) for x in row] for row in csv.reader(f)]
     rows, cols = len(grid), len(grid[0])
@@ -192,6 +194,7 @@ def load_collision_csv(path: Path):
 
 
 def feet_tiles_ok(rect: pygame.Rect) -> bool:
+    """Checks whether the tile you want to walk onto is allowed"""
     foot_y = rect.bottom - 2
     xs = (rect.left + 3, rect.centerx, rect.right - 3)
     rows, cols = len(walkable), len(walkable[0])
@@ -208,6 +211,7 @@ def feet_tiles_ok(rect: pygame.Rect) -> bool:
 # =============================================================================
 
 def row_frames(i: int):
+    """uses sheet_img to get sprites then animate then by drawing different frames"""
     TILE_W, TILE_H = 17, 25
     SCALE = 1
     sheet_img = pygame.image.load(str(PNG_DIR / "sprites/ColorPlayableandUnplayable.png"))
@@ -586,6 +590,7 @@ def transition_iris_open(screen: pygame.Surface,
     """
     Animate an 'iris open' (circle grows from black).
     Blocks until done. Pumps events.
+    Not used mainly because I don't wanna have to put the waits and screen swaps in place
     """
     if screen is None:
         return

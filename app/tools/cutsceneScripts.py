@@ -5,7 +5,9 @@ from app.tools.cutscene_actions import (
 )
 from app.ui.ui_hooks import starterSquirtle, starterBulbasaur, starterCharmander
 from app.game.pkmnItems import *
-
+#==========================================================================
+# All the helpers/functions needed for the scripts as well as the scripts
+#==========================================================================
 # --- helpers / wrappers -------------------------------------------------
 
 opposingPkmn = {

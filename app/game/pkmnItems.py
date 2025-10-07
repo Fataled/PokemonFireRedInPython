@@ -53,9 +53,7 @@ maxElixir    = Items(name="Max Elixir",  itemType="pp", cost=1, ppRestore=True, 
 revive       = Items(name="Revive",      itemType="revive", cost=1, healPercentage=50, specialCondition="Revive fainted")
 maxRevive    = Items(name="Max Revive",  itemType="revive", cost=1, healPercentage=100, specialCondition="Revive fainted")
 
-# --- TMS ---
-
-# Optional: quick registry if you like dictionary access by name
+# quick registry if you like dictionary access by name
 ITEMS_BY_NAME = {
     i.name: i for i in (
         pokeball, greatBall, ultraBall, masterBall,

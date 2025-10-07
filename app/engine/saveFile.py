@@ -10,6 +10,9 @@ import pygame
 
 
 def BagToDict(gs) -> dict:
+    """
+    Converts the bag attribute of a trainer into a JSONable dict
+    """
     # Source the bag safely
     player = getattr(getattr(gs, "bnk", None), "player", None)
     bag_obj = getattr(player, "bag", None) if player is not None else getattr(gs, "bag", {})
@@ -27,6 +30,10 @@ def BagToDict(gs) -> dict:
     return out
 
 def trainersToDict(tr: "Trainer") -> dict[str, Any]:
+    """
+    Converts the trainer attribute of a trainer into a JSONable dict
+    :param tr: Put a Trainer object
+    """
     return {
         "name": tr.name,
         "party": [pokemon_to_dict(p) for p in tr.party],
@@ -38,6 +45,11 @@ def trainersToDict(tr: "Trainer") -> dict[str, Any]:
     }
 
 def trainerFromDict(d: dict[str, Any], registries) -> "Trainer":
+    """
+    Receives a JSON dict of a Trainer and rebuilds it
+    :param d: the dictionary to convert
+    :param registries: Location of the class that holds the object
+    """
     TrainerClass = registries["TrainerClass"]
     party_payload = d.get("party", [])
     tr = TrainerClass(
@@ -138,6 +150,7 @@ def pokemon_from_dict(d: dict[str, Any], registries) -> Any:
     return mon
 
 def serializeData(gs) -> dict[str, Any]:
+    """Serialize all the data to a single dict"""
     player_obj = getattr(getattr(gs, "bnk", None), "player", None)
     party_list = getattr(player_obj, "party", []) if player_obj is not None else []
     player_xy = list(getattr(getattr(gs.GL,"player", None),"pos", None))
@@ -156,6 +169,7 @@ def serializeData(gs) -> dict[str, Any]:
     return data
 
 def writeSave(path: str, data: dict) -> None:
+    """Write data to a JSON file"""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -172,6 +186,7 @@ def writeSave(path: str, data: dict) -> None:
         raise
 
 def deserializeSave(data: dict[str, Any], registries) -> "GameState":
+    """Recreate the game using the data from the save file"""
     # Build a fresh GameState from a factory
     gs_factory = registries["GameStateFactory"]
     gs = gs_factory()
@@ -222,9 +237,11 @@ def deserializeSave(data: dict[str, Any], registries) -> "GameState":
     return gs
 
 def saveGame(gs, path: str = "saves/slot1.json") -> None:
+    """save game..."""
     writeSave(path, serializeData(gs))
 
 def loadSave(path: str | Path, registeries)-> Any:
+    """Load save..."""
     with open(path, "r", encoding="utf-8") as f:
         data = json.load(f)
     return deserializeSave(data, registeries)

@@ -48,6 +48,7 @@ def all_feet_collisions(group):
 
 #Character creator
 class Character(pygame.sprite.Sprite):
+    """Welcome to the overly robust and mostly useless character creator here you have everything you need for your 2d charcter in a pokemon game aka no jumping"""
     def __init__(
             self,
             anim_surfs,

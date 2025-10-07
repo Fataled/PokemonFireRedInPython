@@ -9,6 +9,11 @@ class AudioHandler:
         self.activeMusic = None
 
     def playBGMusic(self, track: str, loop: int = 0):
+        """
+        Handles the playback of music for certain zones
+        :param track: The track to play
+        :param loop: How many times to loop the playback defaults to 0. -1 to loop indefinitely
+        """
         if self.activeMusic == track and pygame.mixer.music.get_busy():
             return
         SoundTracks = {
@@ -34,6 +39,10 @@ class SXF:
        self.currentSFX = None
 
     def playSFX(self, sfx: str):
+        """
+        currently unused but designed to make the game more polished via the use of SFX
+        :param sfx: name of the SFX you want to play
+        """
         #TODO Go through the audio sfx and get the files needed
         regSFXChannel = pygame.mixer.Channel(0)
         SFX = {

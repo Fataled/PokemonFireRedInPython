@@ -50,8 +50,9 @@ rithvikGengar.add_xp(10000)
 simonePikachu.add_xp(3000)
 allaineVaporeon.add_xp(10000)
 
-# ----------------------------------------------------------------------------
+#========================================================
 # Gym Pokémon (Gym Leader Pokemon/ Important Trainers)
+#=======================================================
 BrockGeodude = pkmn.createPokemon("Geodude",[PMOVES["Tackle"], PMOVES["Defense Curl"]])
 BrockOnix = pkmn.createPokemon("Onix", [PMOVES["Tackle"], PMOVES["Harden"], PMOVES["Bind"], PMOVES["Rock Tomb"]])
 BrockGeodude.add_xp(1200)
@@ -59,10 +60,10 @@ BrockOnix.add_xp(1400)
 # ----------------------------------------------------------------------------
 
 
-# ----------------------------------------------------------------------------
+#===============================================================================
 # Trainers
 # Note: TRAINERS.back/front return Surfaces sliced from the trainer sheet.
-# ----------------------------------------------------------------------------
+#===============================================================================
 player = pkmn.Trainer(
     "Ash",
     [rithvikGengar],
@@ -139,5 +140,5 @@ Brock = pkmn.Trainer(
 )
 
 
-
+# NPCs pick from here when they build and this builds from json
 opponents = [karam, Brock, BugBoy, trainerRithvik]

@@ -10,6 +10,10 @@ def checkFlags(gs, name: str) -> bool:
         return name in f
     return bool(getattr(f, name, None))
 
+#============================================================================
+# Picks what dialogue to give the player depending on what flags they have
+#=============================================================================
+
 SCRIPT_REGISTRY = {
     "Oak": [
         # main scene only if never spoken and player is in Oak's zone

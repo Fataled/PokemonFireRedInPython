@@ -5,6 +5,7 @@ from app.tools.cutscene_actions import (Action, Sequence, Text)
 
 
 class CutsceneManager:
+    """This builds the set thet the cutscene occurs on"""
     @classmethod
     def make(cls, gs, overlay_path, label, player, script, overlay_pos=(0,293), min_wait_ms=0, auto_advance_ms=None):
         mgr = cls(dialogue_lines=[], overlay_path=overlay_path, player=player, label=label,

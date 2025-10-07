@@ -12,7 +12,6 @@ from .audio.audioHandler import AudioHandler
 from .config import SCREEN_W, SCREEN_H, CAPTION, FPS
 from .engine import saveFile
 from .engine import world as GL
-from .engine.world import Player, NurseJoy
 from .game import roster as bnk, pkmnItems, pokemon
 from .game.pkmnItems import ITEMS_BY_NAME
 from .game.pokeDex import POKEDEX
@@ -20,7 +19,6 @@ from .game.pokemonMoves import MOVES
 from .screens.battle import BattleScene
 from .screens.overworld import run_overworld
 from .state import GameState
-from .tools.characterCreator import ALL_CHARACTERS
 from .ui import battle_ui
 
 # a single active modal at a time

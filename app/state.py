@@ -2,6 +2,10 @@ from dataclasses import dataclass, field
 import pygame
 from typing import Any, Optional, Tuple
 
+#=============================================================================
+# gamestate aka gs my way of accessing any part of the code from anywhere via
+# thue use of a class whos entire purpose it is to hold classes
+#===============================================================================
 @dataclass
 class GameState:
     screen: pygame.Surface

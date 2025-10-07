@@ -395,7 +395,6 @@ class _AliasDict(dict):
 
 MOVES = _AliasDict(MOVES)
 
-# Optional: import-time summary (guarded)
 if __name__ == "__main__":
     print(f"[pokemonMoves] Dedup complete: removed {removed_count} dups, "
           f"{len(ALIASES)} aliases. Unique moves: {len(MOVES)}")

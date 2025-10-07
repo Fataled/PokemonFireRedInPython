@@ -5,7 +5,9 @@ from typing import Callable, List, Any
 
 import pygame
 
-
+#===========================================================================================================
+#This entire file is quite self explanitory however to put it simply its the building blocks for cutscenes
+#===========================================================================================================
 def _resolve_npc(gs, ref):
     # object already?
     if hasattr(ref, "rect") and hasattr(ref, "image"):

@@ -1,5 +1,8 @@
 import pygame
 
+#========================
+#Boring Config stuff
+#=======================
 
 SCREEN_W, SCREEN_H = 400, 400
 CAPTION = "Pokemon Red"

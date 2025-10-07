@@ -35,6 +35,7 @@ def _set_enabled(n, val: bool) -> None:
 
 
 def refresh_npc_visibility(gs, cam, pad: int = 128) -> None:
+    """Get the current NPCs that need to be visible."""
     GL = gs.GL
     view = cam.inflate(pad * 2, pad * 2)  # preload margin around camera
 

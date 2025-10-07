@@ -175,6 +175,7 @@ class LearnedMove:
 
 
 class MoveSet:
+    """This entire classes goal is to force pokemon to only have 4 moves max and control how moves get added, removed, swapped and forgotten"""
     __slots__ = ("_data",)
     MAX = 4
 
@@ -304,6 +305,7 @@ class Pokemon:
         # --- level / learning loop now in the instance ---
 
     def evolvePkMn(self):
+        """Checks if a pokemon can evolve if it can try and evolve it change and recompute its stats"""
         ea = getattr(self.species, "evolves_at", None)
         et = getattr(self.species, "evolves_to", None)
         if ea is None or et is None:
@@ -730,6 +732,7 @@ def createWildPokemon(name: str, LzZone: int, shiny: bool = False) -> Pokemon:
 
 # ---------- Damage helpers ----------
 def protect(dmg: float, target: Pokemon):
+    """need a better way to do this but its supposed to be the ability for the moves like protect and such"""
     target.stats['HP'] += int(dmg)
 
 def recoil(dmg: float, percentage: float) -> float:
@@ -759,11 +762,15 @@ def poisonPkMn(target: Pokemon, chance: float):
 
 
 def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
+    """Checks if a move should recieve the st=ame typbe attack bonys"""
     if move.type in attacker.species.types:
         return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
     return 1.0
 
 def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float and str:
+    """Checks how effective the move is
+    :returns a multiplier 0, 0.5, 1, 2, 4 and a rating attached to the number as a verbal description
+    """
     chart = chart or type_chart
     row = chart.get(move.type, {})
     mult = 1.0
@@ -915,6 +922,7 @@ from app.spriteRelated.TrainerImgs import get_trainers, TRAINER_FRONT_IDX, TRAIN
 TRAINERS = get_trainers()
 
 class Trainer:
+    """Trainer object essentially it is just a holder for pokemon"""
     def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None,
                  battled: Optional[bool] = False, ImgName: Optional[str] = None,
                  bag: Optional[dict[pkmnItems.Items, int]] = None, front: Optional[bool] = True) -> None:
@@ -1092,6 +1100,7 @@ class Trainer:
 
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon]:
+    """Did the pokemon die...."""
     if pokemon.stats["HP"] <= 0:
         # try to send next; if none, return None
         if not trainer.swap_pokemon(None, False):
@@ -1100,6 +1109,7 @@ def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon
     return pokemon
 
 def did_party_die(trainer: Trainer) -> bool:
+    """Did the party die...."""
     party = [p for p in getattr(trainer, "party", []) if p is not None]
     if not party:
         return True

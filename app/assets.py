@@ -14,7 +14,8 @@ This module is resilient:
 - Scales and transforms common UI sprites
 - Returns a dict you can pass around, and also caches for get_asset()
 
-Add or adjust paths as needed for your repo.
+However I barely use this because it's just eaier for each file to just 
+import it and its not needed however it was fun to make and learn about
 """
 
 import os
