@@ -48,6 +48,11 @@ def setFlag(gs, name: str):
     if isinstance(f, list):
         f.append(name)
 
+def healPkmn(gs):
+    for pkmn in gs.bnk.player.party:
+        if isinstance(pkmn, Pokemon):
+            pkmn.stats['HP'] = pkmn.max_hp
+
 
 # simple input lock actions (make sure your input loop respects gs.player_input_enabled)
 # --- the cutscene -------------------------------------------------------
@@ -134,4 +139,26 @@ OakLabScript = [
 
 OakLabXtra = [
     T("Go on go out into the world and complete your Pokedex")
+]
+
+OakLabDeath = [
+    T("Oh be careful out there"),
+    Wait(200),
+    T('Let me heal those pokemon for you'),
+    Wait(200),
+    Run(lambda gs: healPkmn(gs)),
+    Wait(200),
+    T('Go out and explore now')
+]
+
+Nurses = [
+    BlockPlayer,
+    Parallel([
+        T("I'll heal your pokemon right up"),
+        Wait(100),
+        Run(lambda gs: healPkmn(gs)),
+        Wait(150),
+        T('Thank you for your patience')
+    ]),
+    UnblockPlayer(),
 ]
