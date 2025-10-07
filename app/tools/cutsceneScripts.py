@@ -1,7 +1,7 @@
 from app.game.pokemon import Trainer, Pokemon
 from app.tools.cutscene_actions import (
     Text as T, Wait, Run, Parallel, Sequence, PauseText, ResumeText,
-    WaitForFlag, MoveNPC, TextDyn, NPCState, BlockPlayer, UnblockPlayer, _resolve_npc
+    WaitForFlag, MoveNPC, TextDyn, NPCState, BlockPlayer, UnblockPlayer
 )
 from app.ui.ui_hooks import starterSquirtle, starterBulbasaur, starterCharmander
 from app.game.pkmnItems import *
