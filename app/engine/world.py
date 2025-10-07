@@ -35,6 +35,7 @@ MAP_IDS = [
     'Route02Gate',    # 8
     "ViridianForest", # 9
     "PewterCity",     # 10
+    "PewterCityGym"   # 11
 ]
 
 # (Image) Backgrounds by index matching MAP_IDS
@@ -49,7 +50,8 @@ MAP_FILES = [
     OW_DIR / "Route02.png",
     OW_DIR / "Route02Gate.png",
     OW_DIR / "ViridianForest.png",
-    OW_DIR / "PewterCityAlone.png"
+    OW_DIR / "PewterCityAlone.png",
+    OW_DIR / "PewterCityGym.png",
 ]
 
 # Battle backdrops (scaled to 400x400 later)
@@ -74,10 +76,11 @@ CSV_FILES = [
     CSV_DIR / "walkable_Route02Gate_int.csv",
     CSV_DIR / "walkable_ViridianForest_int.csv",
     CSV_DIR / "walkable_PewterCity_int.csv",
+    CSV_DIR / "walkable_PewterCityGym_int.csv"
 ]
 
 # Tiles considered walkable/triggerable under the player's feet
-WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}
+WALK_OK_VALUES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25}
 TILE = 16
 
 # Wild encounter table (simple placeholder)
@@ -147,6 +150,9 @@ PORTAL_MAP = {
     17: (9, (471, 962)),      # Gate - ViridianForest
     18: (10,(360,590)),       # Viridian Forest - Pewter
     19: (9, (92, 168)),       # Pewter - Viridian Forest
+    20: (1, (190, 32)),
+    21: (11, (280, 348)),
+    22: (10, (247, 275))
 }
 
 MapToRoute ={
@@ -248,6 +254,7 @@ def init_after_display():
         "Route02Gate": MAPS_SURFACES[8],
         "ViridianForest": MAPS_SURFACES[9],
         "PewterCity": MAPS_SURFACES[10],
+        "PewterCityGym": MAPS_SURFACES[11],
     }
 
     # MapID to CSV
@@ -263,6 +270,7 @@ def init_after_display():
         "Route02Gate": CSV_FILES[8],
         "ViridianForest": CSV_FILES[9],
         "PewterCity": CSV_FILES[10],
+        "PewterCityGym": CSV_FILES[11],
     }
 
     # Set initial map & collision
