@@ -7,10 +7,10 @@ from typing import Optional
 
 import pygame
 
-from app.tools.characterCreator import Character, ALL_CHARACTERS
-from app.tools.characterCreator import build_anim_surfs, first_feet_collision
-from app.spriteRelated.sheetModifier import SpriteSheetModifier
 from app.game import roster as bnk, pokemon as pkmn
+from app.spriteRelated.sheetModifier import SpriteSheetModifier
+from app.tools.characterCreator import Character, ALL_CHARACTERS
+from app.tools.characterCreator import build_anim_surfs
 
 # =============================================================================
 # Paths & constants
@@ -361,11 +361,12 @@ class TrainerNPC(Character):
         return to.normalize()
 
 class NonTrainerNPC(Character):
-    def __init__(self, anim_surfs, waypoints, pos=None, script=None, **kw):
+    def __init__(self, anim_surfs, waypoints, pos=None, script=None, trainer = Optional, **kw):
         super().__init__(anim_surfs, pos=pos or waypoints[0], **kw)
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
         self.script = script or []
+        self.trainer = trainer
         # Derive a name/id if not provided
         if self.id is None:   self.id = self.name or f"npc_{id(self)}"
         if self.name is None: self.name = self.id
@@ -405,9 +406,9 @@ ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
 NurseJoy = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(12), Animations),waypoints=[(124,22)],
                          anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PokeCentre', script=[], name='Nurse Joy', id="NurseJoy")
 
-Brock = TrainerNPC(trainer=bnk.opponents[1], anim_surfs=build_anim_surfs(row_frames(64), Animations), waypoints=[(35,20)],
+Brock = NonTrainerNPC(trainer=bnk.opponents[1], anim_surfs=build_anim_surfs(row_frames(64), Animations), waypoints=[(35,20)],
                    anim_ms=100, speed=80,world_rect=world_Rect,feet_blocked_fn=feet_tiles_ok,
-                   mapID='PewterCityGym', name='Brock', id="Brock", battled=False)
+                   mapID='PewterCityGym', name='Brock', id="Brock", battled=False, script=[])
 
 NPCs = [npc1, ProfOak, NurseJoy,Brock]
 for npc in NPCs:

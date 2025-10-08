@@ -182,6 +182,7 @@ def run():
         pair = GL.nearNPC_closest(GL.NPCs)
 
         # Option A: always clear, then set if found (no stale state, may flicker)
+        gs.a, gs.b = None, None
         if pair:
             a, b = pair
             if b is not None and gs.cutscene is None:

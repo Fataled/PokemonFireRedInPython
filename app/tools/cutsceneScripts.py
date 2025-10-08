@@ -107,7 +107,7 @@ OakLabScript = [
 
     # Battle
     PauseText(),
-    Run(lambda gs: _startScriptedBattle(gs, gs.bnk.karam)),
+    Run(lambda gs: _startScriptedBattle(gs, gs.bnk.opponents[0])),
     WaitForFlag("battle_result"),
     ResumeText(),
 
@@ -166,4 +166,25 @@ Nurses = [
     ]),
     Run(lambda gs: print(f"{gs.bnk.player.party[1].stats['HP']}")),
     UnblockPlayer(),
+]
+
+GymLeaderText = [
+    BlockPlayer(),
+    T('Welcome to the final challenge of the Rock Gym!!!'),
+    Wait(200),
+    T('My name is Brock'),
+    Wait(200),
+    PauseText(),
+    Run(lambda gs: _startScriptedBattle(gs, gs.bnk.opponents[1])),
+    WaitForFlag("battle_result"),
+    ResumeText(),
+    Wait(200),
+    TextDyn(lambda gs: 'Good fight, You deserve the Rock badge' if gs.flags['battle_result'] == 'win' else 'Well looks like you need to train some more'),
+    Run(lambda gs: gs.playerFlags.append('Rock Badge')),
+    TextDyn(lambda gs: f"{gs.bnk.player.name} has obtained the rock badge"),
+    UnblockPlayer(),
+]
+
+GymLeaderDone = [
+    T('Now that you have won You have access to more area go out and collect more badges')
 ]

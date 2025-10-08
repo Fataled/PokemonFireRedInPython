@@ -14,7 +14,7 @@ class SpriteSheetModifier:
     margin  : pixels before first tile (x/y)
     gap     : pixels between tiles (x/y)
     """
-    def __init__(self, image: pygame.Surface, tile_w: int, tile_h: int,
+    def __init__(self, image: pygame.Surface, tile_w: int, tile_h: float,
                  margin_x: int = 0, margin_y: int = 0, gap_x: int = 0, gap_y: int = 0):
         if not isinstance(image, pygame.Surface):
             raise TypeError("image must be a pygame.Surface")

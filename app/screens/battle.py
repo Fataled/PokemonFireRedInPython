@@ -18,6 +18,7 @@ class BattleScene:
     gs: Any
     on_end = None
     _wild_foe = None
+    foe = None
 
     def __post_init__(self):
         TRAINERS = self.gs.TRAINERS
@@ -56,7 +57,6 @@ class BattleScene:
             return
 
         GL.transition_iris_close(gs.screen, duration_ms=500, center=(gs.screen.get_width()//2, gs.screen.get_height()//2))
-        gs.a.disable()
         GL.gameState = "battle"; GL.useCamera = False
 
         for m in ui.user.party:
@@ -395,10 +395,10 @@ class BattleScene:
     def dealDmg(self,
                 playerMove,  # PokemonMove | LearnedMove | None
                 aiMove,  # PokemonMove | LearnedMove
-                gs, ui,
+                 ui,
                 player,  # Pokemon (user)
                 AI):  # Pokemon (opponent)
-
+        gs = self.gs
         # --- setup descriptors ---
         gs.descriptorPlayer = ""
         gs.descriptorAI = ""
@@ -423,6 +423,8 @@ class BattleScene:
             side: 'user' or 'opponent' (who the attacker belongs to)
             Returns True if the battle ended (win/loss), else False.
             """
+            player = gs.bnk.player
+
             # Status gate: if attacker is blocked this turn, they don't act
             if attacker.tick_status_start_of_turn():
                 # Optional: set a small descriptor line for blocking status
@@ -448,13 +450,13 @@ class BattleScene:
             # If defender fainted, either swap or end battle
             if defender.stats['HP'] <= 0:
                 if side == "user":  # user attacked -> opponent might faint
-                    if self.gs.pokemon.did_party_die(ui.opponent):
+                    if ui.opponent.did_party_die():
                         self.end_battle("win")
                         return True
                     else:
                         ui.opponent.swap_pokemon(interactive=False)
                 else:  # opponent attacked -> user might faint
-                    if self.gs.pokemon.did_party_die(ui.user):
+                    if player.trainer.did_party_die():
                         self.end_battle("loss")
                         return True
                     else:
@@ -673,7 +675,7 @@ class BattleScene:
             return
 
         if gs.battle_ui_state == "duel":
-            self.dealDmg(gs.playerChosenMove, gs.AIChosenMove, gs, ui,you, foe)
+            self.dealDmg(gs.playerChosenMove, gs.AIChosenMove, ui ,you, foe)
             return
 
         if gs.battle_ui_state == "display":

@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from itertools import chain
 from math import floor
-from typing import Iterable, Iterator, List, Sequence, get_origin
+from typing import Iterable, Iterator, List, Sequence, get_origin, Any
 
 from app.game import pkmnItems
 # ---- external registries you already have ----
@@ -121,7 +121,7 @@ def recompute_stats(p, keep_hp_ratio: bool = True) -> None:
 
     # determine level (supports either xp-based or fallback .level)
     if hasattr(p, "level_from_xp") and callable(p.level_from_xp):
-        L = int(p.level_from_xp())
+        L = p.level_from_xp()
     else:
         L = int(getattr(p, "level", 1) or 1)
 
@@ -327,7 +327,7 @@ class Pokemon:
         try:
             # if species.stats is a dict attribute:
             if isinstance(getattr(new_species, "stats", None), dict):
-                self.base_stats = dict(new_species.stats)
+                self.base_stats = new_species.stats
             else:
                 # if species.stats() is a method returning a dict/tuple:
                 self.base_stats = dict(new_species.stats())  # ok if callable
@@ -767,7 +767,7 @@ def stab_power(move: PokemonMove, attacker: Pokemon) -> float:
         return 2.0 if getattr(attacker, "ability", "") == "Adaptability" else 1.5
     return 1.0
 
-def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> float and str:
+def effectiveness(move: PokemonMove, target: Pokemon, chart=None) -> Any:
     """Checks how effective the move is
     :returns a multiplier 0, 0.5, 1, 2, 4 and a rating attached to the number as a verbal description
     """
@@ -1092,9 +1092,6 @@ class Trainer:
         else:
             mon.stats["HP"] = int(mon.max_hp * 0.5)
         self.bag[reviveChosen] = count - 1
-
-    def teachMove(self, move: PokemonMove) -> None:
-        self.party[0]._default_learn_prompt(move)
 
     def did_party_die(self) -> bool:
         """Did the party die...."""

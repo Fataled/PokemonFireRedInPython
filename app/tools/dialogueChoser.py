@@ -1,5 +1,5 @@
 # app/scripts/dialogue.py
-from app.tools.cutsceneScripts import OakLabScript, OakLabXtra, OakLabDeath, Nurses
+from app.tools.cutsceneScripts import *
 from app.tools.cutscene_actions import Sequence
 # First matching predicate wins
 def checkFlags(gs, name: str) -> bool:
@@ -27,6 +27,14 @@ SCRIPT_REGISTRY = {
     "NurseJoy": [
         (lambda gs: gs.GL.currMap == "PokeCentre",
          Nurses)
+    ],
+
+    "Brock": [
+        (lambda gs: (not checkFlags(gs, 'Rock Badge')) and gs.GL.currMap == "PewterCityGym",
+         GymLeaderText),
+        (lambda gs: gs.GL.currMap == "PewterCityGym",
+         GymLeaderDone)
+
     ]
     # Add more NPCs here with zone/flag predicates:
     # "Mom": [

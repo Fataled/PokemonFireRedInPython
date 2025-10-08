@@ -193,7 +193,7 @@ def deserializeSave(data: dict[str, Any], registries) -> "GameState":
 
     # Simple fields
     gs.GL.currMap = data.get("mapID", None)
-    gs.playerFlags = set(data.get("playerFlags", set()))
+    gs.playerFlags = list(data.get("playerFlags", list))
     gs.GL.facing = data.get("facing", "down")
     # Player position (no tuple() wrapping of setattr!)
     if getattr(gs.GL, "player", None) is None:
