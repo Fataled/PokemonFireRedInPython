@@ -173,16 +173,15 @@ def run():
 
         # interaction resolution (keep as you have)
         colCheck = GL.check_what_your_interacting(GL.player.rect, now)
-        pair = GL.interactedWithNPC(now, GL.Entities)
-        if pair is not None and gs.cutscene is None:
-            gs.a, gs.b = pair
-        elif pair is None and gs.cutscene is None:
-            gs.b = None
+        # opponent = GL.interactedWithNPC(now, GL.Entities)
+        # if opponent is not None and gs.cutscene is None:
+        #     gs.a, gs.b = opponent
+        # elif opponent is None and gs.cutscene is None:
+        #     gs.b = None
 
         pair = GL.nearNPC_closest(GL.NPCs)
 
         # Option A: always clear, then set if found (no stale state, may flicker)
-        gs.a = gs.b = None
         if pair:
             a, b = pair
             if b is not None and gs.cutscene is None:

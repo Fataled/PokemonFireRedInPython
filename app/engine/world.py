@@ -217,7 +217,7 @@ def feet_tiles_ok(rect: pygame.Rect) -> bool:
 
 def row_frames(i: int):
     """uses sheet_img to get sprites then animate them by drawing different frames"""
-    TILE_W, TILE_H = 17, 25
+    TILE_W, TILE_H = 17, 25 + 0.02 * i
     SCALE = 1
     sheet_img = pygame.image.load(str(PNG_DIR / "sprites/ColorPlayableandUnplayable.png"))
     sheet_img.set_colorkey((255, 127, 39))
@@ -348,7 +348,6 @@ class TrainerNPC(Character):
         self.target_i = 1 % len(self.waypoints)
         self.trainer = trainer
         self.battled = battled
-        self._enabled = True
         # If not provided, derive sensible defaults
         if self.id is None:   self.id = getattr(trainer, "id", None) or getattr(trainer, "name", None)
         if self.name is None: self.name = getattr(trainer, "name", None)
@@ -367,7 +366,6 @@ class NonTrainerNPC(Character):
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.target_i = 1 % len(self.waypoints)
         self.script = script or []
-        self._enabled = True
         # Derive a name/id if not provided
         if self.id is None:   self.id = self.name or f"npc_{id(self)}"
         if self.name is None: self.name = self.id
@@ -400,18 +398,22 @@ npc1 = TrainerNPC(
 )
 
 ProfOak = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(3), Animations),
-                        waypoints=[(100, 30)  ],
+                        waypoints=[(100, 30)],
                         anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok,
                         mapID='OakLab',script=[], name='Prof. Oak', id="Oak")
 
 NurseJoy = NonTrainerNPC(anim_surfs=build_anim_surfs(row_frames(12), Animations),waypoints=[(124,22)],
                          anim_ms=100, speed=80, world_rect=world_Rect, feet_blocked_fn=feet_tiles_ok, mapID='PokeCentre', script=[], name='Nurse Joy', id="NurseJoy")
 
+Brock = TrainerNPC(trainer=bnk.opponents[1], anim_surfs=build_anim_surfs(row_frames(64), Animations), waypoints=[(35,20)],
+                   anim_ms=100, speed=80,world_rect=world_Rect,feet_blocked_fn=feet_tiles_ok,
+                   mapID='PewterCityGym', name='Brock', id="Brock", battled=False)
 
-
-NPCs = [npc1, ProfOak, NurseJoy]
-Entities = [player, NurseJoy, npc1, ProfOak]
-ALL_CHARACTERS.add(player, npc1, ProfOak, NurseJoy)
+NPCs = [npc1, ProfOak, NurseJoy,Brock]
+for npc in NPCs:
+    npc.disable()
+Entities = [player, NurseJoy, npc1, ProfOak, Brock]
+ALL_CHARACTERS.add(player, npc1, ProfOak, NurseJoy, Brock)
 
 # =============================================================================
 # Map switching / interactions
@@ -497,14 +499,14 @@ def interactedWithNPC(now_ms: int, group) -> Optional[tuple]:
     global last_battle_at
     if now_ms - last_battle_at < BATTLE_COOLDOWN_MS:
         return None
-    pair = first_feet_collision(group)
+    pair = nearNPC_closest(group)
     if pair:
         return pair
     return None
 
 
-def nearNPC_closest(group, max_radius_px: Optional[int] = 112) -> Optional[tuple[object, "NonTrainerNPC"]]:
-    px, py = player.vicinity_rect.center
+def nearNPC_closest(group, max_radius_px: Optional[int] = 16) -> Optional[tuple[object, "NonTrainerNPC"]]:
+    px, py = player.rect.center
     r2 = (max_radius_px * max_radius_px) if max_radius_px is not None else None
 
     best = None
@@ -514,13 +516,13 @@ def nearNPC_closest(group, max_radius_px: Optional[int] = 112) -> Optional[tuple
         if npc is player:
             continue
 
-        # 1) Exclude ALL trainers outright
-        if isinstance(npc, TrainerNPC):
-            continue
+        # # 1) Exclude ALL trainers outright
+        # if isinstance(npc, TrainerNPC):
+        #     continue
 
-        # 2) Only allow NonTrainerNPC instances
-        if not isinstance(npc, NonTrainerNPC):
-            continue
+        # # 2) Only allow NonTrainerNPC instances
+        # if not isinstance(npc, NonTrainerNPC):
+        #     continue
 
         # 3) Require enabled() == True (default False if missing)
         if not getattr(npc, "enabled", lambda: False)():
@@ -532,7 +534,7 @@ def nearNPC_closest(group, max_radius_px: Optional[int] = 112) -> Optional[tuple
         except Exception:
             continue  # skip if missing geometry
 
-        dx, dy = nx - px, ny - py
+        dx, dy = px -nx, py - ny
         d2 = dx * dx + dy * dy
 
         if r2 is not None and d2 > r2:

@@ -23,15 +23,9 @@ def _is_enabled(n) -> bool:
 
 def _set_enabled(n, val: bool) -> None:
     if val:
-        if callable(getattr(n, "enable", None)):
             n.enable()
-        else:
-            setattr(n, "enabled", True)
     else:
-        if callable(getattr(n, "disable", None)):
             n.disable()
-        else:
-            setattr(n, "enabled", False)
 
 
 def refresh_npc_visibility(gs, cam, pad: int = 128) -> None:
@@ -42,6 +36,7 @@ def refresh_npc_visibility(gs, cam, pad: int = 128) -> None:
     player = getattr(GL, "player", None)
 
     for n in GL.NPCs:
+        n.disable()
         if n is player:
             continue  # never disable the player
 
@@ -54,6 +49,7 @@ def refresh_npc_visibility(gs, cam, pad: int = 128) -> None:
 
         if in_view != _is_enabled(n):
             _set_enabled(n, in_view)
+
 
 
 def run_overworld(gs) -> None:

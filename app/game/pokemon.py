@@ -1096,8 +1096,17 @@ class Trainer:
     def teachMove(self, move: PokemonMove) -> None:
         self.party[0]._default_learn_prompt(move)
 
-
-
+    def did_party_die(self) -> bool:
+        """Did the party die...."""
+        party = [p for p in getattr(self, "party", []) if p is not None]
+        if not party:
+            return True
+        if not any(p.stats["HP"] > 0 for p in party):
+            return True
+        if party[0].stats["HP"] <= 0:
+            nxt = check_if_pokemon_ded(party[0], self)
+            return nxt is None
+        return False
 
 def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon]:
     """Did the pokemon die...."""
@@ -1107,15 +1116,3 @@ def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon
             return None
         return trainer.party[0]
     return pokemon
-
-def did_party_die(trainer: Trainer) -> bool:
-    """Did the party die...."""
-    party = [p for p in getattr(trainer, "party", []) if p is not None]
-    if not party:
-        return True
-    if not any(p.stats["HP"] > 0 for p in party):
-        return True
-    if party[0].stats["HP"] <= 0:
-        nxt = check_if_pokemon_ded(party[0], trainer)
-        return nxt is None
-    return False
