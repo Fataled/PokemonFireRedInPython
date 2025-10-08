@@ -1,6 +1,5 @@
-# make_collision_layer_csv_only.py
-# Generates ONLY CSVs. Classifies tiles via HSV sampling of the center patch.
-# Rule: green/beige = 1 (walkable), everything else = 0. White rails forced to 0.
+# make_collision_layer_csv_only_teal.py
+# Walkable = teal floor only (1). Everything else (walls, rails, etc.) = 0.
 
 import colorsys
 import csv
@@ -10,71 +9,66 @@ import numpy as np
 from PIL import Image
 
 # --- config ---
-MAP_PATH = Path("data/png_Files/overworld/ViridianCity.png")  # your absolute path
-map_name = "ViridianCity"
+MAP_PATH = Path("data/png_Files/overworld/PewterCityGym.png")  # <-- set yours
+map_name = "PewterCityGym"
 TILE = 16
-OUT_BASENAME = f"walkable_{map_name}"
+OUT_BASENAME = f"walkable_{map_name}_int"
 
-# Hue bands (0..1)
-# Greens you want walkable
-H_GREEN_MIN, H_GREEN_MAX = 0.26, 0.42
-# Beige/tan you want walkable (paths/ground)
-H_BEIGE_MIN, H_BEIGE_MAX = 0.09, 0.20
+# HSV helpers (Hue in 0..1)
+def rgb_to_hsv01(r, g, b):
+    return colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
+
+# Teal band (≈ 170–205°). Tweak if needed.
+H_TEAL_MIN, H_TEAL_MAX = 0.47, 0.57   # ~[170°, 205°]
+S_TEAL_MIN = 0.25                      # teal should be reasonably saturated
+V_TEAL_MIN = 0.35                      # not too dark
 
 # White rails detector: very low saturation + very high value
 WHITE_S_MAX, WHITE_V_MIN = 0.08, 0.90
 
-# Minimal saturation to count as “colored” (filters near-white noise)
-COLOR_S_MIN = 0.15
+# Minimal saturation to consider a pixel “colored”
+COLOR_S_MIN = 0.12
 
 # Center patch sample size (odd numbers best)
-PATCH_HALF = 3  # 3 → 6x6 sample; use 2 for 4x4 like original, or 4 for 8x8
+PATCH_HALF = 3  # 3 → 6x6 sample (cropped around center)
 
-
-def rgb_to_hsv01(r, g, b):
-    return colorsys.rgb_to_hsv(r/255.0, g/255.0, b/255.0)
-
-
-def tile_is_path(tile_img) -> bool:
+def tile_is_teal(tile_img) -> bool:
     """
-    Returns True (1) if tile should be walkable:
-      - majority colored pixels are green OR beige/tan
-    Returns False (0) if:
-      - white rails (low S, high V), or
-      - not predominantly green/beige
+    Returns True (1) if the tile's colored center pixels are predominantly teal.
+    Otherwise False (0). Walls/others fall to 0 by default.
     """
     w, h = tile_img.size
     x0 = max(0, w//2 - PATCH_HALF)
     y0 = max(0, h//2 - PATCH_HALF)
-    x1 = min(w, x0 + 2*PATCH_HALF)   # 6x6 if PATCH_HALF=3
+    x1 = min(w, x0 + 2*PATCH_HALF)
     y1 = min(h, y0 + 2*PATCH_HALF)
 
-    patch = (tile_img
-             .crop((x0, y0, x1, y1))
-             .convert("RGB"))
+    patch = tile_img.crop((x0, y0, x1, y1)).convert("RGB")
     arr = np.array(patch, dtype=np.uint8).reshape(-1, 3)
 
     hsv = np.array([rgb_to_hsv01(*px) for px in arr], dtype=float)
     h_arr, s_arr, v_arr = hsv[:, 0], hsv[:, 1], hsv[:, 2]
 
-    # (1) White rails → block (strong signal)
+    # (1) White rails → hard block
     if (s_arr <= WHITE_S_MAX).mean() > 0.6 and (v_arr >= WHITE_V_MIN).mean() > 0.6:
         return False
 
-    # (2) Focus on colored pixels only
+    # (2) Colored pixels only
     color_mask = s_arr >= COLOR_S_MIN
     if color_mask.mean() < 0.30:
-        # mostly near-white → probably rails/edge → block
         return False
 
     h_col = h_arr[color_mask]
+    s_col = s_arr[color_mask]
+    v_col = v_arr[color_mask]
 
-    # (3) Green or beige majority among colored pixels → walkable
-    is_green = ((h_col >= H_GREEN_MIN) & (h_col <= H_GREEN_MAX)).mean() > 0.5
-    is_beige = ((h_col >= H_BEIGE_MIN) & (h_col <= H_BEIGE_MAX)).mean() > 0.5
-
-    return bool(is_green or is_beige)
-
+    # (3) Teal majority among colored pixels
+    is_teal = (
+        ((h_col >= H_TEAL_MIN) & (h_col <= H_TEAL_MAX) &
+         (s_col >= S_TEAL_MIN) & (v_col >= V_TEAL_MIN))
+        .mean() > 0.5
+    )
+    return bool(is_teal)
 
 # --- load & grid ---
 if not MAP_PATH.exists():
@@ -89,7 +83,7 @@ for ty in range(rows):
     row = []
     for tx in range(cols):
         tile = img.crop((tx*TILE, ty*TILE, (tx+1)*TILE, (ty+1)*TILE))
-        row.append(1 if tile_is_path(tile) else 0)
+        row.append(1 if tile_is_teal(tile) else 0)
     grid.append(row)
 
 # --- write CSVs ---
@@ -99,7 +93,6 @@ with csv_path.open("w", newline="") as f:
     writer.writerows(grid)
 print("Wrote", csv_path)
 
-# *_int.csv (kept for compatibility with your loader; values are already ints 0/1)
 out_int = Path(f"{OUT_BASENAME}_int.csv")
 with out_int.open("w", newline="") as g:
     w = csv.writer(g)

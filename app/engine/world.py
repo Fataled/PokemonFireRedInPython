@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import csv
 import random
-from math import sqrt
 from pathlib import Path
 from typing import Optional
 
@@ -151,7 +150,7 @@ PORTAL_MAP = {
     18: (10,(360,590)),       # Viridian Forest - Pewter
     19: (9, (92, 168)),       # Pewter - Viridian Forest
     20: (1, (190, 32)),
-    21: (11, (280, 348)),
+    21: (11, (280, 320)),
     22: (10, (247, 275))
 }
 
