@@ -1,7 +1,5 @@
 from pathlib import Path
-
 import pygame
-
 from app.spriteRelated.TrainerImgs import get_trainers
 from app.tools.cutscene_actions import CutsceneTextUI
 from app.tools.dialogueChoser import try_talk
@@ -10,7 +8,6 @@ from app.ui.widgets import AnimatedLabel
 from .assets import load_all
 from .audio.audioHandler import AudioHandler
 from .config import SCREEN_W, SCREEN_H, CAPTION, FPS
-from .engine import saveFile
 from .engine import world as GL
 from .game import roster as bnk, pkmnItems, pokemon
 from .game.pkmnItems import ITEMS_BY_NAME
@@ -30,7 +27,7 @@ def _dialogue_assets():
     font = str(Path("data/fonts/Pokemon Classic.ttf"))
     return box, font
 
-savePath = Path("saves/slot1.json")
+savePath = Path("saves/=slot1.json")
 
 
 def run():
@@ -60,7 +57,7 @@ def run():
     gs = None
     if savePath.is_file():
         try:
-            gs = saveFile.loadSave(savePath, registries)# <-- capture the return!
+            gs = GameState.loadSave(savePath, registries)# <-- capture the return!
             if gs is None:
                 raise ValueError("loadSave returned None")
         except Exception as e:
@@ -155,7 +152,7 @@ def run():
                             and (gs.cutscene is None or gs.cutscene.is_finished())):
                         try_talk(gs, gs.b)
                 if e.key == pygame.K_l:
-                    saveFile.saveGame(gs)
+                    GameState.saveGame(gs)
                     print("Saved Game")
                 if e.key == pygame.K_m:
                     pygame.mixer.music.set_volume(0.01)

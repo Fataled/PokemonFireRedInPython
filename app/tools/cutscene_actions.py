@@ -1,9 +1,7 @@
 from __future__ import annotations
+from typing import Callable, Any
 
-import math
-from typing import Callable, List, Any
 
-import pygame
 
 #===========================================================================================================
 #This entire file is quite self explanitory however to put it simply its the building blocks for cutscenes

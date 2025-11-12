@@ -12,40 +12,6 @@ def build_anim_surfs(frames, ranges):
 
 ALL_CHARACTERS = pygame.sprite.Group()
 
-# --- collisions.py or same file ---
-
-def collided_feet(a, b) -> bool:
-    if a is b: return False
-    if not getattr(a, "_collidable", True): return False
-    if not getattr(b, "_collidable", True): return False
-    return a.feet_rect().colliderect(b.feet_rect())
-
-def vicinity(a, b) -> bool:
-    if a is b: return False
-    if not getattr(a, "_collidable", True): return False
-    if not getattr(b, "_collidable", True): return False
-    return a.vicinity_rect.colliderect(b.vicinity_rect)
-
-
-def first_feet_collision(group):
-    for a in group:
-        b = pygame.sprite.spritecollideany(a, group, collided=collided_feet)
-        if b and b is not a:
-            return a, b
-    return None
-
-def all_feet_collisions(group):
-    raw = pygame.sprite.groupcollide(group, group, False, False, collided=collided_feet)
-    pairs, seen = [], set()
-    for a, bs in raw.items():
-        for b in bs:
-            if a is b: continue
-            key = (id(a), id(b)) if id(a) < id(b) else (id(b), id(a))
-            if key in seen: continue
-            seen.add(key)
-            pairs.append((a, b))
-    return pairs
-
 #Character creator
 class Character(pygame.sprite.Sprite):
     """Welcome to the overly robust and mostly useless character creator here you have everything you need for your 2d charcter in a pokemon game aka no jumping"""

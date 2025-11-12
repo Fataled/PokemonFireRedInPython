@@ -456,7 +456,7 @@ class BattleScene:
                     else:
                         ui.opponent.swap_pokemon(interactive=False)
                 else:  # opponent attacked -> user might faint
-                    if player.trainer.did_party_die():
+                    if player.did_party_die():
                         self.end_battle("loss")
                         return True
                     else:
@@ -635,7 +635,7 @@ class BattleScene:
             if isinstance(idx, int):
                 lm = you.moves[idx]  # LearnedMove
                 if lm.pp <= 0:
-                    # TODO: replace with your UI message system
+                    # TODO: replace with your UI message system HAHAHAHA we never did this well we can do this later
                     print(f"{you.name} has no PP left for {lm.move.name}!")
                     self._pause("after_hit")
                     return
@@ -777,6 +777,7 @@ class BattleScene:
                 return
 
             # pick a usable move
+            #TODO: Change this to a smart ai to make it extremely "FUN" :)
             mv = random.randrange(len(foe.moves))
             lm = foe.moves[mv]
             if lm.pp <= 0:

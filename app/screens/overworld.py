@@ -1,21 +1,10 @@
 import pygame
-from typing import Tuple, Set
 
 __all__ = ["run_overworld", "refresh_npc_visibility", "cam_chunk"]
 
-def cam_chunk(rect: pygame.Rect, size: int = 128) -> Tuple[int, int]:
+def cam_chunk(rect: pygame.Rect, size: int = 128) -> tuple[int, int]:
     """Coarse grid cell for quick culling."""
     return rect.x // size, rect.y // size
-
-
-def _ensure_state(gs) -> None:
-    """Initialize visibility-tracking fields once."""
-    if not hasattr(gs, "visible_npc_ids"):
-        gs.visible_npc_ids: Set[int] = set()
-    if not hasattr(gs, "last_map"):
-        gs.last_map = None
-    if not hasattr(gs, "last_cam_chunk"):
-        gs.last_cam_chunk = None
 
 def _is_enabled(n) -> bool:
     f = getattr(n, "enabled", None)

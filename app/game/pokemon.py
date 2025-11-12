@@ -159,7 +159,7 @@ def recompute_stats(p, keep_hp_ratio: bool = True) -> None:
         p.stats["HP"] = int(p.max_hp)
 
 # ---------- MoveSet ----------
-from dataclasses import dataclass
+#from dataclasses import dataclass
 
 @dataclass(slots=True)
 class LearnedMove:
@@ -175,7 +175,7 @@ class LearnedMove:
 
 
 class MoveSet:
-    """This entire classes goal is to force pokemon to only have 4 moves max and control how moves get added, removed, swapped and forgotten"""
+    """This entire classes goal is to force Pokémon to only have 4 moves max and control how moves get added, removed, swapped and forgotten"""
     __slots__ = ("_data",)
     MAX = 4
 
@@ -305,7 +305,7 @@ class Pokemon:
         # --- level / learning loop now in the instance ---
 
     def evolvePkMn(self):
-        """Checks if a pokemon can evolve if it can try and evolve it change and recompute its stats"""
+        """Checks if a Pokémon can evolve if it can try and evolve it change and recompute its stats"""
         ea = getattr(self.species, "evolves_at", None)
         et = getattr(self.species, "evolves_to", None)
         if ea is None or et is None:
@@ -325,12 +325,8 @@ class Pokemon:
 
         # --- refresh base stats from species ---
         try:
-            # if species.stats is a dict attribute:
-            if isinstance(getattr(new_species, "stats", None), dict):
-                self.base_stats = new_species.stats
-            else:
-                # if species.stats() is a method returning a dict/tuple:
-                self.base_stats = dict(new_species.stats())  # ok if callable
+            # since species.stats() is a method returning a dict/tuple:
+            self.base_stats = dict(new_species.stats())  # ok if callable
         except Exception:
             # fall back to whatever was there; better to not crash mid-battle
             pass
@@ -732,7 +728,7 @@ def createWildPokemon(name: str, LzZone: int, shiny: bool = False) -> Pokemon:
 
 # ---------- Damage helpers ----------
 def protect(dmg: float, target: Pokemon):
-    """need a better way to do this but its supposed to be the ability for the moves like protect and such"""
+    """need a better way to do this, but it's supposed to be the ability for the moves like protect and such"""
     target.stats['HP'] += int(dmg)
 
 def recoil(dmg: float, percentage: float) -> float:
@@ -922,7 +918,7 @@ from app.spriteRelated.TrainerImgs import get_trainers, TRAINER_FRONT_IDX, TRAIN
 TRAINERS = get_trainers()
 
 class Trainer:
-    """Trainer object essentially it is just a holder for pokemon"""
+    """Trainer object essentially it is just a holder for Pokémon"""
     def __init__(self, name: str, party: Sequence[Pokemon], box: Optional[list[Pokemon]] = None,
                  battled: Optional[bool] = False, ImgName: Optional[str] = None,
                  bag: Optional[dict[pkmnItems.Items, int]] = None, front: Optional[bool] = True) -> None:
@@ -1101,15 +1097,15 @@ class Trainer:
         if not any(p.stats["HP"] > 0 for p in party):
             return True
         if party[0].stats["HP"] <= 0:
-            nxt = check_if_pokemon_ded(party[0], self)
+            nxt = self.check_if_pokemon_ded(party[0], self)
             return nxt is None
         return False
-
-def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon]:
-    """Did the pokemon die...."""
-    if pokemon.stats["HP"] <= 0:
-        # try to send next; if none, return None
-        if not trainer.swap_pokemon(None, False):
-            return None
-        return trainer.party[0]
-    return pokemon
+    @staticmethod
+    def check_if_pokemon_ded(pokemon: Pokemon, trainer: Trainer) -> Optional[Pokemon]:
+        """Did the Pokémon die...."""
+        if pokemon.stats["HP"] <= 0:
+            # try to send next; if none, return None
+            if not trainer.swap_pokemon(None, False):
+                return None
+            return trainer.party[0]
+        return pokemon

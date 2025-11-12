@@ -7,9 +7,9 @@ from app.spriteRelated.spriteSheet import PkMnFrontByDex, PkMnBackByDex
 # Import the dict as PMOVES (for lookups) AND the class for type hints
 from .pokemonMoves import MOVES as PMOVES, PokemonMove
 # --- ENTIRE CLASS DESCRIPTION HERE ---
-# This is the pokedex it contains all the base data off all the original 151 pokemon
-# Describes all th base stats pokedex number, sprites for both regular and shiny and possible moves it can learn
-# uses m as an helper to get type hints (easier for me to remember order)
+# This is the Pokédex it contains all the base data off all the original 151 Pokémon
+# Describes all th base stats Pokédex number, sprites for both regular and shiny and possible moves it can learn
+# uses m as a helper to get type hints (easier for me to remember order)
 
 def _m(name: str) -> Optional[PokemonMove]:
     # PMOVES is an _AliasDict; use .get directly (no nested MOVES)

@@ -13,18 +13,7 @@ _SHEET_SURF = None  # lazy-loaded raw sheet (pre/post convert)
 ScaleArg = Union[int, float, Tuple[int, int]]
 
 
-def _ensure_sheet_loaded() -> pygame.Surface:
-    """
-    Load the spritesheet once. If a display is active, use convert_alpha
-    (fast blits). Otherwise return as-is (still has per-pixel alpha).
-    """
-    global _SHEET_SURF
-    if _SHEET_SURF is None:
-        surf = pygame.image.load(SHEET_PATH)
-        if pygame.display.get_init() and pygame.display.get_surface():
-            surf = surf.convert_alpha()
-        _SHEET_SURF = surf
-    return _SHEET_SURF
+
 
 
 class SpriteSheet:
@@ -34,6 +23,21 @@ class SpriteSheet:
             raise TypeError("SpriteSheet image must be a pygame.Surface")
         self.sheet = image
         self.w, self.h = self.sheet.get_size()
+
+    @staticmethod
+    def _ensure_sheet_loaded() -> pygame.Surface:
+        """
+        Load the spritesheet once. If a display is active, use convert_alpha
+        (fast blits). Otherwise, return as-is (still has per-pixel alpha).
+        :rtype: pygame.Surface
+        """
+        global _SHEET_SURF
+        if _SHEET_SURF is None:
+            surf = pygame.image.load(SHEET_PATH)
+            if pygame.display.get_init() and pygame.display.get_surface():
+                surf = surf.convert_alpha()
+            _SHEET_SURF = surf
+        return _SHEET_SURF
 
     @staticmethod
     def _scale_dims(w: int, h: int, scale: ScaleArg) -> Tuple[int, int]:
@@ -97,7 +101,7 @@ class SpriteSheet:
 def _get_ss() -> SpriteSheet:
     global _SS_CACHE
     if _SS_CACHE is None:
-        _SS_CACHE = SpriteSheet(_ensure_sheet_loaded())
+        _SS_CACHE = SpriteSheet()._ensure_sheet_loaded()
     return _SS_CACHE
 
 
